@@ -111,7 +111,10 @@ internal fun BluetoothLeRoute(
             }
 
             is BluetoothLeUiState.PermissionsDenied -> PermissionsDenied {
-                permissionState?.launchMultiplePermissionRequest()
+                val intent = Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                    data = android.net.Uri.fromParts("package", context.packageName, null)
+                }
+                context.startActivity(intent)
             }
 
             is BluetoothLeUiState.Loading -> LoadingScreen()
