@@ -9,25 +9,36 @@ the docs under `Docs/`. No fresh build or on-device run was performed for this r
 
 ## Verdict
 
-**Not production-ready yet — close for an Open Testing track, with work remaining
-before a Production rollout.** The app has a clean modular architecture, working release
+**Nearly ready — fit for an Open Testing track, with a short list of fixes before a
+Production rollout.** The app has a clean modular architecture, working release
 pipeline artifacts (AAB + ProGuard mapping + baseline profile), Crashlytics/Analytics
-wiring, and solid privacy docs. The gaps are concentrated in five areas: release signing,
-zero automated tests, an extremely high `minSdk`, placeholder UI shipped in the product,
+wiring, and solid privacy docs. Per product decisions recorded below, the team targets
+latest phones only (`minSdk 34` intentional), signs releases manually via Android
+Studio, and intentionally ships two games with grayed placeholders for the rest —
+so those items are no longer findings. Remaining gaps: zero automated tests, the 16 KB
+page-size packaging question (especially relevant *because* latest phones are targeted),
 and a few small manifest/config hygiene issues.
+
+### Recorded product decisions (2026-11-27)
+
+1. **Latest phones only** — `minSdk 34` is intentional, not a gap.
+2. **Manual signing via Android Studio** — no Gradle `signingConfig` needed; Studio
+   signs the release key correctly.
+3. **Two games + gray placeholders** — shipping MemBlox and SoundMind with disabled
+   placeholder buttons (GotMind Classic, NeuroLogic, PulseCheck) is the intended UX.
 
 ## Scorecard
 
 | Area | Status | Notes |
 |---|---|---|
-| Build & release config | Needs work | Release AAB builds, but no `signingConfig`; APK output is unsigned |
+| Build & release config | Good | Release AAB builds; signing done manually via Android Studio (decision) |
 | Crash reporting / analytics | Good | Crashlytics + Analytics via convention plugin; events logged |
 | Automated tests | Missing | Zero unit/instrumentation tests across all modules |
 | Code quality / architecture | Good | Clean MVVM + Hilt + Room + DataStore; no TODOs/secrets found |
 | Data safety & privacy | Mostly ready | Local-first, AD_ID removed; no in-app privacy-policy link |
-| Play policy compliance | Needs work | `minSdk 34` reach; 16 KB page-size packaging contradiction |
+| Play policy compliance | Needs work | 16 KB page-size packaging contradiction (`minSdk 34` intentional) |
 | Store listing assets | Good | Listing copy, icons, banners, screenshots present |
-| UX completeness | Needs work | Disabled placeholder games and unreachable Classic mode ship in UI |
+| UX completeness | Good | Two games + gray placeholders is the intended design |
 
 ## What is in good shape
 
@@ -55,17 +66,7 @@ and a few small manifest/config hygiene issues.
 
 ## Blockers before a Production rollout
 
-### 1. Release signing is not configured (blocker)
-- `apps/mobile/build.gradle.kts` has no `signingConfig`, and the shared
-  `AndroidApplicationConventionPlugin` does not provide one either.
-- Evidence: `apps/mobile/build/outputs/apk/release/mobile-release-unsigned.apk`.
-  A `GotMind.jks` keystore exists at `app/keys/GotMind.jks` but nothing references it.
-- Action: add a `release` signing config (Play App Signing recommended; keep the upload
-  key out of version control) and confirm the uploaded AAB is signed. This is consistent
-  with the empty-release/versionCode trouble documented in
-  `Docs/PlayStore/Release/Release.md`.
-
-### 2. Zero automated tests (blocker)
+### 1. Zero automated tests (blocker)
 - There are no `src/test` or `src/androidTest` source sets in any GotMind module
   (55 app Kotlin files, 0 test files). The game engines (`BaseMemBloxEngine`, 546 lines;
   `BaseMindWaveEngine`, 278 lines) are pure logic and highly testable.
@@ -73,29 +74,28 @@ and a few small manifest/config hygiene issues.
   mapping, and DataStore defaults before Production. The `testImplementation(libs.junit)`
   declarations are already present.
 
-### 3. `minSdk 34` drastically limits device reach (blocker — confirm intent)
-- `gradle/libs.versions.toml`: `minSdk = 34` (Android 14+), `targetSdk/compileSdk = 37`.
-  Shipping a casual memory game that excludes every device below Android 14 needs an
-  explicit product decision; typical games target `minSdk 26–29`.
-- Action: either lower `minSdk` (check API usage first) or record the decision. Note the
-  16 KB page-size rule for `targetSdk 35+` apps makes item 5 time-sensitive either way.
-
-### 4. Placeholder / dead UI ships in the product (blocker)
-- `GamesScreen` shows disabled **NeuroLogic** and **PulseCheck** "COMING SOON" buttons,
-  a disabled **GotMind Classic** button, and `SoundMind` still uses a
-  `games_placeholder_1` string resource.
-- `GotMindRoute.GotMindClassic` and its "tap to score" `GameScreen`/`GameViewModel`
-  are unreachable from the UI — dead code in the release.
-- Action: remove the placeholder buttons (or gate them behind a debug flag), delete or
-  finish the Classic path, and rename the placeholder string resources.
-
-### 5. Native-library packaging contradicts 16 KB page-size support (blocker)
+### 2. Native-library packaging contradicts 16 KB page-size support (blocker)
 - `AndroidApplicationConventionPlugin` sets `packaging.jniLibs.useLegacyPackaging = false`
   and then immediately `= true`; the second assignment wins, so the build ships legacy
   packaging while the comment claims 16 KB support. Google requires 16 KB page-size
-  compatibility for apps targeting Android 15+ (this app targets SDK 37).
+  compatibility for apps targeting Android 15+ (this app targets SDK 37), and since
+  this app targets latest phones only, its entire install base is 16 KB devices.
 - Action: resolve to a single value, verify with the Play Console / `check_elf_alignment`
   guidance, and drop the stale comment.
+
+## Downgraded from the original review (per product decisions)
+
+- **Release signing** — no Gradle `signingConfig` needed; releases are signed manually
+  via Android Studio. Recommend documenting the exact Studio signing flow (key alias,
+  `GotMind.jks` location) alongside `Docs/PlayStore/Release/Release.md` so any team
+  member can reproduce it, and confirming the uploaded AAB signature before each
+  rollout (`jarsigner -verify` or `bundletool`).
+- **`minSdk 34`** — intentional (latest phones only). No action.
+- **Gray placeholders** — shipping MemBlox + SoundMind with disabled Classic /
+  NeuroLogic / PulseCheck buttons is the intended UX. Remaining nit only: `SoundMind`
+  still uses a `games_placeholder_1` string resource — rename it to a proper
+  `games_soundmind` key for clarity. The unreachable Classic `GameScreen`/`GameViewModel`
+  can stay as the future game stub or be removed; either way it is harmless.
 
 ## High-priority fixes (do before Open Testing)
 
@@ -146,11 +146,11 @@ and a few small manifest/config hygiene issues.
 
 ## Suggested launch checklist
 
-- [ ] `signingConfig` added; signed AAB verified (`jarsigner`/`bundletool`)
+- [ ] AAB signed via Android Studio; signature verified before upload
+- [ ] Studio signing flow documented next to `Release.md`
 - [ ] `versionCode` bumped above every previous track upload (see `Release.md`)
-- [ ] `minSdk` decision recorded (lower or explicitly keep 34)
 - [ ] 16 KB page-size packaging verified
-- [ ] Placeholder buttons / Classic dead code removed
+- [ ] `games_placeholder_1` string renamed to a proper SoundMind key
 - [ ] `POST_NOTIFICATIONS` removed (or the feature built)
 - [ ] Unit tests for MemBlox/MindWave engines + repositories (green in CI)
 - [ ] DataStore `valueOf` hardening + destructive-migration plan
