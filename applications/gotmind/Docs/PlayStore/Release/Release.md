@@ -19,3 +19,29 @@ To resolve this and successfully launch your open testing track, follow these st
 4. **Save and Preview:** Once the upload finishes processing and appears in the list of added bundles, click **Save** and then **Review release** (or Next) to return to the preview screen.
 
 Once the new bundle with a higher version code is successfully attached, those errors will clear out, and the gray "Save" button in the bottom right will change to a blue "Start rollout to Open testing" button.
+
+## Manual Release Signing & Repository Hygiene
+
+### Repository Hygiene
+- **`.gitignore`**: The root `.gitignore` correctly ignores `*/build/` artifacts and `google-services.json` files, preventing secrets from leaking.
+- **Firebase Scope**: The `google-services.json` located at `applications/gotmind/apps/mobile/google-services.json` properly scopes to `com.zoewave.probase.gotmind` and contains exactly 5 client entries under the shared `android-zoewave` project.
+
+### Android Studio Manual Signing Workflow
+Since we do not commit keystore credentials or configure `signingConfig` in `build.gradle.kts` for security reasons, you must manually sign the release bundle in Android Studio before uploading to Google Play.
+
+1. **Build the Release Bundle**:
+   - Go to **Build** > **Generate Signed Bundle / APK...**
+   - Select **Android App Bundle** and click Next.
+2. **Keystore Configuration**:
+   - **Key store path**: Browse to your secure, offline storage location for `GotMind.jks`.
+   - **Key alias**: `gotmind`
+   - Enter your keystore password and key password.
+   - Click **Next**, select the `release` build variant, and click **Finish**.
+3. **Pre-Upload Verification**:
+   - The generated `.aab` file will be located at `applications/gotmind/apps/mobile/release/mobile-release.aab`.
+   - Verify the signature manually using `jarsigner`:
+     ```sh
+     jarsigner -verify -verbose -certs applications/gotmind/apps/mobile/release/mobile-release.aab
+     ```
+   - Ensure the output states `jar verified`.
+4. **Upload to Play Console**: Upload the `.aab` to the current track on the Google Play Console as detailed above.

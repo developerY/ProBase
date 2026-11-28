@@ -8,7 +8,9 @@ import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.google.ai.client.generativeai.GenerativeModel
+import com.google.firebase.Firebase
+import com.google.firebase.ai.ai
+import com.google.firebase.ai.type.GenerativeBackend
 import com.zoewave.probase.core.data.repository.AiConfigurationSettings
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -110,9 +112,11 @@ class TranslationViewModel @Inject constructor(
                 }
 
                 val modelName = settings.aiModelFlow.first()
-                val generativeModel = GenerativeModel(
-                    modelName = modelName,
-                    apiKey = apiKey
+                val generativeModel = Firebase.ai(
+                    backend = GenerativeBackend.googleAI(),
+                    useLimitedUseAppCheckTokens = false
+                ).generativeModel(
+                    modelName = modelName
                 )
 
                 val prompt = "Translate the following text to Spanish. Provide ONLY the translated text: $text"

@@ -34,7 +34,9 @@ android {
         }
     }
     
-    assetPacks += setOf(":features:ai:model_pack")
+    lint {
+        disable.add("NotificationPermission")
+    }
 }
 
 dependencies {

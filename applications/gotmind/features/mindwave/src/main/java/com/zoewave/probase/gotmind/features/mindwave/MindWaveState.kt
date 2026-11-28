@@ -46,9 +46,8 @@ enum class HapticSignal { LIGHT, MEDIUM, HEAVY }
 
 sealed interface MindWaveEvent {
     data object StartGame : MindWaveEvent
-    data class NodeClick(val nodeId: Int) : MindWaveEvent
     data object ResetGame : MindWaveEvent
-    data object NextLevel : MindWaveEvent
+    data class NodeClick(val nodeId: Int) : MindWaveEvent
     data object NextStage : MindWaveEvent
     data object TogglePause : MindWaveEvent
     data object HapticConsumed : MindWaveEvent

@@ -150,7 +150,7 @@ fun MemBloxScreen(
         label = "ShakeY"
     )
 
-    Box(modifier = modifier.fillMaxSize().background(Color(0xFF0F0F0F))) {
+    Box(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         ParticleBackground(speedFactor = if (game.isFrenzy) 3f else 1f)
 
         Column(modifier = Modifier.fillMaxSize()) {
@@ -165,7 +165,7 @@ fun MemBloxScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(16.dp))
-                        .background(Color(0xFF1E1E1E).copy(alpha = 0.7f))
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f))
                         .padding(horizontal = 12.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
@@ -209,7 +209,7 @@ fun MemBloxScreen(
                             .padding(top = 4.dp)
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(12.dp))
-                            .background(Color(0xFF1E1E1E).copy(alpha = 0.95f))
+                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.95f))
                             .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.2f), RoundedCornerShape(12.dp))
                             .padding(16.dp)
                     ) {
@@ -861,7 +861,7 @@ fun StageClearOverlay(
             modifier = Modifier
                 .padding(32.dp)
                 .clip(RoundedCornerShape(24.dp))
-                .background(Color(0xFF1E1E1E))
+                .background(MaterialTheme.colorScheme.surfaceVariant)
                 .border(2.dp, Color(0xFFFFB74D), RoundedCornerShape(24.dp))
                 .padding(24.dp)
         ) {
@@ -954,7 +954,7 @@ fun DifficultySelectionScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF0F0F0F))
+            .background(MaterialTheme.colorScheme.background)
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
@@ -985,7 +985,7 @@ fun HallOfFameScreen(scores: List<MemBloxScoreEntity>, onBack: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF0F0F0F))
+            .background(MaterialTheme.colorScheme.background)
             .statusBarsPadding()
             .padding(24.dp)
     ) {
@@ -1034,7 +1034,7 @@ fun HallOfFameCard(score: MemBloxScoreEntity) {
     ElevatedCard(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.elevatedCardColors(containerColor = Color(0xFF1E1E1E))
+        colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
@@ -1095,7 +1095,7 @@ fun DifficultyCard(difficulty: MemBloxDifficulty, onSelected: (MemBloxDifficulty
         onClick = { onSelected(difficulty) },
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.elevatedCardColors(containerColor = Color(0xFF1E1E1E))
+        colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
     ) {
         Row(
             modifier = Modifier.padding(20.dp).fillMaxWidth(),
