@@ -16,4 +16,5 @@ android {
 dependencies {
     implementation(project(":applications:gotmind:model"))
     implementation(libs.androidx.core.ktx)
+    testImplementation(libs.junit)
 }

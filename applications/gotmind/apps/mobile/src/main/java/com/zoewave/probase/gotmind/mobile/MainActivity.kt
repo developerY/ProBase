@@ -235,7 +235,7 @@ fun GotMindBottomBar(
     }
 
     NavigationBar(
-        containerColor = androidx.compose.ui.graphics.Color(0xFF1E1E1E).copy(alpha = 0.9f), // Glassmorphism look
+        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.9f), // Glassmorphism look
         contentColor = androidx.compose.ui.graphics.Color.White,
         tonalElevation = 8.dp
     ) {

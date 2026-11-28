@@ -15,7 +15,7 @@
     <string name="applications_gotmind_features_settings_about_result">Result: Upon receiving your ID, we will initiate a deletion request through the Firebase console to remove all records associated with that identifier.</string>
     <string name="applications_gotmind_features_settings_about_id_label">Firebase Device ID: %1$s</string>
     <string name="applications_gotmind_features_settings_privacy_policy">Privacy Policy</string>
-    <string name="applications_gotmind_features_settings_privacy_policy_url">https://example.com/privacy-policy</string>
+    <string name="applications_gotmind_features_settings_privacy_policy_url">https://github.com/developerY/ProBase/blob/main/applications/gotmind/Docs/Privacy_Policy.md</string>
 
     <!-- Themes & Colors -->
     <string name="applications_gotmind_features_settings_theme_section">Themes &amp; Colors</string>
