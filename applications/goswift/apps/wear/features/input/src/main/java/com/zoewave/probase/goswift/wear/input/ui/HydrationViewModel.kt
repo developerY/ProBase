@@ -1,4 +1,4 @@
-package com.zoewave.probase.goswift.wear.hydration.ui
+package com.zoewave.probase.goswift.wear.input.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope

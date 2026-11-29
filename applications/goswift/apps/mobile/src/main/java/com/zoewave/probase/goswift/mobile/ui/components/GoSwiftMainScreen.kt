@@ -6,7 +6,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Timeline
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
@@ -33,7 +32,6 @@ fun GoSwiftMainScreen() {
         val rootDestinations = listOf(
             GoSwiftDestination.Home,
             GoSwiftDestination.Schedule,
-            GoSwiftDestination.Insights,
             GoSwiftDestination.Settings
         )
         if (rootDestinations.contains(destination)) {
@@ -67,12 +65,6 @@ fun GoSwiftMainScreen() {
                 onClick = { navigateTo(GoSwiftDestination.Schedule) },
                 icon = { Icon(imageVector = Icons.Default.List, contentDescription = "Schedule") },
                 label = { Text("Schedule") }
-            )
-            item(
-                selected = currentDestination == GoSwiftDestination.Insights,
-                onClick = { navigateTo(GoSwiftDestination.Insights) },
-                icon = { Icon(imageVector = Icons.Default.Timeline, contentDescription = "Insights") },
-                label = { Text("Insights") }
             )
             item(
                 selected = currentDestination == GoSwiftDestination.Settings,

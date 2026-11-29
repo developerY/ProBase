@@ -278,7 +278,7 @@ fun SettingsUiScreen(
                             .background(Color(0xFFFF6F61), CircleShape)
                     )
                     Text(
-                        text = if (uiState.onDeviceInferenceEnabled) "AI Active" else "AI Standby",
+                        text = if (uiState.onDeviceInferenceEnabled) "Engine Active" else "Engine Standby",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )

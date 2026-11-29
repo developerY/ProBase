@@ -1,16 +1,15 @@
 package com.zoewave.probase.goswift.mobile.healthsync.ui
 
-import android.content.Context
-import androidx.health.connect.client.HealthConnectClient
-import androidx.health.connect.client.permission.HealthPermission
-import androidx.health.connect.client.records.StepsRecord
 import com.google.common.truth.Truth.assertThat
+import com.zoewave.probase.goswift.data.health.HealthConnectAvailability
+import com.zoewave.probase.goswift.data.health.HealthPermissionState
+import com.zoewave.probase.goswift.data.health.HealthRepository
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.mockkObject
 import io.mockk.unmockkAll
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -23,10 +22,24 @@ import org.junit.Test
 class HealthSyncViewModelTest {
 
     private val testDispatcher = StandardTestDispatcher()
+    private val healthRepository = mockk<HealthRepository>()
+    private val permissionStateFlow = MutableStateFlow(
+        HealthPermissionState(
+            availability = HealthConnectAvailability.NOT_SUPPORTED,
+            grantedPermissions = emptySet(),
+            requiredCorePermissions = emptySet(),
+            isCoreSyncAuthorized = false,
+            isHistoryReadSupported = false,
+            isHistoryReadGranted = false,
+            isBackgroundReadSupported = false,
+            isBackgroundReadGranted = false
+        )
+    )
 
     @Before
     fun setup() {
         Dispatchers.setMain(testDispatcher)
+        every { healthRepository.permissionState } returns permissionStateFlow
     }
 
     @After
@@ -36,41 +49,16 @@ class HealthSyncViewModelTest {
     }
 
     @Test
-    fun `initial state has correct default values`() {
-        val viewModel = HealthSyncViewModel()
-        val state = viewModel.uiState.value
-
-        assertThat(state.isSdkAvailable).isFalse()
-        assertThat(state.isGranted).isFalse()
-        assertThat(state.latestHeartRateBpm).isNull()
-        assertThat(state.latestHrvMs).isNull()
-        assertThat(state.totalSleepMinutes).isNull()
-        assertThat(state.isLoading).isTrue()
-    }
-
-    @Test
-    fun `requiredPermissions includes StepsRecord`() {
-        val viewModel = HealthSyncViewModel()
-        val stepsPermission = HealthPermission.getReadPermission(StepsRecord::class)
-
-        // Updated assertion: The ViewModel DOES require StepsRecord permission
-        assertThat(viewModel.requiredPermissions).contains(stepsPermission)
-    }
-
-    @Test
-    fun `loadRealHealthData updates state when SDK is unavailable`() = runTest(testDispatcher) {
-        mockkObject(HealthConnectClient.Companion)
-        val mockContext = mockk<Context>()
-        every { HealthConnectClient.getSdkStatus(mockContext) } returns HealthConnectClient.SDK_UNAVAILABLE
-
-        val viewModel = HealthSyncViewModel()
-        viewModel.loadRealHealthData(mockContext)
-
+    fun `initial state has correct default values`() = runTest(testDispatcher) {
+        val viewModel = HealthSyncViewModel(healthRepository)
         testDispatcher.scheduler.advanceUntilIdle()
 
         val state = viewModel.uiState.value
         assertThat(state.isSdkAvailable).isFalse()
         assertThat(state.isGranted).isFalse()
+        assertThat(state.latestHeartRateBpm).isNull()
+        assertThat(state.latestHrvMs).isNull()
+        assertThat(state.totalSleepMinutes).isNull()
         assertThat(state.isLoading).isFalse()
     }
 }

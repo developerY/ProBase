@@ -6,5 +6,7 @@ import kotlinx.serialization.Serializable
 data class CaffeineShot(
     val id: String,
     val mg: Int,
-    val timestamp: Long
+    val timestamp: Long,
+    val sourceName: String = "Quick Log",
+    val isPlanned: Boolean = false
 )

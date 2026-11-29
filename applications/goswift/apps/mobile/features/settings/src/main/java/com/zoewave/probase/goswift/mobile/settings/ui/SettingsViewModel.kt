@@ -2,15 +2,13 @@ package com.zoewave.probase.goswift.mobile.settings.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.zoewave.probase.goswift.data.PreferencesRepository
 import com.zoewave.probase.goswift.data.ShotRepository
 import com.zoewave.probase.goswift.data.ThemeMode
 import com.zoewave.probase.goswift.data.ThemeRepository
 import com.zoewave.probase.goswift.model.CaffeineShot
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import java.util.Random
 import java.util.UUID
@@ -73,7 +71,8 @@ data class SettingsUiState(
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     private val shotRepository: ShotRepository,
-    private val themeRepository: ThemeRepository
+    private val themeRepository: ThemeRepository,
+    private val preferencesRepository: PreferencesRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(SettingsUiState())
@@ -81,8 +80,35 @@ class SettingsViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            themeRepository.themeMode.collect { mode ->
-                _uiState.update { it.copy(themeMode = mode) }
+            combine(
+                themeRepository.themeMode,
+                preferencesRepository.dailyLimitMg,
+                preferencesRepository.microdoseQuantumMg,
+                combine(
+                    preferencesRepository.curfewEnabled,
+                    preferencesRepository.aiAdvisoryEnabled,
+                    preferencesRepository.hapticsEnabled
+                ) { c, a, h -> Triple(c, a, h) }
+            ) { theme, limit, quantum, triple ->
+                SettingsUiState(
+                    themeMode = theme,
+                    caffeineCeilingMg = limit.toFloat(),
+                    microdoseQuantum = MicrodoseQuantum.fromMgText("${quantum.toInt()}mg"),
+                    curfewEnabled = triple.first,
+                    onDeviceInferenceEnabled = triple.second,
+                    hapticPattern = if (triple.third) HapticPattern.CRISP else HapticPattern.SUBTLE
+                )
+            }.collect { state ->
+                _uiState.update {
+                    it.copy(
+                        themeMode = state.themeMode,
+                        caffeineCeilingMg = state.caffeineCeilingMg,
+                        microdoseQuantum = state.microdoseQuantum,
+                        curfewEnabled = state.curfewEnabled,
+                        onDeviceInferenceEnabled = state.onDeviceInferenceEnabled,
+                        hapticPattern = state.hapticPattern
+                    )
+                }
             }
         }
     }
@@ -96,19 +122,20 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun updateMicrodoseQuantum(quantum: MicrodoseQuantum) {
-        _uiState.update { it.copy(microdoseQuantum = quantum) }
+        val mg = quantum.mgText.replace("mg", "").toDoubleOrNull() ?: 15.0
+        viewModelScope.launch { preferencesRepository.setMicrodoseQuantumMg(mg) }
     }
 
     fun updateCaffeineCeiling(ceilingMg: Float) {
-        _uiState.update { it.copy(caffeineCeilingMg = ceilingMg) }
+        viewModelScope.launch { preferencesRepository.setDailyLimitMg(ceilingMg.toDouble()) }
     }
 
     fun toggleCurfew(enabled: Boolean) {
-        _uiState.update { it.copy(curfewEnabled = enabled) }
+        viewModelScope.launch { preferencesRepository.setCurfewEnabled(enabled) }
     }
 
     fun toggleOnDeviceInference(enabled: Boolean) {
-        _uiState.update { it.copy(onDeviceInferenceEnabled = enabled) }
+        viewModelScope.launch { preferencesRepository.setAiAdvisoryEnabled(enabled) }
     }
 
     fun updateHrvSensitivity(sensitivity: HrvSensitivity) {
@@ -124,7 +151,7 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun updateHapticPattern(pattern: HapticPattern) {
-        _uiState.update { it.copy(hapticPattern = pattern) }
+        viewModelScope.launch { preferencesRepository.setHapticsEnabled(pattern != HapticPattern.SUBTLE) }
     }
 
     fun toggleBioPrompts(enabled: Boolean) {
@@ -145,7 +172,6 @@ class SettingsViewModel @Inject constructor(
             val random = Random()
             val mgOptions = intArrayOf(15, 20, 25, 35, 50, 65)
 
-            // Generate ~2 to 4 shots per day for the last 21 days (3 weeks)
             for (day in 0 until 21) {
                 val dayStart = now - (day * 24 * 60 * 60 * 1000L)
                 val shotsCount = 2 + random.nextInt(3)
@@ -157,7 +183,9 @@ class SettingsViewModel @Inject constructor(
                         CaffeineShot(
                             id = UUID.randomUUID().toString(),
                             mg = mg,
-                            timestamp = shotTimestamp
+                            timestamp = shotTimestamp,
+                            sourceName = "Debug Seed",
+                            isPlanned = false
                         )
                     )
                 }

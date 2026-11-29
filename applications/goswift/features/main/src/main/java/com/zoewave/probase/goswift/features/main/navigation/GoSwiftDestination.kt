@@ -8,17 +8,14 @@ sealed class GoSwiftDestination {
     data object Home : GoSwiftDestination()
 
     @Serializable
-    data object Log : GoSwiftDestination()
-
-    @Serializable
     data object Settings : GoSwiftDestination()
 
     @Serializable
     data object Schedule : GoSwiftDestination()
 
     @Serializable
-    data object Insights : GoSwiftDestination()
-
-    @Serializable
     data object HealthSync : GoSwiftDestination()
+    
+    @Serializable
+    data object Log : GoSwiftDestination()
 }

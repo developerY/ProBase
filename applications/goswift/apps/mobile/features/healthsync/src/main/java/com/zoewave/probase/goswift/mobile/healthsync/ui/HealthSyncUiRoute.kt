@@ -117,7 +117,7 @@ fun HealthSyncUiScreen(
                             .background(if (isGranted) Color(0xFFFF6F61) else MaterialTheme.colorScheme.onSurfaceVariant, CircleShape)
                     )
                     Text(
-                        text = if (isGranted) "AI Active" else "AI Standby",
+                        text = if (isGranted) "Sync Active" else "AI Standby",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
