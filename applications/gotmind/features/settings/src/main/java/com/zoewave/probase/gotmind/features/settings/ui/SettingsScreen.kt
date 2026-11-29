@@ -55,6 +55,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -98,7 +99,7 @@ fun ExpandableSettingsCard(
             .fillMaxWidth()
             .padding(vertical = 4.dp),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.elevatedCardColors(containerColor = Color(0xFF1A1A1A))
+        colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
     ) {
         Column {
             Row(
@@ -170,7 +171,7 @@ fun <T> SettingsDropdownField(
             ExposedDropdownMenu(
                 expanded = expanded,
                 onDismissRequest = { expanded = false },
-                modifier = Modifier.background(Color(0xFF1E1E1E))
+                modifier = Modifier.background(MaterialTheme.colorScheme.surfaceVariant)
             ) {
                 options.forEach { option ->
                     DropdownMenuItem(
@@ -179,7 +180,7 @@ fun <T> SettingsDropdownField(
                             onSelected(option)
                             expanded = false
                         },
-                        modifier = Modifier.background(Color(0xFF1E1E1E))
+                        modifier = Modifier.background(MaterialTheme.colorScheme.surfaceVariant)
                     )
                 }
             }
@@ -251,7 +252,7 @@ fun SettingsScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(Color(0xFF0F0F0F))
+            .background(MaterialTheme.colorScheme.background)
             .statusBarsPadding()
             .padding(horizontal = 16.dp)
             .verticalScroll(rememberScrollState())
@@ -281,7 +282,7 @@ fun SettingsScreen(
         ElevatedCard(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.elevatedCardColors(containerColor = Color(0xFF1A1A1A))
+            colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
         ) {
             Column(modifier = Modifier.padding(20.dp)) {
                 SettingsDropdownField(
@@ -317,7 +318,7 @@ fun SettingsScreen(
         ElevatedCard(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.elevatedCardColors(containerColor = Color(0xFF1A1A1A))
+            colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
         ) {
             Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
                 SettingsSwitchField(
@@ -436,14 +437,20 @@ fun SettingsScreen(
         ElevatedCard(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.elevatedCardColors(containerColor = Color(0xFF1A1A1A))
+            colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
         ) {
             Column(modifier = Modifier.padding(20.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.Info, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
                     Spacer(modifier = Modifier.width(12.dp))
+                    val context = LocalContext.current
+                    val versionName = try {
+                        context.packageManager.getPackageInfo(context.packageName, 0).versionName
+                    } catch (e: Exception) {
+                        "Unknown"
+                    }
                     Text(
-                        text = stringResource(R.string.applications_gotmind_features_settings_about_version), 
+                        text = stringResource(R.string.applications_gotmind_features_settings_about_version, versionName ?: "Unknown"), 
                         color = Color.White, 
                         fontWeight = FontWeight.Bold
                     )
@@ -453,6 +460,18 @@ fun SettingsScreen(
                     text = stringResource(R.string.applications_gotmind_features_settings_about_desc),
                     style = MaterialTheme.typography.bodyMedium,
                     color = Color.Gray
+                )
+                
+                Spacer(modifier = Modifier.height(16.dp))
+                val privacyUrl = stringResource(R.string.applications_gotmind_features_settings_privacy_policy_url)
+                val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
+                Text(
+                    text = stringResource(R.string.applications_gotmind_features_settings_privacy_policy),
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        color = MaterialTheme.colorScheme.primary,
+                        textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline
+                    ),
+                    modifier = Modifier.clickable { uriHandler.openUri(privacyUrl) }
                 )
                 
                 Spacer(modifier = Modifier.height(16.dp))

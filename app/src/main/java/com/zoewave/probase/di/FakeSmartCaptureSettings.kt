@@ -1,7 +1,7 @@
 package com.zoewave.probase.di
 
-import com.zoewave.probase.features.ai.capture.domain.SmartCaptureSettings
 import com.zoewave.probase.core.data.repository.AiConfigurationSettings
+import com.zoewave.probase.features.ai.capture.domain.SmartCaptureSettings
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import javax.inject.Inject
@@ -26,4 +26,9 @@ class FakeSmartCaptureSettings @Inject constructor() : SmartCaptureSettings, AiC
     override suspend fun saveUseFirebaseVertexAi(enabled: Boolean) {}
     override val useDownloadAi: Flow<Boolean> = flowOf(false)
     override suspend fun saveUseDownloadAi(enabled: Boolean) {}
+    
+    override val useByokKey: Flow<Boolean> = flowOf(false)
+    override suspend fun saveUseByokKey(enabled: Boolean) {}
+    override val useLocalAi: Flow<Boolean> = flowOf(false)
+    override suspend fun saveUseLocalAi(enabled: Boolean) {}
 }

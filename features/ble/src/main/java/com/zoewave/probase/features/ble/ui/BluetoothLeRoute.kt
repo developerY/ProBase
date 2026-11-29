@@ -45,20 +45,18 @@ fun BluetoothLeRoute(
 
     val blePermissions = listOf(
         android.Manifest.permission.BLUETOOTH_SCAN,
-        android.Manifest.permission.BLUETOOTH_CONNECT,
-        android.Manifest.permission.BLUETOOTH_ADVERTISE,
-        android.Manifest.permission.ACCESS_COARSE_LOCATION,
-        android.Manifest.permission.ACCESS_FINE_LOCATION,
+        android.Manifest.permission.BLUETOOTH_CONNECT
     )
 
     val permissionState = rememberMultiplePermissionsState(permissions = blePermissions)
 
-    LaunchedEffect(permissionState.allPermissionsGranted) {
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
         if (permissionState.allPermissionsGranted) {
             viewModel.onEvent(BluetoothLeEvent.PermissionsGranted)
         } else if (!permissionState.shouldShowRationale) {
             viewModel.onEvent(BluetoothLeEvent.PermissionsDenied)
         }
+        onPauseOrDispose { }
     }
 
     BluetoothLeRoute(
@@ -111,7 +109,10 @@ internal fun BluetoothLeRoute(
             }
 
             is BluetoothLeUiState.PermissionsDenied -> PermissionsDenied {
-                permissionState?.launchMultiplePermissionRequest()
+                val intent = Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                    data = android.net.Uri.fromParts("package", context.packageName, null)
+                }
+                context.startActivity(intent)
             }
 
             is BluetoothLeUiState.Loading -> LoadingScreen()

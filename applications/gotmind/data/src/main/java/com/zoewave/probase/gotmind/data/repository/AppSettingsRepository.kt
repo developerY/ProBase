@@ -61,22 +61,22 @@ class AppSettingsRepositoryImpl @Inject constructor(
 
     override val themeSettingsFlow: Flow<ThemeSettings> = dataStore.data.map { preferences ->
         ThemeSettings(
-            theme = AppTheme.valueOf(preferences[THEME_KEY] ?: AppTheme.SYSTEM.name),
-            palette = ColorPalette.valueOf(preferences[PALETTE_KEY] ?: ColorPalette.DEFAULT.name)
+            theme = runCatching { AppTheme.valueOf(preferences[THEME_KEY] ?: "") }.getOrDefault(AppTheme.SYSTEM),
+            palette = runCatching { ColorPalette.valueOf(preferences[PALETTE_KEY] ?: "") }.getOrDefault(ColorPalette.DEFAULT)
         )
     }
 
     override val gameSettingsFlow: Flow<GameSettings> = dataStore.data.map { preferences ->
         GameSettings(
-            engineType = MemBloxEngineType.valueOf(preferences[MB_ENGINE_KEY] ?: MemBloxEngineType.STATIC.name),
+            engineType = runCatching { MemBloxEngineType.valueOf(preferences[MB_ENGINE_KEY] ?: "") }.getOrDefault(MemBloxEngineType.STATIC),
             gameSpeed = preferences[MB_SPEED_KEY] ?: 1.0f,
             dropHeight = preferences[MB_HEIGHT_KEY] ?: 5,
             dropDurationMillis = preferences[MB_DURATION_KEY] ?: 3000,
             hapticsEnabled = preferences[HAPTICS_KEY] ?: true,
             soundEnabled = preferences[SOUND_KEY] ?: true,
-            mindWaveMode = MindWaveMode.valueOf(preferences[MW_MODE_KEY] ?: MindWaveMode.CLASSIC.name),
-            mindWaveNodeShape = NodeShape.valueOf(preferences[MW_SHAPE_KEY] ?: NodeShape.CIRCLE.name),
-            instrumentType = InstrumentType.valueOf(preferences[MW_INSTRUMENT_KEY] ?: InstrumentType.CLEAN_SYNTH.name),
+            mindWaveMode = runCatching { MindWaveMode.valueOf(preferences[MW_MODE_KEY] ?: "") }.getOrDefault(MindWaveMode.CLASSIC),
+            mindWaveNodeShape = runCatching { NodeShape.valueOf(preferences[MW_SHAPE_KEY] ?: "") }.getOrDefault(NodeShape.CIRCLE),
+            instrumentType = runCatching { InstrumentType.valueOf(preferences[MW_INSTRUMENT_KEY] ?: "") }.getOrDefault(InstrumentType.CLEAN_SYNTH),
             songMasterEnabled = preferences[MW_SONG_MASTER_KEY] ?: false
         )
     }

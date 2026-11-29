@@ -1,4 +1,4 @@
-package com.zoewave.probase.features.xr.glass.vision.ui
+package com.zoewave.probase.features.glass.vision.ui
 
 import android.graphics.Bitmap
 import android.util.Log
@@ -31,8 +31,23 @@ data class VisionUiState(
     val isCapturing: Boolean = false,
     val isAnalyzing: Boolean = false,
     val isApiKeySet: Boolean = false,
+    val cameraSource: String = "Phone",
+    val isPermissionGranted: Boolean = false,
+    val isGlassesPermissionGranted: Boolean = false,
+    val capturedImage: Bitmap? = null,
+    val discoveredCameras: List<Pair<String, String>> = emptyList(),
+    val logs: List<String> = emptyList(),
     val error: String? = null
 )
+
+sealed interface VisionUiEvent {
+    data class CheckPermissions(val context: android.content.Context) : VisionUiEvent
+    data object TriggerCapture : VisionUiEvent
+    data class UpdatePermissionStatus(val granted: Boolean) : VisionUiEvent
+    data class UpdateGlassesPermissionStatus(val granted: Boolean) : VisionUiEvent
+    data class RunDiagnostic(val activity: ComponentActivity) : VisionUiEvent
+    data class RunOfficialTest(val activity: ComponentActivity) : VisionUiEvent
+}
 
 @OptIn(ExperimentalLensFacing::class, ExperimentalCamera2Interop::class, androidx.xr.projected.experimental.ExperimentalProjectedApi::class)
 @HiltViewModel
@@ -49,25 +64,70 @@ class VisionViewModel @Inject constructor(
     private val _isApiKeySet = MutableStateFlow(false)
     private val _error = MutableStateFlow<String?>(null)
 
+    private val _isGlassesPermissionGranted = MutableStateFlow(false)
+
     val uiState: StateFlow<VisionUiState> = combine(
         repository.imageDescription,
         repository.isCapturing,
         repository.isAnalyzing,
         _isApiKeySet,
+        cameraManager.cameraSource,
+        _isPermissionGranted,
+        _isGlassesPermissionGranted,
+        repository.capturedImage,
+        cameraManager.discoveredCameras,
+        cameraManager.logs,
         _error
-    ) { description, isCapturing, isAnalyzing, isApiKeySet, error ->
+    ) { args: Array<Any?> ->
         VisionUiState(
-            imageDescription = description,
-            isCapturing = isCapturing,
-            isAnalyzing = isAnalyzing,
-            isApiKeySet = isApiKeySet,
-            error = error
+            imageDescription = args[0] as String,
+            isCapturing = args[1] as Boolean,
+            isAnalyzing = args[2] as Boolean,
+            isApiKeySet = args[3] as Boolean,
+            cameraSource = args[4] as String,
+            isPermissionGranted = args[5] as Boolean,
+            isGlassesPermissionGranted = args[6] as Boolean,
+            capturedImage = args[7] as Bitmap?,
+            discoveredCameras = @Suppress("UNCHECKED_CAST") (args[8] as List<Pair<String, String>>),
+            logs = @Suppress("UNCHECKED_CAST") (args[9] as List<String>),
+            error = args[10] as String?
         )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
         initialValue = VisionUiState()
     )
+
+    fun onEvent(event: VisionUiEvent) {
+        when (event) {
+            is VisionUiEvent.CheckPermissions -> checkInitialPermissions(event.context)
+            is VisionUiEvent.TriggerCapture -> capturePhoto()
+            is VisionUiEvent.UpdatePermissionStatus -> _isPermissionGranted.value = event.granted
+            is VisionUiEvent.UpdateGlassesPermissionStatus -> _isGlassesPermissionGranted.value = event.granted
+            is VisionUiEvent.RunDiagnostic -> startCamera(event.activity)
+            is VisionUiEvent.RunOfficialTest -> runCameraDiagnosticTest(event.activity)
+        }
+    }
+
+    private fun checkInitialPermissions(context: android.content.Context) {
+        val phoneGranted = androidx.core.content.ContextCompat.checkSelfPermission(
+            context, android.Manifest.permission.CAMERA
+        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        _isPermissionGranted.value = phoneGranted
+        cameraManager.addLog("Phone Camera: ${if (phoneGranted) "GRANTED" else "DENIED"}")
+        
+        try {
+            val glassesContext = androidx.xr.projected.ProjectedContext.createProjectedDeviceContext(context)
+            val glassesGranted = androidx.core.content.ContextCompat.checkSelfPermission(
+                glassesContext, android.Manifest.permission.CAMERA
+            ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+            _isGlassesPermissionGranted.value = glassesGranted
+            cameraManager.addLog("Glasses Camera: ${if (glassesGranted) "GRANTED" else "DENIED"}")
+        } catch (e: Exception) {
+            cameraManager.addLog("Glasses Permission Check Error: ${e.message}")
+            _isGlassesPermissionGranted.value = false
+        }
+    }
 
     init {
         Log.d("VisionVM", "[$instanceId] VisionViewModel initialized")

@@ -29,12 +29,14 @@ android {
                 "proguard-rules.pro"
             )
             ndk {
-                debugSymbolLevel = "SYMBOL_TABLE"
+                debugSymbolLevel = "FULL"
             }
         }
     }
     
-    assetPacks += setOf(":features:ai:model_pack")
+    lint {
+        disable.add("NotificationPermission")
+    }
 }
 
 dependencies {

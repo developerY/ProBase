@@ -34,14 +34,8 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
                 // Standard packaging exclusions for clean release builds
                 packaging.resources.excludes.add("/META-INF/{AL2.0,LGPL2.1}")
                 
-                // Enable 16 KB page size support
-                packaging.jniLibs.useLegacyPackaging = false
-                
-                // Workaround for 16KB page size compatibility warning on 3rd party SDKs (like ARCore and ML Kit) that aren"t yet fully aligned
-                packaging.jniLibs.useLegacyPackaging = true
-                
-
-            }
+                // Enable 16 KB page size support for Android 15+ compatibility
+                packaging.jniLibs.useLegacyPackaging = false            }
         }
     }
 }

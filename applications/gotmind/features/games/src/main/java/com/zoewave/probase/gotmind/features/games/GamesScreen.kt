@@ -84,7 +84,7 @@ fun GamesScreen(
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    text = stringResource(R.string.applications_gotmind_features_games_placeholder_1),
+                    text = stringResource(R.string.applications_gotmind_features_games_soundmind),
                     style = MaterialTheme.typography.titleLarge
                 )
             }

@@ -112,7 +112,7 @@ fun MindWaveScreen(
         }
     }
 
-    Box(modifier = modifier.fillMaxSize().background(Color(0xFF0F0F0F))) {
+    Box(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         MindWaveBackground()
         
         Column(
@@ -128,7 +128,7 @@ fun MindWaveScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(16.dp))
-                    .background(Color(0xFF1E1E1E).copy(alpha = 0.7f))
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f))
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
@@ -172,7 +172,7 @@ fun MindWaveScreen(
                         .padding(top = 8.dp)
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFF1E1E1E).copy(alpha = 0.95f))
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.95f))
                         .padding(16.dp)
                 ) {
                     Row(
@@ -368,7 +368,7 @@ fun MindWaveScreen(
     if (uiState.isStageCleared && !uiState.isGameOver && !uiState.isVictory) {
         AlertDialog(
             onDismissRequest = { /* No-op */ },
-            containerColor = Color(0xFF1E1E1E),
+            containerColor = MaterialTheme.colorScheme.surfaceVariant,
             titleContentColor = Color(0xFFFFB74D),
             textContentColor = Color.White,
             title = { Text(stringResource(R.string.applications_gotmind_features_mindwave_stage_cleared), fontWeight = FontWeight.Black) },
@@ -390,7 +390,7 @@ fun MindWaveScreen(
     if (uiState.isGameOver) {
         AlertDialog(
             onDismissRequest = { /* No-op */ },
-            containerColor = Color(0xFF1E1E1E),
+            containerColor = MaterialTheme.colorScheme.surfaceVariant,
             titleContentColor = Color.White,
             textContentColor = Color.Gray,
             title = { Text(stringResource(R.string.applications_gotmind_features_mindwave_game_over_title)) },

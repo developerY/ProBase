@@ -21,4 +21,5 @@ dependencies {
     implementation(project(":applications:gotmind:features:memblox"))
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.material.icons.extended)
+    testImplementation(libs.junit)
 }

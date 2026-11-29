@@ -23,7 +23,6 @@ object DatabaseModule {
     fun provideGotMindDatabase(@ApplicationContext ctx: Context): GotMindDatabase =
         Room.databaseBuilder(ctx, GotMindDatabase::class.java, "gotmind.db")
             .setDriver(BundledSQLiteDriver())
-            .fallbackToDestructiveMigration()
             .build()
 
     @Provides

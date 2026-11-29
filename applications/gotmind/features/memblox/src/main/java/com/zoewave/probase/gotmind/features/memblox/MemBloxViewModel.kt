@@ -39,13 +39,29 @@ class MemBloxViewModel @Inject constructor(
     val uiState: StateFlow<MemBloxState> = _engine.flatMapLatest { it.state }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), MemBloxState())
 
+    private var pendingEngineType: MemBloxEngineType? = null
+
+    private fun applyPendingEngine(): Boolean {
+        pendingEngineType?.let { type ->
+            _engineType.value = type
+            _engine.value = createEngine(type)
+            pendingEngineType = null
+            return true
+        }
+        return false
+    }
+
     init {
         // Sync persistent settings to the engine
         appSettingsRepository.gameSettingsFlow
             .onEach { settings ->
                 if (_engineType.value != settings.engineType) {
-                    _engineType.value = settings.engineType
-                    _engine.value = createEngine(settings.engineType)
+                    if (uiState.value.isStarted && !uiState.value.isGameOver) {
+                        pendingEngineType = settings.engineType
+                    } else {
+                        _engineType.value = settings.engineType
+                        _engine.value = createEngine(settings.engineType)
+                    }
                 }
                 val engine = _engine.value
                 engine.updateSpeed(settings.gameSpeed)
@@ -72,6 +88,7 @@ class MemBloxViewModel @Inject constructor(
         val currentEngine = _engine.value
         when (event) {
             is MemBloxEvent.StartGame -> {
+                val activeEngine = if (applyPendingEngine()) _engine.value else currentEngine
                 analyticsHelper.logEvent(
                     AnalyticsEvent(
                         type = "game_start",
@@ -81,7 +98,7 @@ class MemBloxViewModel @Inject constructor(
                         )
                     )
                 )
-                currentEngine.start(event.difficulty)
+                activeEngine.start(event.difficulty)
             }
             is MemBloxEvent.BlockClick -> currentEngine.onBlockClick(event.block)
             is MemBloxEvent.UsePowerUp -> {
@@ -94,7 +111,11 @@ class MemBloxViewModel @Inject constructor(
                 currentEngine.usePowerUp(event.type)
             }
             MemBloxEvent.NextStage -> currentEngine.nextStage()
-            MemBloxEvent.ResetToSelection -> currentEngine.reset()
+            MemBloxEvent.ResetToSelection -> {
+                if (!applyPendingEngine()) {
+                    currentEngine.reset()
+                }
+            }
             MemBloxEvent.HapticConsumed -> currentEngine.onHapticConsumed()
             MemBloxEvent.TogglePause -> currentEngine.togglePause()
             is MemBloxEvent.UpdateSpeed -> viewModelScope.launch {

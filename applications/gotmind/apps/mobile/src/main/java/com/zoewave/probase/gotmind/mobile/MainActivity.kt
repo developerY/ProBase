@@ -15,6 +15,7 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -97,7 +98,7 @@ class MainActivity : ComponentActivity() {
                 ) { innerPadding ->
                     Surface(
                         modifier = Modifier.fillMaxSize(),
-                        color = androidx.compose.ui.graphics.Color(0xFF0F0F0F)
+                        color = MaterialTheme.colorScheme.background
                     ) {
                         NavDisplay(
                             backStack = backStack,
@@ -234,7 +235,7 @@ fun GotMindBottomBar(
     }
 
     NavigationBar(
-        containerColor = androidx.compose.ui.graphics.Color(0xFF1E1E1E).copy(alpha = 0.9f), // Glassmorphism look
+        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.9f), // Glassmorphism look
         contentColor = androidx.compose.ui.graphics.Color.White,
         tonalElevation = 8.dp
     ) {

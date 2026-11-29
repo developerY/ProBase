@@ -24,7 +24,8 @@ import com.zoewave.probase.features.health.hydration.ui.HydrationViewModel
 import com.zoewave.probase.goswift.features.main.navigation.GoSwiftDestination
 import com.zoewave.probase.goswift.mobile.nutrition.ui.NutritionScreen
 import com.zoewave.probase.goswift.mobile.nutrition.ui.NutritionViewModel
-import com.zoewave.probase.goswift.mobile.shots.ui.ShotsScreen
+import com.zoewave.probase.goswift.mobile.shots.ui.ShotsUiScreen
+import androidx.compose.ui.platform.LocalContext
 import com.zoewave.probase.goswift.mobile.shots.ui.ShotsViewModel
 
 @Composable
@@ -57,12 +58,14 @@ fun InputUiRoute(
 
         when (selectedTab) {
             0 -> {
+                val context = LocalContext.current
                 val shotsUiState by shotsViewModel.uiState.collectAsStateWithLifecycle()
-                ShotsScreen(
+                ShotsUiScreen(
                     uiState = shotsUiState,
-                    onEvent = shotsViewModel::onEvent,
-                    navTo = navTo,
-                    modifier = Modifier.weight(1f)
+                    onLogMicrodose = {
+                        shotsViewModel.onEvent(com.zoewave.probase.goswift.mobile.shots.ui.ShotsUiEvent.LogShot(15))
+                        android.widget.Toast.makeText(context, "Logged 15mg Fuel Microdose", android.widget.Toast.LENGTH_SHORT).show()
+                    }
                 )
             }
             1 -> {

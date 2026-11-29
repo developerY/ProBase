@@ -71,10 +71,7 @@ fun BLEExpandableCard(
                         .height(400.dp) // Fixed height for scrollable content
                         .verticalScroll(rememberScrollState())
                 ) {
-                    BluetoothLeRoute(
-                        paddingValues = PaddingValues(), // Or appropriate padding
-                        // navTo = {} // Example if navigation is needed from here
-                    )
+                    BleSensorsRoute()
                 }
             }
         }

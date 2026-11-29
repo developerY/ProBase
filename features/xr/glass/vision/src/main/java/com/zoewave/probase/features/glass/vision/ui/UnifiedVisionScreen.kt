@@ -106,7 +106,7 @@ fun UnifiedVisionRoute(
     // 1. Establish the Phone instance as the Commander
     LaunchedEffect(Unit) {
         Log.d("VisionUI", "Establishing Phone as Host Commander...")
-        viewModel.initializeAsHostCommander()
+        // ViewModel handles this in init block now
     }
 
     // 2. Reactive Lifecycle: Initialize on Connect + Permission, Teardown on Disconnect

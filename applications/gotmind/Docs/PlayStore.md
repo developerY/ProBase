@@ -1,18 +1,21 @@
 # Google Play Store Listing
 
 ## App Name
-**GotMind: MemBlox Arcade**
+**GotMind: MemBlox & SoundMind Arcade**
 
 ## Short description
-A high-performance memory matching arcade game with falling blocks and gravity.
+A high-performance memory arcade featuring gravity-based falling blocks and audio-visual patterns.
 
 ## Full Description
-**Master your memory with gravity in MemBlox!**
+**Master your memory with gravity in MemBlox and audio patterns in SoundMind!**
 
-GotMind presents **MemBlox**, a high-octane reimagining of the classic concentration game. Experience a high-performance arcade world where emojis fall from the heavens, gravity is your only constant, and your memory is the ultimate weapon.
+GotMind presents **MemBlox**, a high-octane reimagining of the classic concentration game, and **SoundMind (MindWave)**, an immersive audio-visual pattern mastery experience.
 
-### 🎮 DYNAMIC GAMEPLAY
+### 🎮 DYNAMIC GAMEPLAY IN MEMBLOX
 Forget static grids. In MemBlox, blocks descend smoothly into the arena, giving you a fleeting window to memorize their identity before they flip and hide. Master the flow of "Zen Descent" or test your reflexes in high-speed modes.
+
+### 🎵 MELODIC PATTERNS IN SOUNDMIND
+Train your auditory and visual memory with SoundMind. Listen to sequence tones and watch the light patterns across different dynamic grid shapes. Reproduce the sequences to earn points and progress to more complex melodies.
 
 ### ⚡ OVERCLOCKED FRENZY
 Chain together perfect matches to trigger **FRENZY MODE**. Watch as the arena pulses with neon energy, spawning speed hits overdrive, and every point you earn is **DOUBLED**. Can you handle the heat?
@@ -27,13 +30,13 @@ Turn the tide with a suite of advanced tactical tools:
 *   **🤖 Auto-Match:** Let the AI find a pair for you when the pressure peaks.
 
 ### 🏆 ELITE PROGRESSION
-Rise through the ranks in our persistent **Hall of Fame**. Earn specialized merit medals for your skills:
+Rise through the ranks in our persistent **Hall of Fame**. Earn specialized merit medals for your skills in both MemBlox and SoundMind.
 *   🎯 **Sniper:** For those with elite match accuracy (>90%).
 *   🔥 **Streak:** For hitting massive consecutive match combos.
 *   🛡️ **Pro:** For true legends who win without using power-ups.
 
 ### ✨ 7-STAR POLISH
-MemBlox is designed for total immersion:
+GotMind is designed for total immersion:
 *   🌌 **Immersive HUD:** An ultra-slim "Heads-Up Display" that maximizes your game area.
 *   💫 **Cinematic VFX:** 3D card flips, particle confetti bursts, and physical screen-shake.
 *   🌌 **Galactic Background:** A dynamic nebula of floating stellar dust that reacts to game speed.
@@ -45,4 +48,4 @@ We believe your data belongs to you.
 *   **No Accounts:** No emails, no sign-ups, no tracking. Just play.
 *   **Ad-Free:** Zero interruptions. Zero pay-to-win.
 
-**Download GotMind: MemBlox today and see if you have the legendary memory to reach S-Rank!**
+**Download GotMind today and see if you have the legendary memory to reach S-Rank!**
