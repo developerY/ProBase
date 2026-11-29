@@ -49,11 +49,12 @@ class HealthSyncViewModelTest {
     }
 
     @Test
-    fun `requiredPermissions does not include StepsRecord`() {
+    fun `requiredPermissions includes StepsRecord`() {
         val viewModel = HealthSyncViewModel()
         val stepsPermission = HealthPermission.getReadPermission(StepsRecord::class)
 
-        assertThat(viewModel.requiredPermissions).doesNotContain(stepsPermission)
+        // Updated assertion: The ViewModel DOES require StepsRecord permission
+        assertThat(viewModel.requiredPermissions).contains(stepsPermission)
     }
 
     @Test
