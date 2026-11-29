@@ -13,7 +13,7 @@
 #   5. GoSwift Domain, Architecture, Honesty & Safety Audit:
 #      5A. Clinical & Regulatory Copy Scrub (zero serum/bloodstream/CYP1A2)
 #      5B. Zero Fake Data, Placeholders, StubRoute & Orphan Modules
-#      5C. Single Source of Truth (Room), Schema Migrations & DataStore Settings
+#      5C. Single Source of Truth (Room v1 Schema — No Migration) & DataStore
 #      5D. Health Connect Isolation, Single Contract & 30-Day Lookback Clamp
 #      5E. Bounded AI Advisory Wiring & Privacy Wall (Zero Health Data in AI)
 #      5F. Nav3 Entry Decorator Ordering, Adaptive Scaffold, Fonts & Perf Rules
@@ -518,7 +518,7 @@ check_junit_suite "HealthSyncViewModelTest" "HealthSyncViewModel Tests (GSP-002 
 check_junit_suite "ShotsViewModelTest|ScheduleViewModelTest" "Shots/Schedule ViewModel Tests (GSP-020 / GSP-021)"
 check_junit_suite "SettingsViewModelTest|PreferencesRepositoryTest" "Settings / DataStore Persistence Tests (GSP-011)"
 check_junit_suite "HealthConnectRepositoryTest|HealthRepositoryTest" "Health Connect Repository / 30-Day Clamp Tests (GSP-091)"
-check_junit_suite "ShotRepositoryTest|ShotDaoTest|GoSwiftDatabaseMigrationTest" "Room Persistence & Migration Tests (GSP-013 / GSP-091)" "warn"
+check_junit_suite "ShotRepositoryTest|ShotDaoTest" "Room v1 Persistence Tests (GSP-013 / GSP-091)"
 if [[ "$WITH_AI_ADVISORY" -eq 1 ]]; then
   check_junit_suite "CaffeineAdvisoryAiServiceTest|AdvisoryPrivacyWallTest|DeterministicAdvisoryFallbackTest" "Bounded AI Fallback & Privacy Wall Tests (GSP-040 / GSP-091)"
 fi
@@ -532,7 +532,7 @@ if [[ "$WITH_WEAR" -eq 1 ]]; then
 fi
 
 # Verify decay engine tests cover DST & timezone shifts (GSP-090)
-DECAY_TEST_FILES=$(find "$GOSWIFT_ROOT" -type f -name "*Decay*Test*.kt" -o -name "*Caffeine*Engine*Test*.kt" 2>/dev/null || true)
+DECAY_TEST_FILES=$(find "$GOSWIFT_ROOT" -type f \( -name "*Decay*Test*.kt" -o -name "*Caffeine*Engine*Test*.kt" \) 2>/dev/null || true)
 if [[ -n "$DECAY_TEST_FILES" ]]; then
   if echo "$DECAY_TEST_FILES" | xargs grep -qE 'America/Los_Angeles|Asia/Tokyo|ZoneId|DST|daylight' 2>/dev/null; then
     pass "GSP-090: Decay engine unit tests include timezone / DST coverage"
@@ -783,7 +783,7 @@ else
   pass "GSP-025: generateDebugData removed from production source"
 fi
 
-# --- 5C. Single Source of Truth, Room Migration & DataStore Persistence (GSP-010..013) ---
+# --- 5C. Single Source of Truth, Room v1 Schema (No Migration) & DataStore (GSP-010..013) ---
 info "--- 5C. Single Source of Truth & Persistence Audit (GSP-010..013) ---"
 HOME_VM=$(find "$MOBILE_DIR" -name "HomeViewModel.kt" 2>/dev/null | head -n 1 || true)
 if [[ -n "$HOME_VM" && -f "$HOME_VM" ]]; then
@@ -813,7 +813,7 @@ else
   fail "GSP-011: No Jetpack DataStore usage found in GoSwift data/mobile modules"
 fi
 
-# Room ShotEntity sourceName + exported schema + Migration (GSP-013)
+# Room v1 ShotEntity metadata + clean version = 1 schema export (GSP-013)
 SHOT_ENTITY=$(find "$GOSWIFT_ROOT/database" -name "ShotEntity.kt" 2>/dev/null | head -n 1 || true)
 if [[ -n "$SHOT_ENTITY" && -f "$SHOT_ENTITY" ]]; then
   if grep -q "sourceName" "$SHOT_ENTITY"; then
@@ -821,12 +821,33 @@ if [[ -n "$SHOT_ENTITY" && -f "$SHOT_ENTITY" ]]; then
   else
     fail "GSP-013: ShotEntity missing sourceName column"
   fi
-fi
-SCHEMA_COUNT=$(find "$GOSWIFT_ROOT/database/schemas" -name "*.json" 2>/dev/null | wc -l | tr -d ' ')
-if [[ "$SCHEMA_COUNT" -ge 1 ]]; then
-  pass "GSP-013: Room exported schemas present ($SCHEMA_COUNT JSON file(s) under database/schemas/)"
+  if grep -q "isPlanned" "$SHOT_ENTITY"; then
+    pass "GSP-013: ShotEntity includes isPlanned flag"
+  else
+    warn "GSP-013: ShotEntity does not include isPlanned column (recommended for CaffeineIntakeRecord parity)"
+  fi
 else
-  fail "GSP-013: Missing exported Room schema JSONs under $GOSWIFT_ROOT/database/schemas/"
+  fail "GSP-013: Could not locate ShotEntity.kt under $GOSWIFT_ROOT/database"
+fi
+
+DB_FILE=$(find "$GOSWIFT_ROOT/database" -name "GoSwiftDatabase.kt" 2>/dev/null | head -n 1 || true)
+if [[ -n "$DB_FILE" && -f "$DB_FILE" ]]; then
+  if grep -qE 'version\s*=\s*1\b' "$DB_FILE"; then
+    pass "GSP-013: GoSwiftDatabase remains at clean v1 (version = 1, no unnecessary pre-release migration)"
+  else
+    warn "GSP-013: GoSwiftDatabase version is not 1 (verify intentional for unreleased v1)"
+  fi
+fi
+
+SCHEMA_V1=$(find "$GOSWIFT_ROOT/database/schemas" -name "1.json" 2>/dev/null | head -n 1 || true)
+if [[ -n "$SCHEMA_V1" && -f "$SCHEMA_V1" ]]; then
+  if grep -q "sourceName" "$SCHEMA_V1"; then
+    pass "GSP-013: Exported Room v1 schema refreshed with sourceName ($SCHEMA_V1)"
+  else
+    fail "GSP-013: $SCHEMA_V1 is stale (missing sourceName — rebuild database module to refresh 1.json)"
+  fi
+else
+  fail "GSP-013: Missing exported Room v1 schema JSON (1.json) under $GOSWIFT_ROOT/database/schemas/"
 fi
 
 # --- 5D. Health Connect Isolation, Single Contract & 30-Day Clamp (GSP-030..033) ---
@@ -1167,6 +1188,9 @@ if [[ "$RUN_DEVICE" -eq 1 ]]; then
       DEV_MODEL=$("$ADB_BIN" -s "$FIRST_DEV" shell getprop ro.product.model 2>/dev/null | tr -d '\r' || echo "unknown")
       DEV_API=$("$ADB_BIN" -s "$FIRST_DEV" shell getprop ro.build.version.sdk 2>/dev/null | tr -d '\r' || echo "?")
       info "Testing on device: $FIRST_DEV ($DEV_MODEL, API $DEV_API)"
+
+      # Clean uninstall prior pre-v1 debug build so updated v1 Room schema initializes cleanly
+      "$ADB_BIN" -s "$FIRST_DEV" uninstall "$APP_ID" >/dev/null 2>&1 || true
 
       TMP_LOG=$(mktemp)
       if ./gradlew "${MOBILE_GRADLE}:connectedDebugAndroidTest" >"$TMP_LOG" 2>&1; then
