@@ -9,8 +9,8 @@ import androidx.wear.compose.material3.*
 import com.google.android.horologist.annotations.ExperimentalHorologistApi
 import com.google.android.horologist.compose.layout.ScalingLazyColumn
 import com.google.android.horologist.compose.layout.rememberColumnState
-import com.zoewave.probase.goswift.wear.hydration.ui.HydrationUiEvent
-import com.zoewave.probase.goswift.wear.hydration.ui.HydrationViewModel
+import com.zoewave.probase.goswift.wear.input.ui.HydrationUiEvent
+import com.zoewave.probase.goswift.wear.input.ui.HydrationViewModel
 import com.zoewave.probase.goswift.wear.input.ui.NutritionUiEvent
 import com.zoewave.probase.goswift.wear.input.ui.NutritionViewModel
 import com.zoewave.probase.goswift.wear.shots.ui.AddShotUiEvent

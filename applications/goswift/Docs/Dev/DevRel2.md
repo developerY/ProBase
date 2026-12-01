@@ -36,3 +36,9 @@ To prevent ambiguity on open decision tickets in `PUNCHLIST.md`, follow these lo
 - **GSP-062 (Minify/R8):** Configure complete release R8 rules in `apps/mobile/proguard-rules.pro` (Hilt, Nav3 `@Serializable` route keys, Room 3, Kotlinx Serialization, Health Connect) and test `bundleRelease` with `isMinifyEnabled = true`; document the exact R8 status in `READINESS.md`.
 - **GSP-064 (`google-services.json`):** Delete unused `apps/mobile/google-services.json` for clean v1 offline-first / Leave No Trace hygiene (document in `READINESS.md` under GSP-064/GSP-093).
 - **GSP-065 & GSP-063 (Wear Alignment):** Align `apps/wear/build.gradle.kts` `minSdk` to the version catalog (`34`), set coherent release versioning (`versionName = "1.0.0"` on both mobile and wear; distinct `versionCode`s per Play track, e.g., mobile `1`, wear `2` or documented lockstep scheme).
+
+---
+
+## 4. Phase-by-Phase Execution Plan & Checkpoints
+
+*(Full plan execution details omitted for brevity; follow `PUNCHLIST.md` tasks sequentially).*

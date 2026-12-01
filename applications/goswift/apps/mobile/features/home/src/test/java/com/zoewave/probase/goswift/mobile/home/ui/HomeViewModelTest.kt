@@ -24,12 +24,10 @@ import kotlin.math.abs
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class HomeViewModelTest {
-
     private val testDispatcher = StandardTestDispatcher()
     private val decayEngine: CaffeineDecayEngine = DeterministicCaffeineDecayEngine()
     private val shotRepository = mockk<ShotRepository>()
     private val preferencesRepository = mockk<PreferencesRepository>()
-
     private val mockShots = MutableStateFlow<List<CaffeineShot>>(emptyList())
 
     @Before
@@ -60,12 +58,8 @@ class HomeViewModelTest {
     @Test
     fun `logIntake increases remaining caffeine`() = runTest(testDispatcher) {
         val viewModel = HomeViewModel(decayEngine, shotRepository, preferencesRepository)
-        
         viewModel.logIntake(100.0)
-        
         testDispatcher.scheduler.advanceUntilIdle()
-
-        val currentState = viewModel.uiState.value
-        assertThat(abs(currentState.remainingMg - 100.0) < 0.1).isTrue()
+        assertThat(abs(viewModel.uiState.value.remainingMg - 100.0) < 0.1).isTrue()
     }
 }

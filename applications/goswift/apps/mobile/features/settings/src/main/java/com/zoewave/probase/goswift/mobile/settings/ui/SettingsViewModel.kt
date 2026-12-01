@@ -64,7 +64,7 @@ data class SettingsUiState(
     val bioPromptsEnabled: Boolean = true,
     val slumpInterventionsEnabled: Boolean = true,
     val isHealthConnectConnected: Boolean = false,
-    val cacheSizeMb: Double = 52.8,
+    val cacheSizeMb: Double = 0.0,
     val toastMessage: String? = null
 )
 

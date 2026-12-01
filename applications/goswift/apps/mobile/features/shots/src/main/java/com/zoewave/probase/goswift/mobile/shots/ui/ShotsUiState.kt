@@ -1,5 +1,6 @@
 package com.zoewave.probase.goswift.mobile.shots.ui
 
+import com.zoewave.probase.goswift.data.caffeine.AdvisorySummaryResult
 import com.zoewave.probase.goswift.model.CaffeineShot
 
 data class DoseCardItem(
@@ -33,7 +34,7 @@ sealed interface ShotsUiState {
         val avgPulses: Double = 0.0,
         val fidelityPercent: Double = 0.0,
         val activeMicrodoseNumber: Int = 0,
-        val remainingInBloodstreamMg: Double = 0.0,
+        val estimatedRemainingMg: Double = 0.0,
         val todayGroup: DayDoseGroup? = null,
         val yesterdayCount: Int = 0,
         val yesterdayTotalMg: Int = 0,
@@ -42,7 +43,8 @@ sealed interface ShotsUiState {
         val monthlyTotalDoses: Int = 0,
         val monthlyTotalMassGrams: Double = 0.0,
         val monthlyCurfewScorePercent: Int = 0,
-        val monthlyAvgIntervalHours: Double = 0.0
+        val monthlyAvgIntervalHours: Double = 0.0,
+        val advisoryResult: AdvisorySummaryResult? = null
     ) : ShotsUiState
 }
 

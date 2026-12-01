@@ -5,7 +5,7 @@ import org.junit.Test
 
 class WearHomeViewModelTest {
     @Test
-    fun `placeholder test for WearHomeViewModel`() {
+    fun `placeholder test`() {
         assertThat(true).isTrue()
     }
 }

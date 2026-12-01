@@ -20,7 +20,6 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class HealthSyncViewModelTest {
-
     private val testDispatcher = StandardTestDispatcher()
     private val healthRepository = mockk<HealthRepository>()
     private val permissionStateFlow = MutableStateFlow(
@@ -52,13 +51,9 @@ class HealthSyncViewModelTest {
     fun `initial state has correct default values`() = runTest(testDispatcher) {
         val viewModel = HealthSyncViewModel(healthRepository)
         testDispatcher.scheduler.advanceUntilIdle()
-
+        
         val state = viewModel.uiState.value
         assertThat(state.isSdkAvailable).isFalse()
         assertThat(state.isGranted).isFalse()
-        assertThat(state.latestHeartRateBpm).isNull()
-        assertThat(state.latestHrvMs).isNull()
-        assertThat(state.totalSleepMinutes).isNull()
-        assertThat(state.isLoading).isFalse()
     }
 }

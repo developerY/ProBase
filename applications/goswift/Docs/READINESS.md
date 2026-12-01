@@ -13,7 +13,7 @@
 | Release build | Pass | ProGuard rules configured; minify enabled; compiled cleanly |
 | Unit tests | Pass | All feature modules tested and green |
 | Core caffeine math | Pass | Deterministic engine strictly tested with expanded test matrix |
-| Persistence (shots) | Pass | SQLite / Room correctly schema migrated to v2; mapped to engine |
+| Persistence (shots) | Pass | SQLite / Room safely kept at v1 (unreleased strategy); mapped to engine |
 | Settings persistence | Pass | PreferencesRepository / DataStore wired successfully |
 | Health Connect | Pass | Real reads, architecture conforms to bounded data layer, UI reflects state |
 | AI advisory | Pass | UI pills modified, scope clarified to bounded |

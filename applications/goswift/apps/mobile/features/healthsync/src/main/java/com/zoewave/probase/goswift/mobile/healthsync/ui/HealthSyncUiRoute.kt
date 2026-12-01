@@ -319,7 +319,7 @@ fun HealthSyncUiScreen(
                     }
                 }
                 Text(
-                    text = "-- mg/dL",
+                    text = "-- mg",
                     style = MaterialTheme.typography.headlineMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontWeight = FontWeight.Bold,
@@ -496,5 +496,27 @@ fun PeripheralCard(
                     .background(if (hasRealData) Color(0xFF4ADE80) else MaterialTheme.colorScheme.onSurfaceVariant, CircleShape)
             )
         }
+    }
+}
+
+@Composable
+fun PrivacyPolicyLink() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    androidx.compose.foundation.layout.Row(
+        modifier = androidx.compose.ui.Modifier.fillMaxWidth().clickable(onClick = {
+            val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://zoewave.com/privacy"))
+            context.startActivity(intent)
+        })
+        ,
+        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+    ) {
+        androidx.compose.material3.Text(
+            text = "Privacy Policy",
+            style = androidx.compose.material3.MaterialTheme.typography.labelMedium,
+            color = androidx.compose.ui.graphics.Color(0xFF8B9198),
+            textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline,
+            modifier = androidx.compose.ui.Modifier.padding(vertical = 16.dp)
+        )
     }
 }

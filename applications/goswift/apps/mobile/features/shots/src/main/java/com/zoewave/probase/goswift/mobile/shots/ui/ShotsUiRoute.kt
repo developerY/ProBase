@@ -3,7 +3,6 @@ package com.zoewave.probase.goswift.mobile.shots.ui
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -13,6 +12,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Check
@@ -21,7 +21,6 @@ import androidx.compose.material.icons.filled.HourglassTop
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.LocalCafe
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.WbSunny
@@ -38,6 +37,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import com.zoewave.probase.goswift.data.caffeine.AdvisorySummaryResult
 
 @Composable
 fun ShotsUiRoute(
@@ -115,6 +115,44 @@ fun ShotsUiScreen(
                 }
             }
 
+            // Advisory Card
+            if (success.advisoryResult != null) {
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(16.dp),
+                        verticalAlignment = Alignment.Top,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.AutoAwesome,
+                            contentDescription = null,
+                            tint = Color(0xFFFFB4AA),
+                            modifier = Modifier.size(24.dp)
+                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            when (val res = success.advisoryResult) {
+                                is AdvisorySummaryResult.Available -> {
+                                    Text("AI Advisory", style = MaterialTheme.typography.labelMedium, color = Color(0xFFFFB4AA), fontWeight = FontWeight.Bold)
+                                    Text(res.summaryText, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                is AdvisorySummaryResult.FallbackDeterministic -> {
+                                    Text("Offline Deterministic Summary", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary, fontWeight = FontWeight.Bold)
+                                    Text(res.summaryText, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                AdvisorySummaryResult.DisabledByUser -> {
+                                    Text("Advisory Disabled", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             // 3. Search Bar
             Surface(
                 color = MaterialTheme.colorScheme.surfaceContainer,
@@ -148,35 +186,6 @@ fun ShotsUiScreen(
                 }
             }
 
-            // 4. Time Filter Pills
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                listOf("Day", "Week", "Month", "All Time").forEach { timeRange ->
-                    val isSelected = timeRange == selectedTimeFilter
-                    Surface(
-                        color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainer,
-                        shape = RoundedCornerShape(12.dp),
-                        border = if (!isSelected) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null,
-                        modifier = Modifier.weight(1f).clickable { selectedTimeFilter = timeRange }
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(vertical = 8.dp),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = timeRange,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
-                            )
-                        }
-                    }
-                }
-            }
-
             if (success.shots.isEmpty()) {
                 Surface(
                     color = MaterialTheme.colorScheme.surfaceContainer,
@@ -205,7 +214,6 @@ fun ShotsUiScreen(
                     }
                 }
             } else {
-                // 6. Today's Dose Group
                 val filteredTodayItems = remember(success.todayGroup?.items, searchQuery, selectedTimeFilter) {
                     success.todayGroup?.items?.filter { dose ->
                         searchQuery.isEmpty() ||
@@ -230,7 +238,6 @@ fun ShotsUiScreen(
 
                 if (success.todayGroup != null) {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        // Today Group Header (Expandable / Collapsible)
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -243,21 +250,8 @@ fun ShotsUiScreen(
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Box(modifier = Modifier.size(8.dp).background(Color(0xFFFF6F61), CircleShape))
                                 Text(success.todayGroup.dateLabel, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                                Surface(
-                                    color = MaterialTheme.colorScheme.secondaryContainer,
-                                    shape = RoundedCornerShape(12.dp)
-                                ) {
-                                    Text(
-                                        text = "${filteredTodayItems.size} Doses • ${filteredTodayItems.sumOf { it.amountMg }}mg",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                        fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                                    )
-                                }
                             }
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text(success.todayGroup.rangeStatus, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Icon(
                                     imageVector = if (isTodayExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
                                     contentDescription = if (isTodayExpanded) "Collapse Today" else "Expand Today",
@@ -267,7 +261,6 @@ fun ShotsUiScreen(
                             }
                         }
 
-                        // Dose Cards for Today
                         if (isTodayExpanded) {
                             if (filteredTodayItems.isEmpty()) {
                                 Text(
@@ -286,7 +279,6 @@ fun ShotsUiScreen(
                 }
 
                 if (filteredYesterdayItems.isNotEmpty()) {
-                    // 7. Yesterday Summary Card (Expandable / Collapsible)
                     Surface(
                         color = MaterialTheme.colorScheme.surfaceContainer,
                         shape = RoundedCornerShape(16.dp),
@@ -305,16 +297,7 @@ fun ShotsUiScreen(
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                     Icon(Icons.Default.CalendarMonth, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
                                     Column {
-                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            Text("Yesterday", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                                            Surface(
-                                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                                shape = RoundedCornerShape(10.dp)
-                                            ) {
-                                                Text("${filteredYesterdayItems.size} Doses • ${filteredYesterdayItems.sumOf { it.amountMg }}mg", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary, modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp))
-                                            }
-                                        }
-                                        Text(success.yesterdaySummaryText, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Text("Yesterday", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                                     }
                                 }
                                 Icon(
@@ -341,7 +324,6 @@ fun ShotsUiScreen(
             Spacer(modifier = Modifier.height(80.dp)) // padding for FAB
         }
 
-        // 9. Floating Action Button
         FloatingActionButton(
             onClick = { onLogMicrodose() },
             containerColor = Color(0xFFFF6F61),
@@ -401,29 +383,6 @@ fun DoseCard(dose: DoseCardItem) {
                     Text(dose.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Text("${dose.amountMg}mg", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
-            }
-            if (dose.tags.isNotEmpty()) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    dose.tags.forEach { tag ->
-                        Surface(
-                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            shape = RoundedCornerShape(8.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                if (tag.contains("✓")) {
-                                    Icon(Icons.Default.Check, contentDescription = null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(10.dp))
-                                    Text(tag.replace("✓ ", ""), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
-                                } else {
-                                    Text(tag, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
-                                }
-                            }
-                        }
-                    }
-                }
             }
         }
     }

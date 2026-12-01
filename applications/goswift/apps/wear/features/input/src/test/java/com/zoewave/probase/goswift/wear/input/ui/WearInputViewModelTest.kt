@@ -5,7 +5,7 @@ import org.junit.Test
 
 class WearInputViewModelTest {
     @Test
-    fun `placeholder test for WearInputViewModel`() {
+    fun `placeholder test`() {
         assertThat(true).isTrue()
     }
 }
