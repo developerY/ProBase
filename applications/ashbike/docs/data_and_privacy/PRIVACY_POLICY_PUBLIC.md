@@ -18,13 +18,13 @@ AshBike accesses specific device permissions solely to deliver core cycling fitn
 * **Privacy Guarantee:** Location data is saved exclusively in the app's local database on your device. It is **never sold, shared with third parties, or transmitted to external servers**.
 
 ### B. Google Health Connect Data
-If you explicitly grant permission, AshBike interacts with Android Health Connect to read and write the following fitness data:
-* **Distance (`READ_DISTANCE` / `WRITE_DISTANCE`):** Used by the Ride Tracker and Ride History screens to calculate total mileage per session and sync completed bike rides with Health Connect.
-* **Exercise Sessions (`READ_EXERCISE` / `WRITE_EXERCISE`):** Used by the Bike Computer and Ride Summary features to log structured cycling workouts to Health Connect.
-* **Total Calories Burned (`READ_TOTAL_CALORIES_BURNED` / `WRITE_TOTAL_CALORIES_BURNED`):** Used by the Ride Summary screen to calculate and save estimated energy expenditure for tracked rides.
-* **Heart Rate (`READ_HEART_RATE` / `WRITE_HEART_RATE`):** Used to display real-time cardiac intensity during rides and log heart rate samples for synced workout sessions.
+If you explicitly grant permission, AshBike interacts with Android Health Connect to write (export) the following fitness data:
+* **Distance (`WRITE_DISTANCE`):** Syncs completed bike ride distance to Health Connect so users can track their cycling mileage alongside other fitness apps.
+* **Exercise Sessions (`WRITE_EXERCISE`):** Logs structured cycling workouts (ExerciseSession) to Health Connect.
+* **Total Calories Burned (`WRITE_TOTAL_CALORIES_BURNED`):** Saves estimated energy expenditure for tracked rides to Health Connect.
+* **Heart Rate (`WRITE_HEART_RATE`):** Saves real-time heart rate samples recorded during rides to Health Connect.
 
-*Note: We do not request or access Steps, Cadence, Sleep, Hydration, or Weight data from Health Connect.*
+*Note: AshBike exports workouts to Health Connect (WRITE ONLY) and does not request READ permissions or access Steps, Cadence, Sleep, Hydration, or Weight data.*
 
 ### C. Bluetooth (BLE) & NFC
 Used solely on-device to discover and connect to external Bluetooth cycling sensors (Heart Rate monitors, Power meters, Speed/Cadence sensors, Indoor Smart Trainers, and OpenBikeControl remotes) or smart glasses (XR) telemetry displays. Pairing sensors is entirely optional. AshBike supports NFC (Near Field Communication) strictly for on-device Bluetooth sensor pairing (NFC Forum Connection Handover); we do not transmit any local data to the cloud via NFC. MAC addresses and device preferences are stored securely and locally on your device. Heart Rate syncs to Health Connect only if a user specifically pairs a heart rate monitor and explicitly grants Health Connect permission.

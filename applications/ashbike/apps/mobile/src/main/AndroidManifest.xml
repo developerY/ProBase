@@ -87,18 +87,18 @@
     <uses-permission android:name="android.permission.health.WRITE_ELEVATION_GAINED" tools:node="remove" />
     <uses-permission android:name="android.permission.health.READ_ACTIVE_CALORIES_BURNED" tools:node="remove" />
     <uses-permission android:name="android.permission.health.WRITE_ACTIVE_CALORIES_BURNED" tools:node="remove" />
+    <uses-permission android:name="android.permission.health.READ_EXERCISE" tools:node="remove" />
+    <uses-permission android:name="android.permission.health.READ_DISTANCE" tools:node="remove" />
+    <uses-permission android:name="android.permission.health.READ_TOTAL_CALORIES_BURNED" tools:node="remove" />
+    <uses-permission android:name="android.permission.health.READ_HEART_RATE" tools:node="remove" />
 
     <!-- NFC permission scoped to features:readers:nfc -->
     <uses-permission android:name="android.permission.VIBRATE" tools:node="remove" />
 
-    <!-- Exactly 8 Health Connect permissions (4 Data Types: Read & Write) -->
-    <uses-permission android:name="android.permission.health.READ_EXERCISE" />
+    <!-- Exactly 4 Health Connect permissions (4 Data Types: Write Only for Ride Export) -->
     <uses-permission android:name="android.permission.health.WRITE_EXERCISE" />
-    <uses-permission android:name="android.permission.health.READ_DISTANCE" />
     <uses-permission android:name="android.permission.health.WRITE_DISTANCE" />
-    <uses-permission android:name="android.permission.health.READ_TOTAL_CALORIES_BURNED" />
     <uses-permission android:name="android.permission.health.WRITE_TOTAL_CALORIES_BURNED" />
-    <uses-permission android:name="android.permission.health.READ_HEART_RATE" />
     <uses-permission android:name="android.permission.health.WRITE_HEART_RATE" />
 
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />

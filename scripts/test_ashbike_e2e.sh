@@ -612,19 +612,15 @@ else
   warn "BikeForegroundService config: type='$BIKE_FGS', FGS_LOC=$HAS_FGS_LOC, FGS_CONN=$HAS_FGS_CONN"
 fi
 
-# Health Connect exact 8 permissions & intent filters
-EXPECTED_HC="android.permission.health.READ_DISTANCE
-android.permission.health.READ_EXERCISE
-android.permission.health.READ_HEART_RATE
-android.permission.health.READ_TOTAL_CALORIES_BURNED
-android.permission.health.WRITE_DISTANCE
+# Health Connect exact 4 WRITE permissions & intent filters
+EXPECTED_HC="android.permission.health.WRITE_DISTANCE
 android.permission.health.WRITE_EXERCISE
 android.permission.health.WRITE_HEART_RATE
 android.permission.health.WRITE_TOTAL_CALORIES_BURNED"
 
 ACTUAL_HC=$(py_get 'print("\n".join(sorted(p["name"] for p in d["permissions"] if p["name"].startswith("android.permission.health."))))')
 if [[ "$ACTUAL_HC" == "$EXPECTED_HC" ]]; then
-  pass "Health Connect merged manifest matches exact 8-permission v1 set (1:1 parity)"
+  pass "Health Connect merged manifest matches exact 4-permission WRITE-only set (1:1 parity)"
 else
   fail "Health Connect permission mismatch! Actual merged permissions:"
   echo "$ACTUAL_HC" | sed 's/^/         | /'
