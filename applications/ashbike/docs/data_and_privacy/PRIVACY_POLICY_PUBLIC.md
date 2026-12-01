@@ -52,7 +52,17 @@ To ensure application stability, diagnose bugs, and improve ride features, AshBi
 
 ---
 
-## 4. Developer Contact Information
+## 4. Data Retention Policy
+
+ZoeWave does not operate cloud servers for AshBike and **does not store or retain your personal ride, location, sensor, or health data on external servers**. Retention depends on the data category:
+
+* **Ride History, GPS Routes, Rider Profile & Paired BLE/NFC Sensors (On-Device Only):** Stored strictly in private local storage on your device and excluded from cloud backup. Retained only for as long as you keep it—until you delete individual rides, clear your history in-app, clear app storage, or uninstall AshBike.
+* **Camera (QR Scanner) & Live Weather Requests (Transient):** Processed only in real time to scan a QR code or fetch current local weather conditions and not stored or retained by ZoeWave.
+* **Google Health Connect Data:** Never stored or retained on ZoeWave servers. Records synced to Google Health Connect are retained according to your Android Health Connect settings until you modify or delete them in Android System Settings.
+* **Crash Reporting (Firebase Crashlytics):** When enabled, crash logs and diagnostic metadata are processed and retained by Google Firebase for **90 days**, after which they are automatically deleted. You can turn off Crash Reporting at any time in AshBike Settings.
+* **Usage Analytics (Google Analytics for Firebase):** When enabled, pseudonymous app usage events (with Advertising ID collection disabled) are retained by Google Firebase according to our configured Firebase project retention period (**2 months** [or **14 months** — match your Firebase Console setting]), after which event-level data is automatically deleted. You can turn off Usage Analytics at any time in AshBike Settings.
+
+## 5. Developer Contact Information
 
 If you have any questions, feedback, or inquiries regarding this Privacy Policy or data handling practices, please contact us:
 
