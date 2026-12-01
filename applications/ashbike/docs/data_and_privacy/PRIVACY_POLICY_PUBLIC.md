@@ -26,8 +26,14 @@ If you explicitly grant permission, AshBike interacts with Android Health Connec
 
 *Note: We do not request or access Steps, Cadence, Sleep, Hydration, or Weight data from Health Connect.*
 
-### C. Bluetooth (BLE)
-Used solely on-device to discover and connect to external Bluetooth cycling sensors (Heart Rate monitors, Power meters, Speed/Cadence sensors, Indoor Smart Trainers, and OpenBikeControl remotes) or smart glasses (XR) telemetry displays. Pairing sensors is entirely optional. AshBike supports NFC (Near Field Communication) strictly for on-device Bluetooth sensor pairing (NFC Forum Connection Handover); we do not transmit any local data to the cloud via NFC. Mac addresses and device preferences are stored securely and locally on your device. Heart Rate syncs to Health Connect only if a user specifically pairs a heart rate monitor and explicitly grants Health Connect permission.
+### C. Bluetooth (BLE) & NFC
+Used solely on-device to discover and connect to external Bluetooth cycling sensors (Heart Rate monitors, Power meters, Speed/Cadence sensors, Indoor Smart Trainers, and OpenBikeControl remotes) or smart glasses (XR) telemetry displays. Pairing sensors is entirely optional. AshBike supports NFC (Near Field Communication) strictly for on-device Bluetooth sensor pairing (NFC Forum Connection Handover); we do not transmit any local data to the cloud via NFC. MAC addresses and device preferences are stored securely and locally on your device. Heart Rate syncs to Health Connect only if a user specifically pairs a heart rate monitor and explicitly grants Health Connect permission.
+
+### D. Camera Access (`CAMERA`)
+Used on-demand strictly when you open the QR Code Scanner in Settings to scan bike route URLs or configuration codes. Camera video frames are processed transiently in real time on your device using ML Kit and are **never recorded, saved to disk, or transmitted to any external server**.
+
+### E. Notifications (`POST_NOTIFICATIONS`)
+Used strictly to display a persistent status bar notification while a ride workout is actively tracking in the foreground, showing your current speed, duration, and ride controls.
 
 ---
 
@@ -60,7 +66,9 @@ ZoeWave does not operate cloud servers for AshBike and **does not store or retai
 * **Camera (QR Scanner) & Live Weather Requests (Transient):** Processed only in real time to scan a QR code or fetch current local weather conditions and not stored or retained by ZoeWave.
 * **Google Health Connect Data:** Never stored or retained on ZoeWave servers. Records synced to Google Health Connect are retained according to your Android Health Connect settings until you modify or delete them in Android System Settings.
 * **Crash Reporting (Firebase Crashlytics):** When enabled, crash logs and diagnostic metadata are processed and retained by Google Firebase for **90 days**, after which they are automatically deleted. You can turn off Crash Reporting at any time in AshBike Settings.
-* **Usage Analytics (Google Analytics for Firebase):** When enabled, pseudonymous app usage events (with Advertising ID collection disabled) are retained by Google Firebase according to our configured Firebase project retention period (**2 months** [or **14 months** — match your Firebase Console setting]), after which event-level data is automatically deleted. You can turn off Usage Analytics at any time in AshBike Settings.
+* **Usage Analytics (Google Analytics for Firebase):** When enabled, pseudonymous app usage events (with Advertising ID collection disabled) are retained by Google Firebase according to our configured Firebase project retention period (**2 months**), after which event-level data is automatically deleted. You can turn off Usage Analytics at any time in AshBike Settings.
+
+---
 
 ## 5. Developer Contact Information
 
