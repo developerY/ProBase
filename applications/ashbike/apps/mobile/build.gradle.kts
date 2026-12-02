@@ -108,8 +108,6 @@ dependencies {
     implementation(project(":applications:ashbike:database"))
 
     implementation(project(":features:places"))
-    implementation(project(":features:ai:configuration"))
-    implementation(project(":features:ai:capture"))
     // Direct dep: the app module binds its own Health Connect permission set.
     implementation(project(":features:health:core"))
     /* Shared Features (Assuming these paths exist in your monorepo)
