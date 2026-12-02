@@ -77,7 +77,6 @@ fun SettingsUiRoute(
             val intent = Intent(HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS)
             try {
                 context.startActivity(intent)
-        })
             } catch (_: Exception) {
                 Toast.makeText(context, "Opening Health Connect settings...", Toast.LENGTH_SHORT).show()
             }
@@ -664,7 +663,7 @@ fun NodeItem(icon: ImageVector, title: String, subtitle: String, status: String,
 @Composable
 fun DiagnosticRow(title: String, subtitle: String, onClick: () -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = { onClick() },
+        modifier = Modifier.fillMaxWidth().clickable(onClick = { onClick() }),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {

@@ -13,8 +13,8 @@ import com.zoewave.probase.goswift.wear.input.ui.HydrationUiEvent
 import com.zoewave.probase.goswift.wear.input.ui.HydrationViewModel
 import com.zoewave.probase.goswift.wear.input.ui.NutritionUiEvent
 import com.zoewave.probase.goswift.wear.input.ui.NutritionViewModel
-import com.zoewave.probase.goswift.wear.shots.ui.AddShotUiEvent
-import com.zoewave.probase.goswift.wear.shots.ui.AddShotViewModel
+import com.zoewave.probase.goswift.wear.input.ui.AddShotUiEvent
+import com.zoewave.probase.goswift.wear.input.ui.AddShotViewModel
 
 @OptIn(ExperimentalHorologistApi::class)
 @Composable
