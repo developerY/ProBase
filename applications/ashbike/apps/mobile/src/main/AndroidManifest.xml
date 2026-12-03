@@ -161,8 +161,8 @@
             </intent-filter>
         </activity-alias>
 
-        <service android:name="androidx.work.impl.foreground.SystemForegroundService" tools:node="remove" tools:ignore="MissingClass" />
-        <service android:name="com.google.android.play.core.assetpacks.ExtractionForegroundService" tools:node="remove" tools:ignore="MissingClass" />
+        <service android:name="androidx.work.impl.foreground.SystemForegroundService" tools:node="remove" tools:ignore="MissingClass,Instantiatable" />
+        <service android:name="com.google.android.play.core.assetpacks.ExtractionForegroundService" tools:ignore="MissingClass,Instantiatable" />
 
         <service
             android:name="com.zoewave.probase.ashbike.features.main.service.BikeForegroundService"
