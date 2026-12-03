@@ -142,6 +142,7 @@ fun <T> SettingsDropdownField(
     currentValue: T,
     options: List<T>,
     optionLabels: Map<T, String>,
+    disabledOptions: Set<T> = emptySet(),
     onSelected: (T) -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -174,11 +175,19 @@ fun <T> SettingsDropdownField(
                 modifier = Modifier.background(MaterialTheme.colorScheme.surfaceVariant)
             ) {
                 options.forEach { option ->
+                    val isDisabled = disabledOptions.contains(option)
                     DropdownMenuItem(
-                        text = { Text(optionLabels[option] ?: option.toString(), color = Color.White) },
+                        text = { 
+                            Text(
+                                text = optionLabels[option] ?: option.toString(), 
+                                color = if (isDisabled) Color.Gray else Color.White 
+                            ) 
+                        },
                         onClick = {
-                            onSelected(option)
-                            expanded = false
+                            if (!isDisabled) {
+                                onSelected(option)
+                                expanded = false
+                            }
                         },
                         modifier = Modifier.background(MaterialTheme.colorScheme.surfaceVariant)
                     )
@@ -354,6 +363,7 @@ fun SettingsScreen(
                     MindWaveMode.HARMONIC_ARC to stringResource(R.string.applications_gotmind_features_settings_mindwave_arc),
                     MindWaveMode.HARMONIC_RING to stringResource(R.string.applications_gotmind_features_settings_mindwave_ring)
                 ),
+                disabledOptions = setOf(MindWaveMode.CLASSIC, MindWaveMode.HARMONIC_ARC, MindWaveMode.HARMONIC_RING),
                 onSelected = { onEvent(SettingsScreenEvent.Settings(SettingsEvent.SetMindWaveMode(it))) }
             )
 
