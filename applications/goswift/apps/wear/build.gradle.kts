@@ -11,8 +11,8 @@ android {
     defaultConfig {
         applicationId = "com.zoewave.probase.goswift"
         versionCode = 1
-        versionName = "0.0.1"
-        minSdk = 35
+        versionName = "1.0.0"
+        minSdk = libs.versions.android.minSdk.get().toInt()
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

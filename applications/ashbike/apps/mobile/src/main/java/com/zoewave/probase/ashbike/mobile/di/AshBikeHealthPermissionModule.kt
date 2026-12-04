@@ -36,10 +36,6 @@ abstract class AshBikeHealthPermissionModule {
 @Singleton
 class AshBikeHealthPermissionPolicy @Inject constructor() : AppHealthPermissionPolicy {
     override val permissions: Set<String> = setOf(
-        HealthPermission.getReadPermission(TotalCaloriesBurnedRecord::class),
-        HealthPermission.getReadPermission(ExerciseSessionRecord::class),
-        HealthPermission.getReadPermission(DistanceRecord::class),
-        HealthPermission.getReadPermission(HeartRateRecord::class),
         HealthPermission.getWritePermission(ExerciseSessionRecord::class),
         HealthPermission.getWritePermission(DistanceRecord::class),
         HealthPermission.getWritePermission(TotalCaloriesBurnedRecord::class),

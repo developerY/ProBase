@@ -2,15 +2,43 @@ package com.zoewave.probase.goswift.mobile.healthsync.ui
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
+import androidx.compose.material.icons.filled.Bedtime
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.DirectionsRun
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FitnessCenter
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Memory
+import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.Sensors
+import androidx.compose.material.icons.filled.Sync
+import androidx.compose.material.icons.filled.Watch
+import androidx.compose.material.icons.filled.WaterDrop
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -117,7 +145,7 @@ fun HealthSyncUiScreen(
                             .background(if (isGranted) Color(0xFFFF6F61) else MaterialTheme.colorScheme.onSurfaceVariant, CircleShape)
                     )
                     Text(
-                        text = if (isGranted) "AI Active" else "AI Standby",
+                        text = if (isGranted) "Sync Active" else "AI Standby",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -319,7 +347,7 @@ fun HealthSyncUiScreen(
                     }
                 }
                 Text(
-                    text = "-- mg/dL",
+                    text = "-- mg",
                     style = MaterialTheme.typography.headlineMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontWeight = FontWeight.Bold,
@@ -496,5 +524,27 @@ fun PeripheralCard(
                     .background(if (hasRealData) Color(0xFF4ADE80) else MaterialTheme.colorScheme.onSurfaceVariant, CircleShape)
             )
         }
+    }
+}
+
+@Composable
+fun PrivacyPolicyLink() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    androidx.compose.foundation.layout.Row(
+        modifier = androidx.compose.ui.Modifier.fillMaxWidth().clickable(onClick = {
+            val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://zoewave.com/privacy"))
+            context.startActivity(intent)
+        })
+        ,
+        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+    ) {
+        androidx.compose.material3.Text(
+            text = "Privacy Policy",
+            style = androidx.compose.material3.MaterialTheme.typography.labelMedium,
+            color = androidx.compose.ui.graphics.Color(0xFF8B9198),
+            textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline,
+            modifier = androidx.compose.ui.Modifier.padding(vertical = 16.dp)
+        )
     }
 }

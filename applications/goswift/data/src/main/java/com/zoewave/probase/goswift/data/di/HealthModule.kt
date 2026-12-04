@@ -1,6 +1,19 @@
 package com.zoewave.probase.goswift.data.di
 
-// In a real app we'd bind HealthRepository to an implementation using HealthConnectClient
-// Due to current environment constraints, we will leave it purely as an interface declaration
-// and avoid wiring actual AndroidX Health Connect SDK code to keep the build green.
+import com.zoewave.probase.goswift.data.health.HealthConnectRepositoryImpl
+import com.zoewave.probase.goswift.data.health.HealthRepository
+import dagger.Binds
+import dagger.Module
+import dagger.hilt.InstallIn
+import dagger.hilt.components.SingletonComponent
+import javax.inject.Singleton
 
+@Module
+@InstallIn(SingletonComponent::class)
+abstract class HealthModule {
+    @Binds
+    @Singleton
+    abstract fun bindHealthRepository(
+        impl: HealthConnectRepositoryImpl
+    ): HealthRepository
+}

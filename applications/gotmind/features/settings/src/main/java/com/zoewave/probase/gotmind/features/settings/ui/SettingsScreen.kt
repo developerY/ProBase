@@ -142,21 +142,24 @@ fun <T> SettingsDropdownField(
     currentValue: T,
     options: List<T>,
     optionLabels: Map<T, String>,
+    disabledOptions: Set<T> = emptySet(),
+    enabled: Boolean = true,
     onSelected: (T) -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
 
     Column(modifier = Modifier.padding(vertical = 8.dp)) {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = Color.Gray, modifier = Modifier.padding(bottom = 8.dp))
+        Text(label, style = MaterialTheme.typography.labelMedium, color = if (enabled) Color.Gray else Color.Gray.copy(alpha = 0.5f), modifier = Modifier.padding(bottom = 8.dp))
         ExposedDropdownMenuBox(
             expanded = expanded,
-            onExpandedChange = { expanded = !expanded },
+            onExpandedChange = { if (enabled) expanded = !expanded },
             modifier = Modifier.fillMaxWidth()
         ) {
             OutlinedTextField(
                 value = optionLabels[currentValue] ?: currentValue.toString(),
                 onValueChange = {},
                 readOnly = true,
+                enabled = enabled,
                 trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
                 colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(
                     unfocusedTextColor = Color.White,
@@ -174,11 +177,19 @@ fun <T> SettingsDropdownField(
                 modifier = Modifier.background(MaterialTheme.colorScheme.surfaceVariant)
             ) {
                 options.forEach { option ->
+                    val isDisabled = disabledOptions.contains(option)
                     DropdownMenuItem(
-                        text = { Text(optionLabels[option] ?: option.toString(), color = Color.White) },
+                        text = { 
+                            Text(
+                                text = optionLabels[option] ?: option.toString(), 
+                                color = if (isDisabled) Color.Gray else Color.White 
+                            ) 
+                        },
                         onClick = {
-                            onSelected(option)
-                            expanded = false
+                            if (!isDisabled) {
+                                onSelected(option)
+                                expanded = false
+                            }
                         },
                         modifier = Modifier.background(MaterialTheme.colorScheme.surfaceVariant)
                     )
@@ -221,6 +232,7 @@ fun SettingsSwitchField(
     title: String,
     subtitle: String,
     checked: Boolean,
+    enabled: Boolean = true,
     onCheckedChange: (Boolean) -> Unit
 ) {
     Row(
@@ -231,10 +243,10 @@ fun SettingsSwitchField(
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(title, color = Color.White, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
-            Text(subtitle, style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+            Text(title, color = if (enabled) Color.White else Color.Gray, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
+            Text(subtitle, style = MaterialTheme.typography.labelSmall, color = Color.Gray.copy(alpha = if (enabled) 1f else 0.5f))
         }
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
+        Switch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled)
     }
 }
 
@@ -354,6 +366,7 @@ fun SettingsScreen(
                     MindWaveMode.HARMONIC_ARC to stringResource(R.string.applications_gotmind_features_settings_mindwave_arc),
                     MindWaveMode.HARMONIC_RING to stringResource(R.string.applications_gotmind_features_settings_mindwave_ring)
                 ),
+                disabledOptions = setOf(MindWaveMode.CLASSIC, MindWaveMode.HARMONIC_ARC, MindWaveMode.HARMONIC_RING),
                 onSelected = { onEvent(SettingsScreenEvent.Settings(SettingsEvent.SetMindWaveMode(it))) }
             )
 
@@ -365,6 +378,7 @@ fun SettingsScreen(
                     NodeShape.CIRCLE to stringResource(R.string.applications_gotmind_features_settings_mw_node_shape_circle),
                     NodeShape.PIANO_KEY to stringResource(R.string.applications_gotmind_features_settings_mw_node_shape_piano)
                 ),
+                enabled = false,
                 onSelected = { onEvent(SettingsScreenEvent.Settings(SettingsEvent.SetMindWaveNodeShape(it))) }
             )
 
@@ -377,6 +391,7 @@ fun SettingsScreen(
                     InstrumentType.RETRO_8BIT to stringResource(R.string.applications_gotmind_features_settings_mw_instrument_retro),
                     InstrumentType.ZEN_TRIANGLE to stringResource(R.string.applications_gotmind_features_settings_mw_instrument_zen)
                 ),
+                enabled = false,
                 onSelected = { onEvent(SettingsScreenEvent.Settings(SettingsEvent.SetInstrument(it))) }
             )
 
@@ -384,6 +399,7 @@ fun SettingsScreen(
                 title = stringResource(R.string.applications_gotmind_features_settings_mw_song_master),
                 subtitle = stringResource(R.string.applications_gotmind_features_settings_mw_song_master_desc),
                 checked = gameSettings.songMasterEnabled,
+                enabled = false,
                 onCheckedChange = { onEvent(SettingsScreenEvent.Settings(SettingsEvent.SetSongMaster(it))) }
             )
         }

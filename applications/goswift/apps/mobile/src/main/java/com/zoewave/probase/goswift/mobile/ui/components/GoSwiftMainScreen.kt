@@ -6,16 +6,17 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Timeline
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.zoewave.probase.goswift.features.main.navigation.GoSwiftDestination
 import com.zoewave.probase.goswift.mobile.ui.navigation.goSwiftNavEntryProvider
@@ -33,7 +34,6 @@ fun GoSwiftMainScreen() {
         val rootDestinations = listOf(
             GoSwiftDestination.Home,
             GoSwiftDestination.Schedule,
-            GoSwiftDestination.Insights,
             GoSwiftDestination.Settings
         )
         if (rootDestinations.contains(destination)) {
@@ -54,7 +54,11 @@ fun GoSwiftMainScreen() {
         navigateBack()
     }
 
+    val adaptiveInfo = currentWindowAdaptiveInfo()
+    val navSuiteType = NavigationSuiteScaffoldDefaults.calculateFromAdaptiveInfo(adaptiveInfo)
+
     NavigationSuiteScaffold(
+        layoutType = navSuiteType,
         navigationSuiteItems = {
             item(
                 selected = currentDestination == GoSwiftDestination.Home,
@@ -67,12 +71,6 @@ fun GoSwiftMainScreen() {
                 onClick = { navigateTo(GoSwiftDestination.Schedule) },
                 icon = { Icon(imageVector = Icons.Default.List, contentDescription = "Schedule") },
                 label = { Text("Schedule") }
-            )
-            item(
-                selected = currentDestination == GoSwiftDestination.Insights,
-                onClick = { navigateTo(GoSwiftDestination.Insights) },
-                icon = { Icon(imageVector = Icons.Default.Timeline, contentDescription = "Insights") },
-                label = { Text("Insights") }
             )
             item(
                 selected = currentDestination == GoSwiftDestination.Settings,
