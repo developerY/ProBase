@@ -1,4 +1,9 @@
 [versions]
+ktor = "2.3.12"
+
+junitJupiter = "5.10.2"
+navigationCompose = "2.8.5"
+turbine = "1.1.0"
 # -- Project Configuration --
 android-compileSdk = "37"
 android-minSdk = "34"
@@ -134,6 +139,17 @@ journeysJunitEngine = "0.3.0"
 
 
 [libraries]
+
+ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
+ktor-client-okhttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "ktor" }
+ktor-client-content-negotiation = { module = "io.ktor:ktor-client-content-negotiation", version.ref = "ktor" }
+ktor-serialization-kotlinx-json = { module = "io.ktor:ktor-serialization-kotlinx-json", version.ref = "ktor" }
+ktor-client-mock = { module = "io.ktor:ktor-client-mock", version.ref = "ktor" }
+
+junit-jupiter-api = { group = "org.junit.jupiter", name = "junit-jupiter-api", version.ref = "junitJupiter" }
+junit-jupiter-engine = { group = "org.junit.jupiter", name = "junit-jupiter-engine", version.ref = "junitJupiter" }
+androidx-navigation-compose = { group = "androidx.navigation", name = "navigation-compose", version.ref = "navigationCompose" }
+turbine = { group = "app.cash.turbine", name = "turbine", version.ref = "turbine" }
 # -- Build Logic Dependencies (REQUIRED for build-logic to compile) --
 android-gradlePlugin = { group = "com.android.tools.build", name = "gradle", version.ref = "agp" }
 kotlin-gradlePlugin = { group = "org.jetbrains.kotlin", name = "kotlin-gradle-plugin", version.ref = "kotlin" }

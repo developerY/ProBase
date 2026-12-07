@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">SeaCatz</string>
+    <string name="app_tagline">Understand the ocean. Understand your sport. Make better decisions.</string>
+    <string name="safety_disclaimer_short">Forecasts are estimates and suitability assessments are guidance only, not a safety clearance. Always verify official marine warnings and local conditions.</string>
+</resources>

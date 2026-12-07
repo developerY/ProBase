@@ -1,0 +1,6 @@
+<resources>
+    <style name="Theme.SeaCatz" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">#F8F9FC</item>
+        <item name="android:navigationBarColor">#FFFFFF</item>
+    </style>
+</resources>

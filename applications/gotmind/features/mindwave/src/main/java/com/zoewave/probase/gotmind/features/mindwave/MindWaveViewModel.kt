@@ -72,12 +72,14 @@ class MindWaveViewModel @Inject constructor(
     }
 
     private fun createEngine(mode: MindWaveMode): IMindWaveEngine {
-        return when (mode) {
+        val engine = when (mode) {
             MindWaveMode.CLASSIC -> ClassicMindWaveEngine(viewModelScope) { score, level -> saveScore(score, level) }
             MindWaveMode.SYMPHONY -> SymphonyMindWaveEngine(viewModelScope) { score, level -> saveScore(score, level) }
             MindWaveMode.HARMONIC_ARC -> HarmonicArcMindWaveEngine(viewModelScope) { score, level -> saveScore(score, level) }
             MindWaveMode.HARMONIC_RING -> HarmonicRingMindWaveEngine(viewModelScope) { score, level -> saveScore(score, level) }
         }
+        engine.setAudioSynthesizer(waveSynthesizer)
+        return engine
     }
 
     fun handleEvent(event: MindWaveEvent) {
