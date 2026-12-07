@@ -1,17 +1,18 @@
 package com.zoewave.probase.goswift.mobile.home.ui
 
-import androidx.health.connect.client.records.ExerciseSessionRecord
-import androidx.health.connect.client.records.SleepSessionRecord
 import com.google.common.truth.Truth.assertThat
-import com.zoewave.probase.goswift.data.HealthRepository
+import com.zoewave.probase.goswift.data.PreferencesRepository
 import com.zoewave.probase.goswift.data.ShotRepository
+import com.zoewave.probase.goswift.data.caffeine.CaffeineDecayEngine
+import com.zoewave.probase.goswift.data.caffeine.DeterministicCaffeineDecayEngine
+import com.zoewave.probase.goswift.model.CaffeineShot
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -19,21 +20,27 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
-import java.time.Instant
+import kotlin.math.abs
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class HomeViewModelTest {
-
-    private val repository = mockk<ShotRepository>()
-    private val healthRepository = mockk<HealthRepository>()
     private val testDispatcher = StandardTestDispatcher()
+    private val decayEngine: CaffeineDecayEngine = DeterministicCaffeineDecayEngine()
+    private val shotRepository = mockk<ShotRepository>()
+    private val preferencesRepository = mockk<PreferencesRepository>()
+    private val mockShots = MutableStateFlow<List<CaffeineShot>>(emptyList())
 
     @Before
     fun setup() {
         Dispatchers.setMain(testDispatcher)
-        every { repository.getAllShots() } returns flowOf(emptyList())
-        coEvery { healthRepository.getSleepSessions(any(), any()) } returns emptyList()
-        coEvery { healthRepository.getExerciseSessions(any(), any()) } returns emptyList()
+        every { shotRepository.getAllShots() } returns mockShots
+        coEvery { shotRepository.addShot(any()) } answers {
+            val shot = firstArg<CaffeineShot>()
+            mockShots.value = mockShots.value + shot
+        }
+        every { preferencesRepository.dailyLimitMg } returns flowOf(400.0)
+        every { preferencesRepository.halfLifeHours } returns flowOf(5.0)
+        every { preferencesRepository.sleepThresholdMg } returns flowOf(50.0)
     }
 
     @After
@@ -42,33 +49,17 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `initial state is Loading`() = runTest(testDispatcher) {
-        val viewModel = HomeViewModel(repository, healthRepository)
-        assertThat(viewModel.uiState.value).isEqualTo(HomeUiState.Loading)
+    fun `initial state is correct`() = runTest(testDispatcher) {
+        val viewModel = HomeViewModel(decayEngine, shotRepository, preferencesRepository)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertThat(viewModel.uiState.value.remainingMg).isEqualTo(0.0)
     }
 
     @Test
-    fun `state updates with health data`() = runTest(testDispatcher) {
-        val mockSleep = mockk<SleepSessionRecord>()
-        every { mockSleep.startTime } returns Instant.now().minusSeconds(3600 * 8)
-        every { mockSleep.endTime } returns Instant.now()
-        
-        coEvery { healthRepository.getSleepSessions(any(), any()) } returns listOf(mockSleep)
-        
-        val viewModel = HomeViewModel(repository, healthRepository)
-        
-        val states = mutableListOf<HomeUiState>()
-        val job = launch {
-            viewModel.uiState.collect { states.add(it) }
-        }
-        
+    fun `logIntake increases remaining caffeine`() = runTest(testDispatcher) {
+        val viewModel = HomeViewModel(decayEngine, shotRepository, preferencesRepository)
+        viewModel.logIntake(100.0)
         testDispatcher.scheduler.advanceUntilIdle()
-        
-        val lastState = states.last()
-        assertThat(lastState).isInstanceOf(HomeUiState.Success::class.java)
-        val successState = lastState as HomeUiState.Success
-        assertThat(successState.sleepDuration).isEqualTo("8h 0m")
-        
-        job.cancel()
+        assertThat(abs(viewModel.uiState.value.remainingMg - 100.0) < 0.1).isTrue()
     }
 }

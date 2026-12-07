@@ -32,12 +32,10 @@ class AshBikeHealthPermissionPolicyTest {
     }
 
     @Test
-    fun policy_coversDashboardReads() {
-        // HealthViewModel.initialLoad reads these types; without requesting them the dashboard
-        // silently shows empty sessions, so synced-ride icons never light up.
-        assertTrue(policy.permissions.contains(HealthPermission.getReadPermission(ExerciseSessionRecord::class)))
-        assertTrue(policy.permissions.contains(HealthPermission.getReadPermission(DistanceRecord::class)))
-        assertTrue(policy.permissions.contains(HealthPermission.getReadPermission(HeartRateRecord::class)))
+    fun policy_isWriteOnlyExportSet() {
+        // AshBike exports rides to Health Connect (WRITE ONLY) and does not read records back.
+        // Google Play rejects READ permissions if data read from Health Connect is not rendered in-app.
+        assertTrue(policy.permissions.all { it.startsWith("android.permission.health.WRITE_") })
     }
 
     private fun fakeRide(withHeartRate: Boolean) = BikeRide(

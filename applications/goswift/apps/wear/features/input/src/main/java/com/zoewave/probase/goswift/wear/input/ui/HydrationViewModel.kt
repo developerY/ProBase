@@ -1,8 +1,9 @@
-package com.zoewave.probase.goswift.wear.hydration.ui
+package com.zoewave.probase.goswift.wear.input.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.zoewave.probase.goswift.data.HealthRepository
+import com.zoewave.probase.goswift.data.health.HealthRepository
+import com.zoewave.probase.goswift.data.health.HealthDataResult
 import com.zoewave.probase.goswift.data.HydrationRepository
 import com.zoewave.probase.goswift.data.ShotRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -74,10 +75,10 @@ class HydrationViewModel @Inject constructor(
         val now = Instant.now()
         val startOfDay = now.truncatedTo(ChronoUnit.DAYS)
         
-        val exerciseSessions = healthRepository.getExerciseSessions(startOfDay, now)
-        val exerciseMinutes = exerciseSessions.sumOf { 
-            java.time.Duration.between(it.startTime, it.endTime).toMinutes() 
-        }
+        val activityResult = healthRepository.getDailyActivitySummary(startOfDay, now)
+        val exerciseMinutes = if (activityResult is HealthDataResult.Success) {
+            (activityResult.data.activeCaloriesKcal * 0.1).toLong() // rough proxy
+        } else 0L
         
         val shots = shotRepository.getAllShots().first()
         val currentTime = System.currentTimeMillis()

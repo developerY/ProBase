@@ -1,4 +1,4 @@
-package com.zoewave.probase.goswift.wear.hydration.ui
+package com.zoewave.probase.goswift.wear.input.ui
 
 sealed interface HydrationUiState {
     object Loading : HydrationUiState

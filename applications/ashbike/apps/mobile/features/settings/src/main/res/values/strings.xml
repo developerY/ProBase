@@ -46,7 +46,7 @@
     <string name="applications_ashbike_apps_mobile_features_settings_settings_app_version_value_text">1.0.0</string>
     <string name="applications_ashbike_apps_mobile_features_settings_settings_build_number_value_text">1</string>
     <string name="applications_ashbike_apps_mobile_features_settings_settings_about_info_visit_text">For more information, visit our website:</string>
-    <string name="applications_ashbike_apps_mobile_features_settings_settings_about_website_url">www.ylabz.com</string>
+    <string name="applications_ashbike_apps_mobile_features_settings_settings_about_website_url">www.AshBike.com</string>
     <string name="applications_ashbike_apps_mobile_features_settings_settings_profile_bike_info_details">Bike Battery: %1$s | Last Ride: %2$s</string>
     <string name="applications_ashbike_apps_mobile_features_settings_profile_incomplete_warning">Please update your height and weight.</string>
     <string name="applications_ashbike_apps_mobile_features_settings_profile_person_icon_cd">Profile</string>
