@@ -104,7 +104,40 @@ abstract class BaseMindWaveEngine(
 
     override fun onNodeClick(nodeId: Int) {
         val state = _state.value
-        if (state.isPlayingSequence || state.isGameOver || state.isPaused || !state.isStarted) return
+        if (state.isGameOver || state.isPaused) return
+
+        // Always play note sound and flash clicked node for instant, responsive instrument touch feedback
+        playNodeSound(nodeId)
+        triggerHaptic(HapticSignal.LIGHT)
+
+        _state.update { s ->
+            s.copy(
+                grid = s.grid.map { node ->
+                    if (node.id == nodeId) node.copy(isFlashing = true) else node
+                },
+                activeNodeId = nodeId
+            )
+        }
+        scope.launch {
+            delay(300)
+            _state.update { s ->
+                s.copy(
+                    grid = s.grid.map { node ->
+                        if (node.id == nodeId) node.copy(isFlashing = false) else node
+                    },
+                    activeNodeId = if (s.activeNodeId == nodeId) null else s.activeNodeId
+                )
+            }
+        }
+
+        // If game is not started, touching a node starts the game after playing the note
+        if (!state.isStarted) {
+            start()
+            return
+        }
+
+        // If game is currently demonstrating a sequence, ignore game progression checks
+        if (state.isPlayingSequence) return
 
         val currentStep = state.userInput.size
         if (currentStep >= state.sequence.size) return
@@ -112,14 +145,7 @@ abstract class BaseMindWaveEngine(
         val expectedNodeId = state.sequence[currentStep]
 
         if (nodeId == expectedNodeId) {
-            triggerHaptic(HapticSignal.LIGHT)
-            playNodeSound(nodeId)
             val newUserInput = state.userInput + nodeId
-            _state.update { it.copy(activeNodeId = nodeId) }
-            scope.launch {
-                delay(400)
-                _state.update { it.copy(activeNodeId = null) }
-            }
 
             if (newUserInput.size == state.sequence.size) {
                 // Level & Stage Check

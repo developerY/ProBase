@@ -291,13 +291,13 @@ fun MindWaveScreen(
                             if (uiState.nodeShape == com.zoewave.probase.gotmind.model.NodeShape.PIANO_KEY) {
                                 PianoKeyNode(
                                     node = node,
-                                    isClickable = !uiState.isPlayingSequence && !uiState.isGameOver && uiState.isStarted && !uiState.isPaused,
+                                    isClickable = !uiState.isGameOver && !uiState.isPaused,
                                     onClick = { onEvent(MindWaveEvent.NodeClick(index)) }
                                 )
                             } else {
                                 MindWaveNode(
                                     node = node,
-                                    isClickable = !uiState.isPlayingSequence && !uiState.isGameOver && uiState.isStarted && !uiState.isPaused,
+                                    isClickable = !uiState.isGameOver && !uiState.isPaused,
                                     onClick = { onEvent(MindWaveEvent.NodeClick(index)) }
                                 )
                             }
@@ -323,11 +323,25 @@ fun MindWaveScreen(
                             for (col in 0..3) {
                                 val index = row * 4 + col
                                 val node = uiState.grid[index]
-                                MindWaveNode(
-                                    node = node,
-                                    isClickable = !uiState.isPlayingSequence && !uiState.isGameOver && uiState.isStarted && !uiState.isPaused,
-                                    onClick = { onEvent(MindWaveEvent.NodeClick(index)) }
-                                )
+                                val isCellClickable = !uiState.isGameOver && !uiState.isPaused
+                                Box(
+                                    modifier = Modifier.weight(1f).fillMaxSize(),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    if (uiState.nodeShape == com.zoewave.probase.gotmind.model.NodeShape.PIANO_KEY) {
+                                        PianoKeyNode(
+                                            node = node,
+                                            isClickable = isCellClickable,
+                                            onClick = { onEvent(MindWaveEvent.NodeClick(index)) }
+                                        )
+                                    } else {
+                                        MindWaveNode(
+                                            node = node,
+                                            isClickable = isCellClickable,
+                                            onClick = { onEvent(MindWaveEvent.NodeClick(index)) }
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
