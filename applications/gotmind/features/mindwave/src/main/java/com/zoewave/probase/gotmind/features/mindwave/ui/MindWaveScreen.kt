@@ -42,6 +42,7 @@ import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -49,7 +50,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -62,7 +62,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
@@ -78,8 +77,8 @@ import com.zoewave.probase.gotmind.features.mindwave.MindWaveEvent
 import com.zoewave.probase.gotmind.features.mindwave.MindWaveState
 import com.zoewave.probase.gotmind.features.mindwave.Node
 import com.zoewave.probase.gotmind.features.mindwave.R
-import com.zoewave.probase.gotmind.model.MindWaveMode
 import com.zoewave.probase.gotmind.model.GotMindRoute
+import com.zoewave.probase.gotmind.model.MindWaveMode
 import kotlin.random.Random
 
 @Composable
@@ -91,7 +90,7 @@ fun MindWaveScreen(
 ) {
     var showControls by remember { mutableStateOf(false) }
     val haptic = LocalHapticFeedback.current
-    
+
     val startButtonInteractionSource = remember { MutableInteractionSource() }
     val startButtonPressed by startButtonInteractionSource.collectIsPressedAsState()
     val startButtonScale by animateFloatAsState(
@@ -114,7 +113,7 @@ fun MindWaveScreen(
 
     Box(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         MindWaveBackground()
-        
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -135,11 +134,11 @@ fun MindWaveScreen(
             ) {
                 IconButton(
                     onClick = { navTo(GotMindRoute.Back) },
-                    modifier = Modifier.size(36.dp).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f), CircleShape)
+                    modifier = Modifier.size(36.dp).background(Color.White.copy(alpha = 0.1f), CircleShape)
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(20.dp))
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
                 }
-                
+
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(text = uiState.score.toString(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.primary)
@@ -152,16 +151,16 @@ fun MindWaveScreen(
                     }
                     Spacer(modifier = Modifier.width(16.dp))
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(text = uiState.level.toString(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                        Text(text = uiState.level.toString(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Color.White)
                         Text(text = stringResource(R.string.applications_gotmind_features_mindwave_level), style = MaterialTheme.typography.labelSmall, color = Color.Gray)
                     }
                 }
 
                 IconButton(
                     onClick = { showControls = !showControls },
-                    modifier = Modifier.size(36.dp).background(if (showControls) MaterialTheme.colorScheme.primary.copy(alpha = 0.3f) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f), CircleShape)
+                    modifier = Modifier.size(36.dp).background(if (showControls) MaterialTheme.colorScheme.primary.copy(alpha = 0.3f) else Color.White.copy(alpha = 0.1f), CircleShape)
                 ) {
-                    Icon(imageVector = Icons.Default.Analytics, contentDescription = null, modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurface)
+                    Icon(imageVector = Icons.Default.Analytics, contentDescription = null, modifier = Modifier.size(20.dp), tint = Color.White)
                 }
             }
 
@@ -180,9 +179,9 @@ fun MindWaveScreen(
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Button(
-                            onClick = { 
+                            onClick = {
                                 onEvent(MindWaveEvent.ResetGame)
-                                navTo(GotMindRoute.Back) 
+                                navTo(GotMindRoute.Back)
                             },
                             modifier = Modifier.weight(1f).height(40.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = Color.Red.copy(alpha = 0.2f), contentColor = Color.Red),
@@ -193,13 +192,13 @@ fun MindWaveScreen(
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(stringResource(R.string.applications_gotmind_features_mindwave_quit), style = MaterialTheme.typography.labelLarge)
                         }
-                        
+
                         Button(
                             onClick = { onEvent(MindWaveEvent.TogglePause) },
                             modifier = Modifier.weight(1f).height(40.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = if (uiState.isPaused) MaterialTheme.colorScheme.primary.copy(alpha = 0.2f) else Color.White.copy(alpha = 0.1f),
-                                contentColor = if (uiState.isPaused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                                contentColor = if (uiState.isPaused) MaterialTheme.colorScheme.primary else Color.White
                             ),
                             shape = RoundedCornerShape(8.dp),
                             contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)
@@ -230,14 +229,14 @@ fun MindWaveScreen(
                     text = if (uiState.isPlayingSequence) stringResource(R.string.applications_gotmind_features_mindwave_listen_carefully) else stringResource(R.string.applications_gotmind_features_mindwave_repeat_melody),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = if (uiState.isPlayingSequence) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
+                    color = if (uiState.isPlayingSequence) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.8f)
                 )
             } else {
                 Text(
                     text = if (uiState.isPlayingSequence) stringResource(R.string.applications_gotmind_features_mindwave_watch) else stringResource(R.string.applications_gotmind_features_mindwave_repeat),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Black,
-                    color = if (uiState.isPlayingSequence) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurface
+                    color = if (uiState.isPlayingSequence) MaterialTheme.colorScheme.secondary else Color.White
                 )
             }
 
@@ -249,7 +248,7 @@ fun MindWaveScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(if (isFullCircle) 500.dp else 300.dp) 
+                        .height(if (isFullCircle) 500.dp else 300.dp)
                         .padding(horizontal = 16.dp),
                     contentAlignment = Alignment.Center
                 ) {
@@ -268,16 +267,16 @@ fun MindWaveScreen(
                     }
 
                     val sweepAngle = if (isFullCircle) 360f else 180f
-                    val startAngle = if (isFullCircle) 270f else 180f 
-                    
+                    val startAngle = if (isFullCircle) 270f else 180f
+
                     uiState.grid.forEachIndexed { index, node ->
                         val angle = startAngle - (index.toFloat() / uiState.grid.size * sweepAngle)
                         val angleRad = Math.toRadians(angle.toDouble())
-                        
+
                         val radiusPx = if (uiState.nodeShape == com.zoewave.probase.gotmind.model.NodeShape.PIANO_KEY) 175 else 140
                         val x = (Math.cos(angleRad) * radiusPx).dp
                         val y = (Math.sin(angleRad) * -radiusPx).dp
-                        
+
                         Box(
                             modifier = Modifier
                                 .offset(x = x, y = if (isFullCircle) y else y + 150.dp)
@@ -291,13 +290,13 @@ fun MindWaveScreen(
                             if (uiState.nodeShape == com.zoewave.probase.gotmind.model.NodeShape.PIANO_KEY) {
                                 PianoKeyNode(
                                     node = node,
-                                    isClickable = !uiState.isGameOver && !uiState.isPaused,
+                                    isClickable = !uiState.isPlayingSequence && !uiState.isGameOver && uiState.isStarted && !uiState.isPaused,
                                     onClick = { onEvent(MindWaveEvent.NodeClick(index)) }
                                 )
                             } else {
                                 MindWaveNode(
                                     node = node,
-                                    isClickable = !uiState.isGameOver && !uiState.isPaused,
+                                    isClickable = !uiState.isPlayingSequence && !uiState.isGameOver && uiState.isStarted && !uiState.isPaused,
                                     onClick = { onEvent(MindWaveEvent.NodeClick(index)) }
                                 )
                             }
@@ -311,7 +310,7 @@ fun MindWaveScreen(
                         .fillMaxWidth()
                         .aspectRatio(1f)
                         .clip(RoundedCornerShape(24.dp))
-                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
+                        .background(Color.White.copy(alpha = 0.05f))
                         .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
@@ -323,25 +322,11 @@ fun MindWaveScreen(
                             for (col in 0..3) {
                                 val index = row * 4 + col
                                 val node = uiState.grid[index]
-                                val isCellClickable = !uiState.isGameOver && !uiState.isPaused
-                                Box(
-                                    modifier = Modifier.weight(1f).fillMaxSize(),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    if (uiState.nodeShape == com.zoewave.probase.gotmind.model.NodeShape.PIANO_KEY) {
-                                        PianoKeyNode(
-                                            node = node,
-                                            isClickable = isCellClickable,
-                                            onClick = { onEvent(MindWaveEvent.NodeClick(index)) }
-                                        )
-                                    } else {
-                                        MindWaveNode(
-                                            node = node,
-                                            isClickable = isCellClickable,
-                                            onClick = { onEvent(MindWaveEvent.NodeClick(index)) }
-                                        )
-                                    }
-                                }
+                                MindWaveNode(
+                                    node = node,
+                                    isClickable = !uiState.isPlayingSequence && !uiState.isGameOver && uiState.isStarted && !uiState.isPaused,
+                                    onClick = { onEvent(MindWaveEvent.NodeClick(index)) }
+                                )
                             }
                         }
                     }
@@ -384,7 +369,7 @@ fun MindWaveScreen(
             onDismissRequest = { /* No-op */ },
             containerColor = MaterialTheme.colorScheme.surfaceVariant,
             titleContentColor = Color(0xFFFFB74D),
-            textContentColor = MaterialTheme.colorScheme.onSurface,
+            textContentColor = Color.White,
             title = { Text(stringResource(R.string.applications_gotmind_features_mindwave_stage_cleared), fontWeight = FontWeight.Black) },
             text = {
                 Column {
@@ -405,7 +390,7 @@ fun MindWaveScreen(
         AlertDialog(
             onDismissRequest = { /* No-op */ },
             containerColor = MaterialTheme.colorScheme.surfaceVariant,
-            titleContentColor = MaterialTheme.colorScheme.onSurface,
+            titleContentColor = Color.White,
             textContentColor = Color.Gray,
             title = { Text(stringResource(R.string.applications_gotmind_features_mindwave_game_over_title)) },
             text = { Text(stringResource(R.string.applications_gotmind_features_mindwave_game_over_desc)) },
@@ -445,9 +430,7 @@ fun MusicalStaff(activeNodeId: Int?) {
     val staffHeight = lineSpacing * 8
     val trebleClefSymbol = stringResource(R.string.applications_gotmind_features_mindwave_treble_clef)
     val sharpSymbol = stringResource(R.string.applications_gotmind_features_mindwave_sharp_accidental)
-    
-    val onSurfaceColor = MaterialTheme.colorScheme.onSurface
-    
+
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -460,12 +443,11 @@ fun MusicalStaff(activeNodeId: Int?) {
             val height = size.height
             val centerY = height / 2f
             val spacing = lineSpacing.toPx()
-            
+
             // Draw Treble Clef Symbol
             drawContext.canvas.nativeCanvas.apply {
-                val onSurfaceArgb = onSurfaceColor.copy(alpha = 0.7f).toArgb()
                 val paint = android.graphics.Paint().apply {
-                    color = onSurfaceArgb
+                    color = Color.White.copy(alpha = 0.7f).toArgb()
                     textSize = spacing * 5f
                     typeface = android.graphics.Typeface.DEFAULT_BOLD
                 }
@@ -476,7 +458,7 @@ fun MusicalStaff(activeNodeId: Int?) {
             for (i in -2..2) {
                 val y = centerY + i * spacing
                 drawLine(
-                    color = onSurfaceColor.copy(alpha = 0.25f),
+                    color = Color.White.copy(alpha = 0.25f),
                     start = androidx.compose.ui.geometry.Offset(60f, y),
                     end = androidx.compose.ui.geometry.Offset(width, y),
                     strokeWidth = 2f
@@ -506,11 +488,11 @@ fun MusicalStaff(activeNodeId: Int?) {
             activeNodeId?.let { id ->
                 val offsetMultiplier = noteOffsets[id] ?: 0f
                 val noteY = centerY + offsetMultiplier * spacing
-                
+
                 // Draw Ledger line for C4
                 if (offsetMultiplier >= 3.0f) {
                     drawLine(
-                        color = onSurfaceColor.copy(alpha = 0.6f),
+                        color = Color.White.copy(alpha = 0.6f),
                         start = androidx.compose.ui.geometry.Offset(width/2f - 25f, centerY + 3f * spacing),
                         end = androidx.compose.ui.geometry.Offset(width/2f + 25f, centerY + 3f * spacing),
                         strokeWidth = 3f
@@ -526,11 +508,11 @@ fun MusicalStaff(activeNodeId: Int?) {
 
                 // Main Note Head
                 drawCircle(
-                    color = onSurfaceColor,
+                    color = Color.White,
                     radius = spacing * 0.4f,
                     center = androidx.compose.ui.geometry.Offset(width / 2f, noteY)
                 )
-                
+
                 // Sharp symbol (#)
                 val isSharp = id in listOf(0, 2, 5, 7, 9, 12, 14)
                 if (isSharp) {
@@ -563,7 +545,7 @@ fun MindWaveBackground() {
             ),
             label = "Alpha"
         )
-        
+
         Box(
             modifier = Modifier
                 .offset(x = p.startX.dp, y = p.startY.dp)
@@ -582,7 +564,7 @@ fun PianoKeyNode(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
-    
+
     val pressScale by animateFloatAsState(
         targetValue = if (isPressed) 0.95f else 1.0f,
         animationSpec = spring(dampingRatio = 0.4f, stiffness = Spring.StiffnessMedium),
@@ -595,10 +577,10 @@ fun PianoKeyNode(
         label = "Pulse"
     )
 
-    val baseColor = if (node.color != null) Color(node.color) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
+    val baseColor = if (node.color != null) Color(node.color) else Color.White.copy(alpha = 0.1f)
     val color by animateColorAsState(
         targetValue = when {
-            node.isFlashing || isPressed -> if (node.color != null) Color.White else MaterialTheme.colorScheme.primary
+            node.isFlashing || isPressed -> if (node.color != null) Color.White else Color(0xFF00E5FF)
             else -> baseColor
         },
         animationSpec = tween(if (node.isFlashing || isPressed) 100 else 300),
@@ -610,10 +592,10 @@ fun PianoKeyNode(
         GenericShape { size, _ ->
             // Calculated for 16 keys (22.5 deg each)
             // The top (short section) should be exactly (Inner Radius / Outer Radius) wide
-            val topWidthFactor = 0.44f 
+            val topWidthFactor = 0.44f
             val xOffset = (1f - topWidthFactor) / 2f
             moveTo(size.width * xOffset, 0f) // Short front section (narrow)
-            lineTo(size.width * (1f - xOffset), 0f) 
+            lineTo(size.width * (1f - xOffset), 0f)
             lineTo(size.width, size.height) // Wide back section
             lineTo(0f, size.height)
             close()
@@ -626,7 +608,7 @@ fun PianoKeyNode(
             .scale(scale * pressScale)
             .clip(keyShape)
             .background(color)
-            .border(0.5.dp, if (node.isFlashing || isPressed) Color.White else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f), keyShape)
+            .border(0.5.dp, if (node.isFlashing || isPressed) Color.White else Color.Black.copy(alpha = 0.1f), keyShape)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
@@ -653,7 +635,7 @@ fun MindWaveNode(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
-    
+
     val pressScale by animateFloatAsState(
         targetValue = if (isPressed) 0.92f else 1.0f,
         animationSpec = spring(dampingRatio = 0.4f, stiffness = Spring.StiffnessMedium),
@@ -666,11 +648,11 @@ fun MindWaveNode(
         label = "Pulse"
     )
 
-    val baseColor = if (node.color != null) Color(node.color) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
-    
+    val baseColor = if (node.color != null) Color(node.color) else Color.White.copy(alpha = 0.1f)
+
     val color by animateColorAsState(
         targetValue = when {
-            node.isFlashing || isPressed -> if (node.color != null) Color.White else MaterialTheme.colorScheme.primary
+            node.isFlashing || isPressed -> if (node.color != null) Color.White else Color(0xFF00E5FF)
             else -> baseColor
         },
         animationSpec = tween(if (node.isFlashing || isPressed) 100 else 300),
@@ -683,7 +665,7 @@ fun MindWaveNode(
             .scale(scale * pressScale)
             .clip(CircleShape)
             .background(color)
-            .border(2.dp, if (node.isFlashing || isPressed) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f) else Color.Transparent, CircleShape)
+            .border(2.dp, if (node.isFlashing || isPressed) Color.White.copy(alpha = 0.5f) else Color.Transparent, CircleShape)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
@@ -699,14 +681,14 @@ fun MindWaveNode(
                 color = Color.Black.copy(alpha = 0.8f) // Dark text for high contrast on pastels
             )
         }
-        
+
         if (node.isFlashing && node.color == null) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(8.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f))
+                    .background(Color.White.copy(alpha = 0.3f))
             )
         }
     }
