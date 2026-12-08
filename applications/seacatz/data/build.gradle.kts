@@ -20,6 +20,9 @@ android {
 }
 
 dependencies {
+    testImplementation(libs.junit)
+    testImplementation(libs.mockk)
+    testImplementation(libs.kotlinx.coroutines.test)
     api(project(":applications:seacatz:core:domain"))
     api(project(":applications:seacatz:core:network"))
     api(project(":applications:seacatz:core:database"))
