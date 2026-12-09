@@ -1,47 +1,50 @@
-# Privacy Policy
+# Privacy Policy for GotMind Games
 
-**Effective Date:** May 2, 2026
+**Effective Date:** December 9, 2026
 
-This Privacy Policy describes how your information is handled when you use our Concentration Game (the "App"). We are committed to a "Local-First" and privacy-centric approach to mobile gaming.
+This Privacy Policy describes how information is handled when you use **GotMind Games** (including MemBlox and SoundMind / MindWave, collectively the "App"), developed and published by **ZoeWave**. We are committed to a "Local-First" and privacy-centric approach to mobile gaming.
 
 ## 1. Core Principles
-* **Free Forever:** The App is provided at no cost.
-* **Ad-Free:** There are no advertisements within the App.
-* **No In-App Purchases:** There are no financial transactions or "pay-to-win" mechanics.
-* **No Accounts:** We do not require you to create an account or provide an email address to play.
+- **Free Forever:** The App is provided at no cost.
+- **Ad-Free:** There are no advertisements or advertising IDs (`AD_ID`) within the App.
+- **No In-App Purchases:** There are no financial transactions or "pay-to-win" mechanics.
+- **No Accounts:** We do not require you to create an account or provide an email address to play.
 
 ## 2. Information Collection and Use
-We do not collect, store, or have access to any of your personal information (such as your name, address, or contacts). The App is designed to function entirely without a central server.
+We do not collect, store, or have access to directly identifying personal information (such as your name, email address, physical address, or contacts). The App functions without a central game server.
 
-To ensure a stable and high-quality user experience, the app utilizes industry-standard third-party Service Providers that may collect information used to identify the device for stability and performance metrics:
+To maintain stability and improve gameplay, the App uses third-party Service Providers that automatically collect limited technical and diagnostic data:
 
-* **Google Play Services:** Used for app distribution and core functionality.
-* **Firebase Crashlytics:** Used to monitor app stability and report technical bugs/crashes.
-* **Google Analytics for Firebase:** Used to collect anonymized usage metrics (e.g., which levels are played most) to help us improve the game design.
+- **Google Play Services:** Used for app distribution and core platform functionality.
+- **Firebase Crashlytics:** Collects crash logs, stack traces, and non-personal diagnostic data (such as device model, OS version, and Crashlytics installation UUIDs) to identify and fix bugs.
+- **Google Analytics for Firebase:** Collects aggregated, non-personally-identifying usage metrics (such as screen views, session stability, and which game modes are played) using Firebase App Instance IDs.
 
-## 3. Data Storage and Internet Usage
-The App operates using **Local Storage Only**. 
-* All game progress, scores, and settings are stored directly on your device. 
-* We do not maintain any servers and never transmit your gameplay data over the internet.
-* Internet access is utilized solely by the third-party SDKs mentioned above for anonymized stability and performance reporting.
+For details on how Google handles this data, please review the [Google Privacy Policy](https://policies.google.com/privacy) and [Firebase Privacy and Security](https://firebase.google.com/support/privacy).
 
-## 4. Data Deletion
-Since all data is stored locally on your device, we have no access to your data and cannot delete it for you. 
-* **To delete all data:** Simply uninstall the App from your device. This will permanently remove all local files, progress, and settings associated with the App.
+## 3. Data Storage, Backups, and Internet Usage
+The App operates on a **Local-First Storage** model:
+- All game progress, high scores, leaderboards, and preferences are stored directly on your device.
+- We do not operate backend servers and never transmit your gameplay records to ZoeWave.
+- If enabled in your Android device settings, standard Android Auto Backup may back up local app data to your personal Google account. This is controlled entirely by your device's operating system settings.
+- Internet access is used solely by the third-party SDKs listed in Section 2 for stability and performance diagnostics.
+
+## 4. Data Retention and Deletion
+- **Local Data:** Retained on your device until you clear the App's storage or uninstall the App. Because we have no access to your device, we cannot delete local data on your behalf. **To delete all local data**, uninstall GotMind Games or clear its storage in your Android system settings.
+- **Diagnostic & Analytics Data:** Firebase Crashlytics retains crash traces for 90 days. Google Analytics for Firebase retains event-level diagnostic data according to standard Firebase retention periods (typically 2 to 14 months) before automatic deletion. Because this telemetry is not linked to a user account or personal identity, we cannot locate or delete individual diagnostic records upon request.
 
 ## 5. Source Availability
-The source code for this App is available for review ("Source Available"), though it is not licensed as Open Source. This transparency is intended to verify our privacy claims and technical architecture.
+The source code for this App is available for review ("Source Available"), though it is not licensed as Open Source. This transparency is intended to allow independent verification of our privacy claims and technical architecture.
 
 ## 6. Children’s Privacy
-These Services do not address anyone under the age of 13. We do not knowingly collect personally identifiable information from children. Since the App collects no personal data, it is safe for all ages; however, we encourage parents to review the privacy policies of the third-party services (Google/Firebase) listed above.
+The App is not directed to children under the age of 13, and we do not knowingly collect personally identifiable information from children under 13. If you believe a child has provided personal information through any channel associated with us, please contact us so we can address it promptly.
 
 ## 7. Security
-We value your trust in using our App. Because the App uses local storage and does not transmit personal data to us, the primary security of your data rests on the security of your own device.
+Because gameplay data is stored locally and not transmitted to ZoeWave servers, the security of your local data relies on the security of your device. Diagnostic data transmitted to Google/Firebase is encrypted in transit using HTTPS/TLS.
 
 ## 8. Changes to This Privacy Policy
-We may update our Privacy Policy from time to time. We will notify you of any changes by posting the new Privacy Policy within the App or on our store listing.
+We may update this Privacy Policy from time to time. Changes will be posted within the App, in our repository, and on our Google Play Store listing with an updated Effective Date.
 
 ## 9. Contact Us
-If you have any questions or suggestions about this Privacy Policy, do not hesitate to contact us at:
+If you have any questions or requests regarding this Privacy Policy, please contact ZoeWave at:
 
 **developer@ZoeWave.com**

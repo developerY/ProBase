@@ -18,7 +18,7 @@ data class MindWaveState(
     val userInput: List<Int> = emptyList(),
     val level: Int = 1,
     val stage: Int = 1,
-    val maxStage: Int = 5,
+    val maxStage: Int = 15,
     val levelsInCurrentStage: Int = 0,
     val stageTargetLevels: Int = 3,
     val isStageCleared: Boolean = false,
