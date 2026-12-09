@@ -1,35 +1,38 @@
 # Data Deletion Instructions
 
-**App Name:** GotMind: MemBlox Arcade
-**Developer:** developer@ZoeWave.com
+**App Name:** GotMind Games (MemBlox & SoundMind / MindWave)  
+**Developer:** ZoeWave  
+**Contact:** developer@ZoeWave.com  
+**Effective Date:** December 9, 2026
 
-At ZoeWave, we prioritize your privacy through a "Local-First" architecture. We do not maintain user accounts or central servers. Below are the steps and information regarding the deletion of your data.
+At ZoeWave, we prioritize your privacy through a "Local-First" architecture. We do not maintain user accounts or central game servers. Below are the steps and details regarding the deletion of your data.
 
 ## 1. How to Delete Your Data
 
 ### Local Game Data (Progress, Scores, Settings)
-All gameplay data is stored exclusively on your device.
-* **Action:** To permanently delete all local data, simply **uninstall the app** from your device.
-* **Result:** This action immediately removes all local records, and since we do not host this data on any server, it cannot be recovered.
+All gameplay data is stored locally on your device.
+- **Action:** To permanently delete all local data, **uninstall GotMind Games** or clear the app's storage in your Android system settings.
+- **Result:** This immediately removes all local records from your device. Because we do not host gameplay data on any server, it cannot be recovered by ZoeWave. *(Note: If Android Auto Backup is enabled on your device, manage or delete device backups through your Google Account settings.)*
 
 ### Analytics and Stability Data (Firebase)
-The app uses Google Firebase to monitor stability (Crashlytics) and anonymized usage trends (Google Analytics). This data is not tied to a personal account, but is associated with an installation identifier.
+The app uses Google Firebase to monitor stability (Firebase Crashlytics) and aggregated usage trends (Google Analytics for Firebase). This data is not tied to a personal account, but it is associated with an installation identifier.
 
-* **Action:** If you wish to request the manual deletion of the anonymized analytics data associated with your device, please contact us at **developer@ZoeWave.com** and provide your **Firebase Device ID**.
-* **Finding your ID:** You can find your unique Firebase Device ID within the app by navigating to **Settings > About**.
-* **Result:** Upon receiving your ID, we will initiate a deletion request through the Firebase console to remove all records associated with that identifier.
+- **Action:** To request manual deletion of analytics or diagnostic data associated with your device, email **developer@ZoeWave.com** with your **Firebase Device ID**.
+- **Finding your ID:** Open GotMind Games and navigate to **Settings > About** to view and copy your unique Firebase Device ID.
+- **Result:** Upon receiving your ID, we will submit a deletion request via Firebase to remove records associated with that identifier.
 
-## 2. Types of Data Deleted or Kept
+## 2. Types of Data Deleted or Retained
 
-* **Deleted:** All local game progress, high scores, custom settings, and (upon request) anonymized analytics events linked to your Device ID.
-* **Kept:** We do not "keep" any personal data as we do not collect names, emails, or contact information. Only aggregated, non-identifiable usage statistics (e.g., "Total number of games played by all users") remain in our records for quality improvement.
+- **Deleted:** All local game progress, high scores, leaderboards, and custom settings (upon uninstall/clear storage), as well as Firebase analytics and diagnostic events linked to your Device ID (upon request).
+- **Retained:** We do not retain personal information (such as names, emails, or contacts) because we never collect it. Only aggregated, non-identifiable statistics (such as total games played across all users) remain for quality improvement.
 
-## 3. Data Retention Period
+## 3. Data Retention Periods
 
-* **Local Data:** Remains on your device until the app is uninstalled.
-* **Analytics Data:** Data sent to Firebase is automatically deleted after the standard retention period defined by Google (typically 14 months for analytics), unless a manual deletion is requested via the steps above.
+- **Local Data:** Remains on your device until you clear app storage or uninstall the app.
+- **Firebase Crashlytics:** Crash traces are automatically deleted after **90 days**.
+- **Google Analytics for Firebase:** Event-level diagnostic data is automatically deleted after the standard Firebase retention period (typically **2 to 14 months**), unless manual deletion is requested earlier using the steps above.
 
 ## 4. Contact for Deletion Requests
-For any questions regarding your data or to submit a deletion request, please reach out to:
+To submit a deletion request or ask questions regarding your data, contact ZoeWave at:
 
-**Developer@ZoeWave.com**
+**developer@ZoeWave.com**

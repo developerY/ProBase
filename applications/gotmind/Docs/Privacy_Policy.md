@@ -29,8 +29,8 @@ The App operates on a **Local-First Storage** model:
 - Internet access is used solely by the third-party SDKs listed in Section 2 for stability and performance diagnostics.
 
 ## 4. Data Retention and Deletion
-- **Local Data:** Retained on your device until you clear the App's storage or uninstall the App. Because we have no access to your device, we cannot delete local data on your behalf. **To delete all local data**, uninstall GotMind Games or clear its storage in your Android system settings.
-- **Diagnostic & Analytics Data:** Firebase Crashlytics retains crash traces for 90 days. Google Analytics for Firebase retains event-level diagnostic data according to standard Firebase retention periods (typically 2 to 14 months) before automatic deletion. Because this telemetry is not linked to a user account or personal identity, we cannot locate or delete individual diagnostic records upon request.
+- **Local Data:** Retained on your device until you clear the App's storage or uninstall GotMind Games. Because we have no access to your device, uninstalling the App or clearing its storage permanently deletes all local progress, scores, and settings.
+- **Diagnostic & Analytics Data:** Firebase Crashlytics retains crash traces for 90 days, and Google Analytics for Firebase retains event-level data for 2 to 14 months before automatic deletion. To request earlier deletion of Firebase data associated with your device, locate your **Firebase Device ID** in **Settings > About** and email it to **developer@ZoeWave.com**. Full instructions are available in our [Data Deletion Instructions](https://github.com/developerY/ProBase/blob/main/applications/gotmind/Docs/Data_Deletion_Instructions.md).
 
 ## 5. Source Availability
 The source code for this App is available for review ("Source Available"), though it is not licensed as Open Source. This transparency is intended to allow independent verification of our privacy claims and technical architecture.
