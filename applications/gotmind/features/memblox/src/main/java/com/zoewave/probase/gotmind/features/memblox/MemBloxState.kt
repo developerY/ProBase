@@ -64,7 +64,7 @@ data class MemBloxState(
     val totalPairsSpawned: Int = 0,
     val targetPairs: Int = 50,
     val stage: Int = 1,
-    val maxStage: Int = 5,
+    val maxStage: Int = 15,
     val pairsMatchedInStage: Int = 0,
     val targetPairsForStage: Int = 10,
     val isStageCleared: Boolean = false,
