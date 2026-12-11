@@ -40,4 +40,8 @@ data class ProjectEntity(
     var durationMillis: Long? = null,
     var globalSyncId: String = UUID.randomUUID().toString(),
     var lastModified: Long = System.currentTimeMillis()
-)
+) {
+    companion object {
+        const val DEFAULT_PROJECT_NAME = "New Project"
+    }
+}

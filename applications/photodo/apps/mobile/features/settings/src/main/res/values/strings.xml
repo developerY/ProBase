@@ -41,4 +41,10 @@
     <string name="applications_photodo_apps_mobile_features_settings_about_age_verification_description">Authoritative age signals are retrieved in real-time from the Play Store to ensure age-appropriate experiences.</string>
     <string name="applications_photodo_apps_mobile_features_settings_privacy_policy_url">https://github.com/developerY/ProBase/blob/main/applications/photodo/docs/PrivacyPolicy.md</string>
     <string name="applications_photodo_apps_mobile_features_settings_eula_url">https://github.com/developerY/ProBase/blob/main/applications/photodo/docs/EULA.md</string>
+
+    <string name="applications_photodo_apps_mobile_features_settings_status_loading">Loading…</string>
+    <string name="applications_photodo_apps_mobile_features_settings_status_unavailable">Unavailable</string>
+    <string name="applications_photodo_apps_mobile_features_settings_status_not_applicable">Not applicable</string>
+    <string name="applications_photodo_apps_mobile_features_settings_uncategorized">Uncategorized</string>
+    <string name="applications_photodo_apps_mobile_features_settings_new_project">New Project</string>
 </resources>

@@ -41,10 +41,10 @@ class SettingsViewModel @Inject constructor(
     private val _uiFlags = MutableStateFlow(UiFlags())
 
     // NEW: Firebase Device ID state
-    private val _firebaseDeviceId = MutableStateFlow<String>("Loading...")
+    private val _firebaseDeviceId = MutableStateFlow<String>("LOADING")
 
     // NEW: Compliance status state
-    private val _ageVerificationStatus = MutableStateFlow<String>("Not applicable")
+    private val _ageVerificationStatus = MutableStateFlow<String>("NOT_APPLICABLE")
     private val _isAgeVerified = MutableStateFlow<Boolean>(true)
 
     // Combines the DB theme preference with the navigation argument into a single UI State
@@ -116,7 +116,7 @@ class SettingsViewModel @Inject constructor(
                 val id = FirebaseInstallations.getInstance().id.await()
                 _firebaseDeviceId.value = id
             } catch (e: Exception) {
-                _firebaseDeviceId.value = "Unavailable"
+                _firebaseDeviceId.value = "UNAVAILABLE"
             }
         }
     }

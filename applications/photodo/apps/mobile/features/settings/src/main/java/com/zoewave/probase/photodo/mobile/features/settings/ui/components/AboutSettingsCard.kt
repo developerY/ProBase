@@ -105,8 +105,13 @@ fun AboutSettingsCard(
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.primary
                     )
+                    val displayFirebaseId = when (firebaseDeviceId) {
+                        "LOADING" -> stringResource(R.string.applications_photodo_apps_mobile_features_settings_status_loading)
+                        "UNAVAILABLE" -> stringResource(R.string.applications_photodo_apps_mobile_features_settings_status_unavailable)
+                        else -> firebaseDeviceId
+                    }
                     Text(
-                        text = firebaseDeviceId,
+                        text = displayFirebaseId,
                         style = MaterialTheme.typography.bodySmall
                     )
                     Text(
@@ -119,7 +124,7 @@ fun AboutSettingsCard(
                             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                             val clip = ClipData.newPlainText(
                                 context.getString(R.string.applications_photodo_apps_mobile_features_settings_about_id_label_clipboard), 
-                                firebaseDeviceId
+                                displayFirebaseId
                             )
                             clipboard.setPrimaryClip(clip)
                             Toast.makeText(context, R.string.applications_photodo_apps_mobile_features_settings_about_id_copied, Toast.LENGTH_SHORT).show()
@@ -137,6 +142,10 @@ fun AboutSettingsCard(
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.Bold
                     )
+                    val displayAgeStatus = when (ageVerificationStatus) {
+                        "NOT_APPLICABLE" -> stringResource(R.string.applications_photodo_apps_mobile_features_settings_status_not_applicable)
+                        else -> ageVerificationStatus
+                    }
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.padding(top = 4.dp)
@@ -153,7 +162,7 @@ fun AboutSettingsCard(
                                 style = MaterialTheme.typography.labelMedium
                             )
                             Text(
-                                text = ageVerificationStatus,
+                                text = displayAgeStatus,
                                 style = MaterialTheme.typography.bodySmall
                             )
                         }

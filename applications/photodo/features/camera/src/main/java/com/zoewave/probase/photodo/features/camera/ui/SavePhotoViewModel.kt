@@ -208,67 +208,61 @@ class SavePhotoViewModel @Inject constructor(
     }
 
     fun saveTask() {
+        if (_isSaving.value) return
+        _isSaving.value = true
         val uri = _photoUri.value
 
         viewModelScope.launch {
-            _isSaving.value = true
-            
-            // 1. Get or Create Category
-            val finalCategory = _categoryName.value.ifBlank { "Uncategorized" }
-            val categoryId = repo.getOrCreateCategoryByName(finalCategory)
+            try {
+                // 1. Get or Create Category
+                val finalCategory = _categoryName.value.ifBlank { com.zoewave.probase.applications.photodo.db.entity.CategoryEntity.DEFAULT_CATEGORY_NAME }
+                val categoryId = repo.getOrCreateCategoryByName(finalCategory)
 
-            // 2. Check for Existing Project in this Category
-            val finalProjectName = _projectName.value.ifBlank { _taskName.value.ifBlank { "New Project" } }
-            val existingProject = repo.getProjectByNameAndCategory(categoryId, finalProjectName)
+                // 2. Check for Existing Project in this Category
+                val finalProjectName = _projectName.value.ifBlank { _taskName.value.ifBlank { com.zoewave.probase.applications.photodo.db.entity.ProjectEntity.DEFAULT_PROJECT_NAME } }
+                val existingProject = repo.getProjectByNameAndCategory(categoryId, finalProjectName)
 
-            val inputBudget = _budgetInput.value.toDoubleOrNull() ?: 0.0
-            val projectId = if (existingProject != null) {
+                val inputBudget = (_budgetInput.value.toDoubleOrNull() ?: 0.0).coerceAtLeast(0.0)
+                val projectId = if (existingProject != null) {
+                    val updatedProject = existingProject.copy(
+                        projectBudget = existingProject.projectBudget + inputBudget,
+                        dueDate = _dueDateMillis.value ?: existingProject.dueDate,
+                        lastModified = System.currentTimeMillis()
+                    )
+                    repo.updateProject(updatedProject)
+                    existingProject.projectId
+                } else {
+                    val newProject = ProjectEntity(
+                        categoryId = categoryId,
+                        name = finalProjectName,
+                        projectBudget = inputBudget,
+                        dueDate = _dueDateMillis.value,
+                        notes = if (_duration.value.isNotBlank()) "Duration: ${_duration.value}" else null
+                    )
+                    repo.upsertProject(newProject)
+                }
 
-                
-                // 🚀 MERGE LOGIC:
-                // 1. Add budgets together
-                // 2. Use new due date if provided
-                val updatedProject = existingProject.copy(
-                    projectBudget = existingProject.projectBudget + inputBudget,
-                    dueDate = _dueDateMillis.value ?: existingProject.dueDate,
-                    lastModified = System.currentTimeMillis()
-                )
-                repo.updateProject(updatedProject)
-                existingProject.projectId
-            } else {
+                // 3. Create Main Task (if name provided)
+                if (_taskName.value.isNotBlank()) {
+                    repo.upsertTask(TaskEntity(projectId = projectId, text = _taskName.value))
+                }
 
-                val newProject = ProjectEntity(
-                    categoryId = categoryId,
-                    name = finalProjectName,
-                    projectBudget = inputBudget,
-                    dueDate = _dueDateMillis.value,
-                    notes = if (_duration.value.isNotBlank()) "Duration: ${_duration.value}" else null
-                )
-                repo.upsertProject(newProject)
+                // 4. Create Sub-tasks
+                _subTasks.value.forEach { subTaskText ->
+                    repo.upsertTask(TaskEntity(projectId = projectId, text = subTaskText))
+                }
+
+                // 5. Attach Photo (if exists)
+                if (uri.isNotBlank()) {
+                    addPhotoToTask(projectId, uri)
+                }
+
+                _savedProjectId.value = projectId
+                _savedProjectTitle.value = finalProjectName
+                _isSaved.value = true
+            } finally {
+                _isSaving.value = false
             }
-
-
-
-            // 3. Create Main Task (if name provided)
-            if (_taskName.value.isNotBlank()) {
-                repo.upsertTask(TaskEntity(projectId = projectId, text = _taskName.value))
-            }
-
-            // 4. Create Sub-tasks
-            _subTasks.value.forEach { subTaskText ->
-                repo.upsertTask(TaskEntity(projectId = projectId, text = subTaskText))
-            }
-
-            // 5. Attach Photo (if exists)
-            if (uri.isNotBlank()) {
-                addPhotoToTask(projectId, uri)
-            }
-
-            _savedProjectId.value = projectId
-            _savedProjectTitle.value = finalProjectName
-            _isSaving.value = false
-            _isSaved.value = true
-
         }
     }
 

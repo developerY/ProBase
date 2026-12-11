@@ -1,5 +1,6 @@
 package com.zoewave.probase.photodo.mobile.features.tasks.ui
 
+import android.util.Log
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -41,6 +42,9 @@ class TasksViewModel @Inject constructor(
 
     private val _draftState = MutableStateFlow(TaskDraftState())
     val draftState: StateFlow<TaskDraftState> = _draftState.asStateFlow()
+
+    private val _isSaving = MutableStateFlow(false)
+    val isSaving: StateFlow<Boolean> = _isSaving.asStateFlow()
 
     private val _requestedCategoryId = savedStateHandle.getStateFlow<Long?>("categoryId", null)
     private val _prefilledAiDraft = savedStateHandle.getStateFlow<SmartTaskDraft?>("prefilledAiDraft", null)
@@ -168,7 +172,6 @@ class TasksViewModel @Inject constructor(
 
     fun onEvent(event: TasksEvent) {
         when (event) {
-            is TasksEvent.OnAddRandomTaskClicked -> insertRandomTask()
             is TasksEvent.OnTaskToggled -> updateTask(event.taskId, event.isCompleted)
             is TasksEvent.OnClearDatabaseClicked -> viewModelScope.launch { repo.clearAllData() }
             is TasksEvent.OnDeleteCategoryClicked -> {
@@ -387,48 +390,55 @@ class TasksViewModel @Inject constructor(
     private fun saveDraftToDatabase() {
         val draft = _draftState.value
         if (draft.listTitle.isBlank()) return
+        if (_isSaving.value) return
+        _isSaving.value = true
 
         viewModelScope.launch {
-            val timestamp = System.currentTimeMillis()
+            try {
+                val timestamp = System.currentTimeMillis()
 
-            // ENHANCEMENT: Use the Smart Default Category ID if they didn't pick one in the draft!
-            val categoryId: Long = when {
-                draft.selectedCategoryId != null -> draft.selectedCategoryId
-                uiState.value.categoryId != null -> uiState.value.categoryId!!
-                else -> {
-                    val newCat = CategoryEntity(name = draft.newCategoryName.ifBlank { "Uncategorized" })
-                repo.upsertCategory(newCat) // This returns the new ID  
+                // ENHANCEMENT: Use the Smart Default Category ID if they didn't pick one in the draft!
+                val categoryId: Long = when {
+                    draft.selectedCategoryId != null -> draft.selectedCategoryId
+                    uiState.value.categoryId != null -> uiState.value.categoryId!!
+                    else -> {
+                        val newCat = CategoryEntity(name = draft.newCategoryName.ifBlank { CategoryEntity.DEFAULT_CATEGORY_NAME })
+                        repo.upsertCategory(newCat) // This returns the new ID  
+                    }
                 }
+
+                val rawBudget = draft.budgetInput.toDoubleOrNull() ?: 0.0
+                val validBudget = if (rawBudget.isFinite()) rawBudget.coerceAtLeast(0.0) else 0.0
+
+                val newProject = ProjectEntity(
+                    categoryId = categoryId,
+                    name = draft.listTitle,
+                    projectBudget = validBudget,
+                    dueDate = draft.dueDateMillis
+                )
+
+                val generatedProjectId: Long = repo.upsertProject(newProject)
+
+                // Insert Task Items
+                draft.pendingTaskItems.forEach { itemText ->
+                    repo.upsertTask(TaskEntity(projectId = generatedProjectId, text = itemText, isChecked = false))
+                }
+
+                // Insert Photos
+                draft.pendingPhotoUris.forEach { uri ->
+                    repo.upsertPhoto(PhotoEntity(projectId = generatedProjectId, photoUri = uri, timestamp = timestamp))
+                }
+
+                // Clear the draft so the UI closes the Bottom Sheet cleanly
+                _draftState.update { TaskDraftState() }
+                onEvent(TasksEvent.OnDismissBottomSheet)
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                runCatching { Log.e("PhotoDoTasksViewModel", "Error saving draft to database", e) }
+            } finally {
+                _isSaving.value = false
             }
-
-            val newProject = ProjectEntity(
-                categoryId = categoryId,
-                name = draft.listTitle,
-                projectBudget = draft.budgetInput.toDoubleOrNull() ?: 0.0,
-                dueDate = draft.dueDateMillis
-            )
-
-
-            val generatedProjectId: Long = repo.upsertProject(newProject)
-
-            // Insert Task Items
-            draft.pendingTaskItems.forEach { itemText ->
-                repo.upsertTask(TaskEntity(projectId = generatedProjectId, text = itemText, isChecked = false))
-            }
-
-            // Insert Photos
-            draft.pendingPhotoUris.forEach { uri ->
-                repo.upsertPhoto(PhotoEntity(projectId = generatedProjectId, photoUri = uri, timestamp = timestamp))
-            }
-
-            // Clear the draft so the UI closes the Bottom Sheet cleanly
-            _draftState.update { TaskDraftState() }
-            onEvent(TasksEvent.OnDismissBottomSheet)
         }
-    }
-
-    private fun insertRandomTask() {
-        // Implementation omitted for brevity
     }
 
     private fun updateTask(taskId: Long, isCompleted: Boolean) {

@@ -25,14 +25,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.zoewave.probase.applications.photodo.db.util.PhotoDoDateFormatter
 import com.zoewave.probase.photodo.mobile.core.ui.theme.PhotoDoTheme
 import com.zoewave.probase.photodo.mobile.features.home.R
 import com.zoewave.probase.photodo.mobile.features.home.ui.components.home.components.icons.BudgetTrendIcon
 import com.zoewave.probase.photodo.mobile.features.tasks.ui.state.ProjectListUiModel
 import com.zoewave.probase.photodo.model.navigation.PhotoTodoRoute
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 /**
  * A specialized project row for the home screen "Jump Back In" section.
@@ -94,8 +92,7 @@ fun HomeProjectRow(
                             buildString {
                                 append(project.categoryName)
                                 project.dueDateMillis?.let { dueDate ->
-                                    val formatter = SimpleDateFormat("MMM dd", Locale.getDefault())
-                                    val dateStr = formatter.format(Date(dueDate))
+                                    val dateStr = PhotoDoDateFormatter.formatUtcDueDate(dueDate, "MMM dd")
                                     append(bulletSeparator)
                                     append(dateStr)
                                 }

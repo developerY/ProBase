@@ -64,15 +64,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.zoewave.probase.applications.photodo.db.util.PhotoDoDateFormatter
 import com.zoewave.probase.core.ui.components.QuickExpenseBar
 import com.zoewave.probase.photodo.features.camera.R
 import com.zoewave.probase.photodo.features.camera.ui.SavePhotoEvent
 import com.zoewave.probase.photodo.features.camera.ui.SavePhotoViewModel
 import com.zoewave.probase.photodo.features.camera.ui.state.SavePhotoUiState
 import com.zoewave.probase.photodo.model.navigation.PhotoTodoRoute
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -284,7 +282,7 @@ internal fun SavePhotoForm(
                     )
 
                     val dateText = uiState.dueDateMillis?.let {
-                        SimpleDateFormat("MMM dd", Locale.getDefault()).format(Date(it))
+                        PhotoDoDateFormatter.formatUtcDueDate(it, "MMM dd")
                     } ?: stringResource(R.string.applications_photodo_features_camera_set_date)
                     
                     Button(

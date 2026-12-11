@@ -28,6 +28,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import com.zoewave.probase.applications.photodo.db.util.PhotoDoDateFormatter
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -346,8 +347,7 @@ fun TaskDetailScreen(
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
 
-                                    val formatter = remember { java.text.SimpleDateFormat("MMMM dd, yyyy", java.util.Locale.getDefault()) }
-                                    val dateStr = formatter.format(java.util.Date(dueDateMillis))
+                                    val dateStr = PhotoDoDateFormatter.formatUtcDueDate(dueDateMillis, "MMMM dd, yyyy")
 
                                     Text(
                                         text = stringResource(R.string.applications_photodo_apps_mobile_features_tasks_detail_due_date, dateStr),
@@ -369,12 +369,14 @@ fun TaskDetailScreen(
                                 )
                             }
                             item {
+                                val quickPlusLabel = stringResource(R.string.applications_photodo_apps_mobile_features_tasks_detail_quick_edit_plus)
+                                val quickMinusLabel = stringResource(R.string.applications_photodo_apps_mobile_features_tasks_detail_quick_edit_minus)
                                 QuickExpenseBar(
                                     onAdjustAmount = { adjustmentAmount ->
-                                        // Fire the exact same event the full dialog uses!
+                                        val defaultDesc = if (adjustmentAmount >= 0) quickPlusLabel else quickMinusLabel
                                         onEvent(
                                             TaskDetailEvent.OnAddExpenseClicked(
-                                                description = "",
+                                                description = defaultDesc,
                                                 amount = adjustmentAmount
                                             )
                                         )

@@ -23,7 +23,7 @@ data class TasksUiState(
 
     // --- NEW: SMART DEFAULT FIELDS ---
     val categoryId: Long? = null,
-    val categoryName: String = "Loading...",
+    val categoryName: String = "",
     val isNoCategoriesYet: Boolean = false,
     val fabMenuExpanded: Boolean = false,
     val showDeleteConfirmation: Boolean = false,

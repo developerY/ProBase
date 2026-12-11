@@ -55,6 +55,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.zoewave.probase.applications.photodo.db.model.quickTemplates
+import com.zoewave.probase.applications.photodo.db.util.PhotoDoDateFormatter
 import com.zoewave.probase.core.ui.components.QuickExpenseBar
 import com.zoewave.probase.photodo.mobile.core.ui.theme.PhotoDoTheme
 import com.zoewave.probase.photodo.mobile.features.tasks.R
@@ -62,9 +63,6 @@ import com.zoewave.probase.photodo.mobile.features.tasks.ui.TasksEvent
 import com.zoewave.probase.photodo.mobile.features.tasks.ui.state.TaskDraftState
 import com.zoewave.probase.photodo.model.navigation.PhotoTodoRoute
 import kotlinx.coroutines.delay
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -192,10 +190,8 @@ fun AddProjectBottomSheetContent(
             }
         }
 
-        // 🚀 ACTUAL DATE FORMATTER: Turns 1709234000000 into "Oct 24, 2026"
         if (hasDueDate) {
-            val formatter = remember { SimpleDateFormat("MMM dd, yyyy", Locale.getDefault()) }
-            val dateString = formatter.format(Date(uiState.dueDateMillis!!))
+            val dateString = PhotoDoDateFormatter.formatUtcDueDate(uiState.dueDateMillis!!, "MMM dd, yyyy")
 
             Text(
                 text = stringResource(R.string.applications_photodo_apps_mobile_features_tasks_detail_due_date, dateString),
