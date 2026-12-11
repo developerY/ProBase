@@ -403,7 +403,7 @@ fi
 
 # Verify mandatory PhotoDo test suites executed
 
-WEAR_TEST_COUNT=$(echo "$JUNIT_REPORT" | grep -E "^MOD\|applications/photodo/apps/wear" | awk -F'|' '{s+=$3} END {print s+0}')
+WEAR_TEST_COUNT=$(echo "$JUNIT_REPORT" | grep -E "^MOD\|applications/photodo/apps/wear" | awk -F'|' '{s+=$3} END {print int(s)}')
 if [[ -n "$WEAR_TEST_COUNT" && "$WEAR_TEST_COUNT" -gt 0 ]]; then
   pass "Wear OS modules executed $WEAR_TEST_COUNT unit test(s)"
 else
