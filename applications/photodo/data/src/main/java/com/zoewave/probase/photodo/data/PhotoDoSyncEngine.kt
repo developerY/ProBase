@@ -41,9 +41,11 @@ private const val TAG = "PhotoDoSync"
  * Hard limit of 100 KB payload size for Wear OS DataClient.
  * We cap the number of projects and tasks mapped to ensure we never hit this.
  */
-private const val MAX_SYNC_PROJECTS = 50
-private const val MAX_SYNC_TASKS_PER_PROJECT = 20
-private const val MAX_SYNC_PHOTOS_PER_PROJECT = 3
+private const val MAX_SYNC_PROJECTS = 15
+private const val MAX_SYNC_TASKS_PER_PROJECT = 10
+private const val MAX_TOTAL_PHOTOS = 10
+private const val MAX_METADATA_BYTES = 80 * 1024 // 80 KB
+
 
 @Singleton
 class PhotoDoSyncEngine @Inject constructor(
@@ -137,11 +139,12 @@ class PhotoDoSyncEngine @Inject constructor(
                         }
                     }
 
-                    // 2. Attach Project Photos (Sync up to MAX_SYNC_PHOTOS_PER_PROJECT thumbnails per project)
+                    // 2. Attach Project Photos globally capped
+                    var attachedPhotos = 0
                     category.projects.forEach { project ->
-                        if (project.hasPhoto) {
+                        if (project.hasPhoto && attachedPhotos < MAX_TOTAL_PHOTOS) {
                             val details = allDetails.find { it.project.projectId == project.id }
-                            val projectPhotos = details?.photos?.sortedByDescending { it.timestamp }?.take(MAX_SYNC_PHOTOS_PER_PROJECT) ?: emptyList()
+                            val projectPhotos = details?.photos?.sortedByDescending { it.timestamp }?.take(MAX_TOTAL_PHOTOS - attachedPhotos) ?: emptyList()
                             
                             projectPhotos.forEachIndexed { index, photoEntity ->
                                 try {
@@ -154,7 +157,7 @@ class PhotoDoSyncEngine @Inject constructor(
                                         }
                                         val assetKey = "photo_${project.id}_$index"
                                         dataMap.putAsset(assetKey, asset)
-
+                                        attachedPhotos++
                                     }
                                 } catch (e: Exception) {
                                     Log.e(TAG, "Failed to attach project asset ${project.id} index $index", e)
@@ -197,33 +200,44 @@ class PhotoDoSyncEngine @Inject constructor(
         val photoCounts = allDetails.associate { it.project.projectId to it.photos.size }
         val hasPhotos = allDetails.associate { it.project.projectId to it.photos.isNotEmpty() }
 
-        return hierarchy.map { categoryWithProjects ->
-            SyncCategory(
+        var currentBytes = 0
+        val cappedCategories = mutableListOf<SyncCategory>()
+        
+        for (categoryWithProjects in hierarchy) {
+            val cappedProjects = mutableListOf<SyncProject>()
+            for (projectWithTasks in categoryWithProjects.projects.take(MAX_SYNC_PROJECTS)) {
+                val project = SyncProject(
+                    id = projectWithTasks.project.projectId,
+                    name = projectWithTasks.project.name,
+                    totalBudget = projectWithTasks.project.projectBudget,
+                    spentAmount = projectWithTasks.project.currentSpend,
+                    tasks = projectWithTasks.tasks
+                        .take(MAX_SYNC_TASKS_PER_PROJECT)
+                        .map { task ->
+                            SyncTask(
+                                id = task.taskId,
+                                title = task.text,
+                                isCompleted = task.isChecked
+                            )
+                        },
+                    photoCount = photoCounts[projectWithTasks.project.projectId] ?: 0,
+                    hasPhoto = hasPhotos[projectWithTasks.project.projectId] ?: false
+                )
+                cappedProjects.add(project)
+            }
+            val syncCat = SyncCategory(
                 id = categoryWithProjects.category.categoryId,
                 name = categoryWithProjects.category.name,
                 hasPhoto = categoryWithProjects.category.imageUri != null,
-                projects = categoryWithProjects.projects
-                    .take(MAX_SYNC_PROJECTS)
-                    .map { projectWithTasks ->
-                        SyncProject(
-                            id = projectWithTasks.project.projectId,
-                            name = projectWithTasks.project.name,
-                            totalBudget = projectWithTasks.project.projectBudget,
-                            spentAmount = projectWithTasks.project.currentSpend,
-                            tasks = projectWithTasks.tasks
-                                .take(MAX_SYNC_TASKS_PER_PROJECT)
-                                .map { task ->
-                                    SyncTask(
-                                        id = task.taskId,
-                                        title = task.text,
-                                        isCompleted = task.isChecked
-                                    )
-                                },
-                            photoCount = photoCounts[projectWithTasks.project.projectId] ?: 0,
-                            hasPhoto = hasPhotos[projectWithTasks.project.projectId] ?: false
-                        )
-                }
+                projects = cappedProjects
             )
+            val jsonEstimate = Json.encodeToString(syncCat).toByteArray(Charsets.UTF_8).size
+            if (currentBytes + jsonEstimate > MAX_METADATA_BYTES) {
+                break
+            }
+            currentBytes += jsonEstimate
+            cappedCategories.add(syncCat)
         }
+        return cappedCategories
     }
 }
