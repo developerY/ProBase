@@ -11,12 +11,13 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.launch
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -24,15 +25,17 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class TasksViewModelTest {
 
-    private val testDispatcher = StandardTestDispatcher()
+    private val testDispatcher = UnconfinedTestDispatcher()
     private lateinit var repo: PhotoDoRepo
     private lateinit var viewModel: TasksViewModel
+    
+    private val flowData = MutableStateFlow<List<CategoryWithProjectsAndTasks>>(emptyList())
 
     @Before
     fun setup() {
         Dispatchers.setMain(testDispatcher)
         repo = mockk()
-        every { repo.getCategoriesWithProjectsAndTasks() } returns flowOf(emptyList())
+        every { repo.getCategoriesWithProjectsAndTasks() } returns flowData
     }
 
     @After
@@ -55,16 +58,17 @@ class TasksViewModelTest {
             CategoryWithProjectsAndTasks(category2, emptyList())
         )
         
-        every { repo.getCategoriesWithProjectsAndTasks() } returns flowOf(data)
-        
         viewModel = TasksViewModel(repo, SavedStateHandle())
+        val job = launch { viewModel.uiState.collect {} }
         
+        flowData.value = data
         advanceUntilIdle()
         
         val state = viewModel.uiState.value
         assertThat(state.isLoading).isFalse()
         assertThat(state.categoryName).isEqualTo("Cat 1")
         assertThat(state.categoryId).isEqualTo(1L)
+        job.cancel()
     }
 
     @Test
@@ -76,14 +80,15 @@ class TasksViewModelTest {
             CategoryWithProjectsAndTasks(category2, emptyList())
         )
         
-        every { repo.getCategoriesWithProjectsAndTasks() } returns flowOf(data)
-        
         viewModel = TasksViewModel(repo, SavedStateHandle(mapOf("categoryId" to 2L)))
+        val job = launch { viewModel.uiState.collect {} }
         
+        flowData.value = data
         advanceUntilIdle()
         
         val state = viewModel.uiState.value
         assertThat(state.categoryName).isEqualTo("Cat 2")
         assertThat(state.categoryId).isEqualTo(2L)
+        job.cancel()
     }
 }

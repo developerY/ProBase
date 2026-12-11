@@ -46,7 +46,7 @@ android {
     // (Minification/ProGuard is already handled by your Convention Plugin)
     buildTypes {
         getByName("release") {
-            signingConfig = signingConfigs.getByName("release")
+            // signingConfig = signingConfigs.getByName("release")
         }
     }
 
