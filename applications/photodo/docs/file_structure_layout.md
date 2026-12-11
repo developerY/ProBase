@@ -1,18 +1,21 @@
 # PhotoDo File Structure
 
-This document outlines the file structure of the PhotoDo application, which is built on a modern, modular Android architecture (MAD). 
-The structure is designed to be scalable, maintainable, and easy to navigate.
+This document outlines the file structure of the PhotoDo application, which is built on a modern, modular Android architecture (MAD).
+The structure is designed to be scalable, maintainable, and easy to navigate across form factors (mobile and wear).
 
 ## Root Directory
 
-```
+```text
 .
 ├── applications
 │   ├── photodo
+│   │   ├── apps
+│   │   │   ├── mobile
+│   │   │   └── wear
 │   │   ├── build.gradle.kts
 │   │   ├── db
 │   │   ├── features
-│   │   └── src
+│   │   └── docs
 │   └── ... (other applications)
 ├── core
 │   ├── ui
@@ -20,19 +23,23 @@ The structure is designed to be scalable, maintainable, and easy to navigate.
 └── ... (other root directories)
 ```
 
-* **`applications/photodo`**: This is the main module for the PhotoDo application. It contains the application's entry point, navigation graph, and feature modules.
+* **`applications/photodo`**: This is the main directory for the PhotoDo application.
 * **`core`**: This directory contains shared modules that can be used across multiple applications.
     * **`core/ui`**: A shared module for UI components, themes, and other UI-related utilities.
     * **`core/util`**: A shared module for utility functions and helper classes.
 
 ## Application Module: `applications/photodo`
 
-This is the heart of the PhotoDo application. It brings together all the feature modules and defines the overall architecture.
+### `apps` Directory
 
-### `build.gradle.kts`
+This directory contains the actual applications per form factor.
 
-This file contains the build configuration for the PhotoDo application. It includes dependencies for feature modules, as well as libraries like 
-Jetpack Compose, Compose Navigation 3, Hilt, and Room.
+* **`apps/mobile`**: The Android mobile application.
+    * `features/`: The feature modules exclusive to the mobile app (`home`, `settings`, `tasks`).
+    * `src/main/java/.../mobile/`: The application's entry point (`MainActivity.kt`) and root navigation graph with Adaptive UI integrations.
+* **`apps/wear`**: The Wear OS application.
+    * `features/`: The feature modules exclusive to the wear app (`home`, `project`, `task`).
+    * `src/main/java/.../wear/`: The Wear OS entry point (`MainActivity.kt`) and root navigation graph.
 
 ### `db` Module
 
@@ -40,35 +47,28 @@ This module is responsible for all database-related operations. It encapsulates 
 
 * **`PhotoDoDatabase.kt`**: Defines the Room database class.
 * **`PhotoDoDao.kt`**: Contains the data access objects (DAOs) for interacting with the database.
-* **`entity`**: This package contains the data entities that represent the tables in the database (e.g., `ProjectEntity`, `TaskEntity`, `PhotoEntity`).
+* **`entity`**: This package contains the data entities that represent the tables in the database (e.g., `CategoryEntity`, `TaskEntity`, `PhotoEntity`).
 
 ### `features` Directory
 
-This directory contains the feature modules of the application. Each feature is a self-contained module with its own UI, ViewModel, and business logic.
+This directory contains shared feature modules that can be used across the different form factors (mobile and wear). Each feature is a self-contained module with its own UI, ViewModel, and business logic.
 
-* **`home`**: The home screen of the application, which displays a grid of projects.
-* **`photodolist`**: The feature that displays the list of tasks for a given project.
-* **`settings`**: The settings screen of the application.
+* **`calendar`**: Calendar integrations and time tracking views.
+* **`camera`**: Reusable camera UI, result handling, and photo saving.
+* **`smartadvice`**: AI-driven suggestions and advice based on current tasks.
+* **`timebudgeting`**: Feature to track time spent on tasks or projects.
 
-### `src/main/java` Directory
-
-This is where the main source code for the application resides.
-
-* **`MainActivity.kt`**: The entry point of the application.
-* **`MyApplication.kt`**: The application class, used for initializing application-level components.
-* **`ui/navigation/main/MainScreen.kt`**: This is the core of the navigation system. It defines the navigation graph using **Compose Navigation 3** and the `ListDetailSceneStrategy` for foldable devices.
-
-## Feature Module Example: `features/home`
+## Feature Module Example: `apps/mobile/features/home`
 
 Each feature module follows a consistent structure, which makes it easy to add new features to the application.
 
-```
-features/home
+```text
+apps/mobile/features/home
 ├── build.gradle.kts
 └── src
     └── main
         └── java
-            └── com/ylabz/basepro/applications/photodo/features/home/ui
+            └── com/zoewave/probase/photodo/mobile/features/home/ui
                 ├── HomeScreen.kt
                 ├── HomeViewModel.kt
                 ├── HomeUiState.kt
@@ -77,7 +77,7 @@ features/home
 
 * **`build.gradle.kts`**: The build configuration for the `home` feature module.
 * **`ui`**: This package contains all the UI-related components for the feature.
-    * **`HomeScreen.kt`**: The main composable for the home screen, which displays the list of projects.
+    * **`HomeScreen.kt`**: The main composable for the home screen, which displays the list of projects or categories.
     * **`HomeViewModel.kt`**: The ViewModel for the home screen, which handles business logic and exposes the `UiState`.
     * **`HomeUiState.kt`**: A data class that represents the state of the home screen.
     * **`HomeEvent.kt`**: A sealed class that defines the events that can be sent from the UI to the ViewModel.
