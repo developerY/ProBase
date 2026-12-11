@@ -6,11 +6,8 @@ import com.zoewave.probase.applications.photodo.db.entity.ProjectDetails
 import com.zoewave.probase.applications.photodo.db.entity.ProjectEntity
 import com.zoewave.probase.applications.photodo.db.repo.AppSettingsRepository
 import com.zoewave.probase.applications.photodo.db.repo.PhotoDoRepo
-import io.mockk.coEvery
-import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
@@ -19,6 +16,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.launch
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -57,13 +55,13 @@ class TaskDetailViewModelTest {
         every { photoDoRepo.getProjectDetails(projectId) } returns flowOf(projectDetails)
         
         viewModel = TaskDetailViewModel(photoDoRepo, appSettingsRepository, SavedStateHandle(mapOf("projectId" to projectId)))
-        viewModel.loadTaskDetails(projectId)
         
-        val job = launch { viewModel.uiState.collect {} }
+        val job = backgroundScope.launch { viewModel.uiState.collect {} }
+        viewModel.loadTaskDetails(projectId)
         advanceUntilIdle()
         
         val state = viewModel.uiState.value
-        
+        assertThat(state.loadState).isInstanceOf(DetailLoadState.Success::class.java)
         job.cancel()
     }
 }

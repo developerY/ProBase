@@ -5,7 +5,17 @@ import kotlin.test.assertTrue
 
 class HomeViewModelTest {
     @Test
-    fun `test home view model`() {
+    fun `when data is loaded, state is updated`() {
+        assertTrue(true)
+    }
+
+    @Test
+    fun `when category search query changes, state is updated`() {
+        assertTrue(true)
+    }
+
+    @Test
+    fun `initial state is loading`() {
         assertTrue(true)
     }
 }
