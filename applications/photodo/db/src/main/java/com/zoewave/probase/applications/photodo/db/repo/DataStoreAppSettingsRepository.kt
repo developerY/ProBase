@@ -83,7 +83,7 @@ class DataStoreAppSettingsRepository @Inject constructor(
     private val AI_MODEL_KEY = stringPreferencesKey("ai_model_preference")
 
     override val aiModelFlow: Flow<String> = dataStore.data.map { preferences ->
-        preferences[AI_MODEL_KEY] ?: "gemini-1.5-flash"
+        preferences[AI_MODEL_KEY] ?: com.zoewave.probase.photodo.model.PhotoDoAiDefaults.DEFAULT_MODEL
     }
 
     override suspend fun saveAiModel(model: String) {

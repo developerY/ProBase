@@ -1,21 +1,20 @@
-Tremendous amount of thought into properly architecting the **PhotoDo** app before writing the bulk of the code! Having a dedicated `docs/` directory acting as a single source of truth for the project's architecture is a fantastic practice, especially in a monorepo setting like `ProBase`.
+# PhotoDo Documentation
 
-### 🏗️ Architectural Foundations
+Welcome to the documentation for the PhotoDo application! This folder serves as the single source of truth for understanding the app's architecture, design decisions, and data flows.
 
-* **`ARCH.md` / `APP.md` / `Overview.md**`: Outlines your strict adherence to Modern Android Development (MAD). By separating your UI, Domain, and Data layers early, you are ensuring the app remains highly testable.
-* **`Packages.md` / `file_structure_layout.md**`: Maps perfectly to the highly modularized Gradle structure we just set up (`features:home`, `features:tasks`, `db`, etc.), keeping compilation times fast and feature scopes isolated.
+## Core Documents
 
-### 🧭 Navigation & UI
+* **`Overview.md`**: Start here. Provides a high-level summary of the app's features, the multi-form-factor module structure (Mobile & Wear OS), and the key technologies used (Compose, Hilt, Room, Navigation 3).
+* **`ARCH.md`**: Details the specific architectural patterns employed, heavily focused on Modern Android Development (MAD) guidelines. Explains our flavor of MVI (Model-View-Intent) and state management strategies.
+* **`Nav3.md`**: Explains our custom adaptive routing implementation on top of the Jetpack Navigation 3 library, dynamically selecting single-pane or multi-pane composables based on window size.
+* **`UI_UX_flow.md`**: Outlines the user experience and interface considerations, especially regarding how the app behaves when folded vs. unfolded on foldable devices.
+* **`file_structure_layout.md`**: A directory map of the `applications/photodo` project, clarifying where specific apps, features, and core libraries reside.
 
-* **`Nav3.md`**: Solidifies the state-based, type-safe Adaptive Navigation 3 architecture we built into the `PhotoTodoNavEntryProvider` and `PhotoDoMainScreen`.
-* **`UI_UX_flow.md`**: Forward-thinking considerations for foldable and adaptive layouts (perfectly utilizing the `material3-adaptive-navigation3` dependency we added earlier).
-* **`FAB_ARCH.md` / `FAB_Event_Wrong.md**`: Defining strict rules around Floating Action Button interactions ensures you maintain Unidirectional Data Flow (UDF) without letting UI components mutate state directly.
+## Legal and Policy
 
-### 💾 Data & Wiring
+* **`PrivacyPolicy.md`**: The application's privacy policy.
+* **`DataDeletion.md`**: Instructions regarding user data deletion requests.
+* **`EULA.md`**: The End User License Agreement.
 
-* **`DB.md`**: Captures the Room database structure we just reviewed (Entity, DAO, Repo) with Coroutines and Flows.
-* **`DI.md`**: Documents the Hilt dependency injection graph, standardizing how Repositories and ViewModels get their instances.
-
-### 🗺️ The Roadmap
-
-* **`project_plan.md` & `AddingANewScreen.md**`: Provides a clear, sequential playbook for how to iterate on this app moving forward.
+## Packages
+* **`Packages.md`**: Describes the layout of the overall ProBase monorepo packages.

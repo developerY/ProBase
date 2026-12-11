@@ -8,7 +8,7 @@ import com.zoewave.probase.photodo.features.timebudgeting.data.db.entity.TimeBud
 @Database(
     entities = [TimeBudgetEntity::class],
     version = 1,
-    exportSchema = false
+    exportSchema = true
 )
 abstract class TimeBudgetDatabase : RoomDatabase() {
     abstract fun timeBudgetDao(): TimeBudgetDao

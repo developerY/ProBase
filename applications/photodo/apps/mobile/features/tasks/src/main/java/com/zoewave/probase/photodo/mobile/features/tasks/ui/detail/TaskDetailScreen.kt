@@ -5,6 +5,22 @@ import android.content.pm.PackageManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import android.app.Activity
+import androidx.core.app.ActivityCompat
+
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -88,16 +104,45 @@ fun TaskDetailScreen(
     navTo: (PhotoTodoRoute?) -> Unit,
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
+    var hasRequestedCamera by rememberSaveable { mutableStateOf(false) }
 
+    // Declare the launcher
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { isGranted: Boolean ->
+        hasRequestedCamera = true
         if (isGranted) {
             (uiState.loadState as? DetailLoadState.Success)?.let { state ->
                 navTo(PhotoTodoRoute.Camera(projectId = state.projectDetails.project.projectId))
             }
         } else {
-            // Permission denied: show fallback Toast or UI
+            val shouldShowRationale = ActivityCompat.shouldShowRequestPermissionRationale(
+                context as Activity, Manifest.permission.CAMERA
+            )
+            scope.launch {
+                if (shouldShowRationale) {
+                    val result = snackbarHostState.showSnackbar(
+                        message = "Camera is needed to attach task photos.",
+                        actionLabel = "Retry",
+                        duration = SnackbarDuration.Long
+                    )
+                    // If user clicks Retry, they have to click the FAB again since we can't safely re-trigger ActivityResultLauncher from background scope
+                } else if (hasRequestedCamera) {
+                    val result = snackbarHostState.showSnackbar(
+                        message = "Camera permission is permanently denied. Enable in Settings.",
+                        actionLabel = "Settings",
+                        duration = SnackbarDuration.Long
+                    )
+                    if (result == SnackbarResult.ActionPerformed) {
+                        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                            data = Uri.fromParts("package", context.packageName, null)
+                        }
+                        context.startActivity(intent)
+                    }
+                }
+            }
         }
     }
 

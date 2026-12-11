@@ -177,11 +177,11 @@ fun photoTodoNavEntryProvider(
                 // We launch the isolated Camera UI from your feature module
                 CameraUIRoute(
                     navTo = { routeString ->
-                        Log.d("CameraDebug", "5. Host App received navTo string: $routeString")
+
 
                         if (routeString.startsWith(PROTOCOL_RESULT_OK)) {
                             val uriString = routeString.removePrefix(PROTOCOL_RESULT_OK)
-                            Log.d("CameraDebug", "G. Host App extracted URI, executing save UseCase...")
+
                             val projectId = key.projectId
                             if (projectId != null) {
                                 resultHandler.execute(projectId = projectId, uri = uriString)
@@ -223,18 +223,18 @@ fun photoTodoNavEntryProvider(
                 val viewModel: SavePhotoViewModel = hiltViewModel()
                 
                 LaunchedEffect(key.photoUri, key.prefilledAiDraft) {
-                    Log.d("SavePhotoDebug", "NavEntry: Calling setInitialData for uri: ${key.photoUri}")
+
                     viewModel.setInitialData(key.photoUri, key.prefilledAiDraft)
                 }
                 val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
                 // 🚀 NEW: Automatic navigation back to Home dashboard after success
                 LaunchedEffect(uiState.isSaved) {
-                    Log.d("SavePhotoDebug", "NavEntry: uiState.isSaved changed to: ${uiState.isSaved}")
+
                     if (uiState.isSaved) {
                         val id = uiState.savedProjectId
                         val title = uiState.savedProjectTitle
-                        Log.d("SavePhotoDebug", "NavEntry: Auto-navigating to Detail for ID: $id")
+
                         if (id != null && title != null) {
                             navigateBack()
                             navigateTo(TaskDetail(id, title))

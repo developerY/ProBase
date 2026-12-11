@@ -11,8 +11,11 @@ android {
 }
 
 dependencies {
+    testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
     // --- Shared Core Projects ---
     implementation(project(":core:model"))
+    implementation(project(":applications:photodo:model"))
     implementation(project(":core:data"))
     api(project(":features:ai:capture"))
     api(project(":features:ai:configuration"))

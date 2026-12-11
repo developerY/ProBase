@@ -202,7 +202,7 @@ class PhotoDoRepoImpl @Inject constructor(
 
     // --- Global Operations ---
     override suspend fun clearAllData() = withContext(Dispatchers.IO) {
-        Log.d("PhotoDoRepoImpl", "Clearing all data using DAO @Transaction")
+
         photoDoDao.clearAllData()
     }
 }

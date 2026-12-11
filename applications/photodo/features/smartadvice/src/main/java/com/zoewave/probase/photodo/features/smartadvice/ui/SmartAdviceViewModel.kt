@@ -33,7 +33,7 @@ class SmartAdviceViewModel @Inject constructor(
                 val categoryId = projectDetails?.project?.categoryId
                 val category = categoryId?.let { repo.getCategoryById(it).firstOrNull() }
                 val apiKey = appSettings.getGeminiApiKey()
-                val model = appSettings.aiModelFlow.firstOrNull() ?: "gemini-1.5-flash"
+                val model = appSettings.aiModelFlow.firstOrNull() ?: com.zoewave.probase.photodo.model.PhotoDoAiDefaults.DEFAULT_MODEL
 
                 if (projectDetails != null && apiKey != null) {
                     val advice = engine.getAdvice(
@@ -67,7 +67,7 @@ class SmartAdviceViewModel @Inject constructor(
                 val categoryId = projectDetails?.project?.categoryId
                 val category = categoryId?.let { repo.getCategoryById(it).firstOrNull() }
                 val apiKey = appSettings.getGeminiApiKey()
-                val model = appSettings.aiModelFlow.firstOrNull() ?: "gemini-1.5-flash"
+                val model = appSettings.aiModelFlow.firstOrNull() ?: com.zoewave.probase.photodo.model.PhotoDoAiDefaults.DEFAULT_MODEL
 
                 if (projectDetails != null && apiKey != null) {
                     val answer = engine.askQuestion(

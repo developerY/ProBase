@@ -29,12 +29,12 @@ class PhotoDoSyncListenerService : WearableListenerService() {
 
     override fun onDataChanged(dataEvents: DataEventBuffer) {
         super.onDataChanged(dataEvents)
-        Log.d(TAG, "onDataChanged: Received ${dataEvents.count} events")
+
 
         for (event in dataEvents) {
             if (event.type == DataEvent.TYPE_CHANGED) {
                 val path = event.dataItem.uri.path
-                Log.d(TAG, "Processing event for path: $path")
+
                 
                 if (path == "/photodo/sync_state") {
                     val dataMapItem = DataMapItem.fromDataItem(event.dataItem)
@@ -44,7 +44,7 @@ class PhotoDoSyncListenerService : WearableListenerService() {
                     if (jsonPayload != null) {
                         serviceScope.launch {
                             try {
-                                Log.d(TAG, "Received full sync payload, saving to DataStore")
+
                                 syncDataStore.saveLatestSyncPayload(jsonPayload)
                             } catch (e: Exception) {
                                 Log.e(TAG, "Failed to save sync payload", e)
@@ -58,7 +58,7 @@ class PhotoDoSyncListenerService : WearableListenerService() {
 
     override fun onMessageReceived(messageEvent: MessageEvent) {
         super.onMessageReceived(messageEvent)
-        Log.d(TAG, "onMessageReceived: path=${messageEvent.path}")
+
         
         if (messageEvent.path == "/photodo/request_sync") {
             // Trigger a manual sync broadcast on the phone

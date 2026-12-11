@@ -20,6 +20,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.debounce
+import java.security.MessageDigest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
@@ -34,6 +36,15 @@ private const val TAG = "PhotoDoSync"
  * Sync engine that observes the Phone's Room database and broadcasts the full state to Wear OS.
  * Decoupled from [com.zoewave.probase.applications.photodo.db.sync.TaskSyncEngine] to avoid dependency cycles.
  */
+
+/**
+ * Hard limit of 100 KB payload size for Wear OS DataClient.
+ * We cap the number of projects and tasks mapped to ensure we never hit this.
+ */
+private const val MAX_SYNC_PROJECTS = 50
+private const val MAX_SYNC_TASKS_PER_PROJECT = 20
+private const val MAX_SYNC_PHOTOS_PER_PROJECT = 3
+
 @Singleton
 class PhotoDoSyncEngine @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -47,14 +58,14 @@ class PhotoDoSyncEngine @Inject constructor(
     fun startSyncing() {
         if (!isWearableApiAvailable) return
         scope.launch {
-            Log.d(TAG, "Starting sync observer...")
+
             // Combine categories/projects/tasks with project details (for photo counts)
             combine(
                 photoDoRepo.getCategoriesWithProjectsAndTasks(),
                 photoDoRepo.getAllProjectDetails()
             ) { hierarchy, details ->
                 mapToSyncModels(hierarchy, details)
-            }.collectLatest { syncData ->
+            }.debounce(1000L).collectLatest { syncData ->
                 broadcast(syncData)
             }
         }
@@ -68,25 +79,36 @@ class PhotoDoSyncEngine @Inject constructor(
         if (!isWearableApiAvailable) return
         scope.launch {
             try {
-                Log.d(TAG, "Manual sync trigger received. Performing one-shot broadcast.")
+
                 val hierarchy = photoDoRepo.getCategoriesWithProjectsAndTasks().first()
                 val details = photoDoRepo.getAllProjectDetails().first()
                 val syncData = mapToSyncModels(hierarchy, details)
-                broadcast(syncData)
+                broadcast(syncData, forceSync = true)
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to perform manual sync trigger", e)
             }
         }
     }
 
-    private suspend fun broadcast(syncData: List<SyncCategory>) = withContext(Dispatchers.IO) {
+    private var lastSentPayloadHash: String? = null
+
+    private suspend fun broadcast(syncData: List<SyncCategory>, forceSync: Boolean = false) = withContext(Dispatchers.IO) {
         if (!isWearableApiAvailable) return@withContext
         try {
             val jsonPayload = Json.encodeToString(syncData)
+            val md = MessageDigest.getInstance("SHA-256")
+            val hashBytes = md.digest(jsonPayload.toByteArray(Charsets.UTF_8))
+            val payloadHash = hashBytes.joinToString("") { "%02x".format(it) }
+
+            if (!forceSync && payloadHash == lastSentPayloadHash) {
+                return@withContext // Skip redundant sync
+            }
+            lastSentPayloadHash = payloadHash
 
             val request = PutDataMapRequest.create("/photodo/sync_state").apply {
                 dataMap.putString("payload", jsonPayload)
                 dataMap.putLong("timestamp", System.currentTimeMillis())
+
                 
                 // --- ATTACH PHOTO ASSETS ---
                 // We need the project details again to get the actual URIs
@@ -107,7 +129,7 @@ class PhotoDoSyncEngine @Inject constructor(
                                         bitmap.toTinyGrayscaleAsset()
                                     }
                                     dataMap.putAsset("category_${category.id}", asset)
-                                    Log.d(TAG, "Attached category asset: category_${category.id}")
+
                                 }
                             }
                         } catch (e: Exception) {
@@ -115,11 +137,11 @@ class PhotoDoSyncEngine @Inject constructor(
                         }
                     }
 
-                    // 2. Attach Project Photos (Sync up to 5 thumbnails per project)
+                    // 2. Attach Project Photos (Sync up to MAX_SYNC_PHOTOS_PER_PROJECT thumbnails per project)
                     category.projects.forEach { project ->
                         if (project.hasPhoto) {
                             val details = allDetails.find { it.project.projectId == project.id }
-                            val projectPhotos = details?.photos?.take(5) ?: emptyList()
+                            val projectPhotos = details?.photos?.sortedByDescending { it.timestamp }?.take(MAX_SYNC_PHOTOS_PER_PROJECT) ?: emptyList()
                             
                             projectPhotos.forEachIndexed { index, photoEntity ->
                                 try {
@@ -132,7 +154,7 @@ class PhotoDoSyncEngine @Inject constructor(
                                         }
                                         val assetKey = "photo_${project.id}_$index"
                                         dataMap.putAsset(assetKey, asset)
-                                        Log.d(TAG, "Attached project asset: $assetKey")
+
                                     }
                                 } catch (e: Exception) {
                                     Log.e(TAG, "Failed to attach project asset ${project.id} index $index", e)
@@ -144,7 +166,7 @@ class PhotoDoSyncEngine @Inject constructor(
             }.asPutDataRequest().setUrgent()
 
             dataClient.putDataItem(request).await()
-            Log.d(TAG, "Successfully broadcasted sync state (${syncData.size} categories)")
+
         } catch (e: ApiException) {
             if (e.statusCode == 17) { // API_UNAVAILABLE
                 Log.w(TAG, "Wearable API is not available on this device. Sync disabled.")
@@ -180,22 +202,26 @@ class PhotoDoSyncEngine @Inject constructor(
                 id = categoryWithProjects.category.categoryId,
                 name = categoryWithProjects.category.name,
                 hasPhoto = categoryWithProjects.category.imageUri != null,
-                projects = categoryWithProjects.projects.map { projectWithTasks ->
-                    SyncProject(
-                        id = projectWithTasks.project.projectId,
-                        name = projectWithTasks.project.name,
-                        totalBudget = projectWithTasks.project.projectBudget,
-                        spentAmount = projectWithTasks.project.currentSpend,
-                        tasks = projectWithTasks.tasks.map { task ->
-                            SyncTask(
-                                id = task.taskId,
-                                title = task.text,
-                                isCompleted = task.isChecked
-                            )
-                        },
-                        photoCount = photoCounts[projectWithTasks.project.projectId] ?: 0,
-                        hasPhoto = hasPhotos[projectWithTasks.project.projectId] ?: false
-                    )
+                projects = categoryWithProjects.projects
+                    .take(MAX_SYNC_PROJECTS)
+                    .map { projectWithTasks ->
+                        SyncProject(
+                            id = projectWithTasks.project.projectId,
+                            name = projectWithTasks.project.name,
+                            totalBudget = projectWithTasks.project.projectBudget,
+                            spentAmount = projectWithTasks.project.currentSpend,
+                            tasks = projectWithTasks.tasks
+                                .take(MAX_SYNC_TASKS_PER_PROJECT)
+                                .map { task ->
+                                    SyncTask(
+                                        id = task.taskId,
+                                        title = task.text,
+                                        isCompleted = task.isChecked
+                                    )
+                                },
+                            photoCount = photoCounts[projectWithTasks.project.projectId] ?: 0,
+                            hasPhoto = hasPhotos[projectWithTasks.project.projectId] ?: false
+                        )
                 }
             )
         }

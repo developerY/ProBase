@@ -61,13 +61,13 @@ fun AdaptivePhotoDoScreen(
     // Sync categories and projects viewmodels with our top-level remembered state
     LaunchedEffect(selectedCategoryId) {
         selectedCategoryId?.let { 
-            Log.d("ProjectDebug", "AdaptivePhotoDoScreen: Syncing Category ID: $it")
+
             tasksViewModel.setCategoryId(it) 
         }
     }
     LaunchedEffect(selectedProjectId) {
         selectedProjectId?.let { 
-            Log.d("ProjectDebug", "AdaptivePhotoDoScreen: Syncing Project ID: $it")
+
             detailViewModel.loadTaskDetails(it) 
         }
     }

@@ -63,14 +63,14 @@ class TaskDetailViewModel @Inject constructor(
 
     val uiState: StateFlow<TaskDetailUiState> = combine(
         _projectId.asStateFlow().filterNotNull().flatMapLatest { id ->
-            Log.d("ProjectDebug", "TaskDetailViewModel: Fetching details for Project ID: $id")
+
             photoDoRepo.getProjectDetails(id)
         },
         appSettingsRepository.isAiEnabledFlow,
         appSettingsRepository.animationsEnabledFlow,
         _uiFlags
     ) { projectDetails, isAiEnabled, animationsEnabled, flags ->
-        Log.d("ProjectDebug", "TaskDetailViewModel: Received details? ${projectDetails != null}")
+
         if (projectDetails != null) {
             TaskDetailUiState(
                 loadState = DetailLoadState.Success(projectDetails),
@@ -85,7 +85,7 @@ class TaskDetailViewModel @Inject constructor(
                 showDeleteProjectConfirmation = flags.showDeleteProjectConfirmation
             )
         } else {
-            Log.w("ProjectDebug", "TaskDetailViewModel: Project NOT FOUND in DB!")
+
             TaskDetailUiState(loadState = DetailLoadState.Error("Project has been deleted."))
         }
     }
@@ -113,7 +113,7 @@ class TaskDetailViewModel @Inject constructor(
                                 projectId = currentId
                             )
                         )
-                        Log.d(TAG, "Photo saved: ${event.uri}")
+
                     } catch (e: Exception) {
                         Log.e(TAG, "Error saving photo", e)
                     }
@@ -152,13 +152,13 @@ class TaskDetailViewModel @Inject constructor(
             // --- PROJECT LIST ---
             is TaskDetailEvent.OnDeleteTaskListClicked -> {
                 viewModelScope.launch {
-                    Log.d(TAG, "Deleting project ID: $currentId")
+
                     photoDoRepo.deleteProjectById(currentId)
                     _effects.send(TasksSideEffect.NavigateBack)
                 }
             }
             is TaskDetailEvent.OnEditList -> {
-                // TODO: Update project title/description
+
                 /*viewModelScope.launch {
                     val currentState = uiState.value.loadState
                     if (currentState is DetailLoadState.Success) {

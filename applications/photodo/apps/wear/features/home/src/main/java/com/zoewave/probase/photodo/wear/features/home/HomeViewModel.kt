@@ -30,7 +30,7 @@ class HomeViewModel @Inject constructor(
     val uiState: StateFlow<HomeUiState> = syncDataStore.latestSyncDataFlow
         .onEach { categories ->
             if (categories.isEmpty()) {
-                Log.d(TAG, "Data is empty on init, triggering proactive sync request")
+
                 requestSync()
             }
         }
@@ -80,7 +80,7 @@ class HomeViewModel @Inject constructor(
     private fun requestSync() {
         viewModelScope.launch {
             try {
-                Log.d(TAG, "Sending request_sync message to phone...")
+
                 val nodeClient = Wearable.getNodeClient(context)
                 val messageClient = Wearable.getMessageClient(context)
                 
@@ -91,7 +91,7 @@ class HomeViewModel @Inject constructor(
                 
                 nodes.forEach { node ->
                     messageClient.sendMessage(node.id, "/photodo/request_sync", null).await()
-                    Log.d(TAG, "Sync request message sent to node: ${node.displayName}")
+
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to send sync request message", e)

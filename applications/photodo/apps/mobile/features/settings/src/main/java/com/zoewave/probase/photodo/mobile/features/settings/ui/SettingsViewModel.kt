@@ -3,6 +3,7 @@ package com.zoewave.probase.photodo.mobile.features.settings.ui
 import android.content.Context
 import android.content.pm.PackageManager
 import androidx.core.content.pm.PackageInfoCompat
+import android.os.Build
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.firebase.installations.FirebaseInstallations
@@ -71,8 +72,7 @@ class SettingsViewModel @Inject constructor(
             currentTheme = args[0] as String,
             currentPalette = args[1] as String,
             currentPaneContrast = args[2] as String,
-            isApiKeySet = args[3] as Boolean,
-            isAiEnabled = args[4] as Boolean,
+                        isAiEnabled = args[4] as Boolean,
             animationsEnabled = args[5] as Boolean,
             initialCardKeyToExpand = flags.initialExpandedKey,
             appVersion = getAppVersion(),
@@ -97,7 +97,12 @@ class SettingsViewModel @Inject constructor(
 
     private fun getAppVersion(): String {
         return try {
-            val packageInfo = context.packageManager.getPackageInfo(context.packageName, 0)
+            val packageInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                context.packageManager.getPackageInfo(context.packageName, PackageManager.PackageInfoFlags.of(0))
+            } else {
+                @Suppress("DEPRECATION")
+                context.packageManager.getPackageInfo(context.packageName, 0)
+            }
             val versionCode = PackageInfoCompat.getLongVersionCode(packageInfo)
             "${packageInfo.versionName} ($versionCode)"
         } catch (e: PackageManager.NameNotFoundException) {
@@ -146,12 +151,6 @@ class SettingsViewModel @Inject constructor(
             }
             is SettingsEvent.OnPaneContrastSelected -> {
                 viewModelScope.launch { appSettingsRepository.savePaneContrast(event.paneContrastIdentifier) }
-            }
-            is SettingsEvent.OnGeminiApiKeyChanged -> {
-                viewModelScope.launch { appSettingsRepository.saveGeminiApiKey(event.apiKey) }
-            }
-            is SettingsEvent.OnAiEnabledToggled -> {
-                viewModelScope.launch { appSettingsRepository.saveAiEnabled(event.enabled) }
             }
             is SettingsEvent.OnAnimationsEnabledToggled -> {
                 viewModelScope.launch { appSettingsRepository.saveAnimationsEnabled(event.enabled) }

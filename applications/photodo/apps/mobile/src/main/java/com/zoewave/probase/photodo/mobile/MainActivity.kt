@@ -36,7 +36,7 @@ class MainActivity : ComponentActivity() {
         firebaseAnalytics.setUserProperty("device_platform", "mobile")
         firebaseAnalytics.setUserProperty("app_flavor", "photodo")
         firebaseAnalytics.setUserProperty("app_type", "probase")
-        firebaseAnalytics.setUserProperty("app_id", "com.zoewave.probase.photodo.mobile")
+        firebaseAnalytics.setUserProperty("app_id", BuildConfig.APPLICATION_ID)
         firebaseAnalytics.setUserProperty("app_version", BuildConfig.VERSION_NAME)
         firebaseAnalytics.setUserProperty("build_type", BuildConfig.BUILD_TYPE)
 
