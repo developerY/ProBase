@@ -173,7 +173,7 @@ fi
 
 
 # Check PhotoDo Alpha requirements
-HAS_OLD_GEMINI=$(src_search_i "gemini-1\.5|gemini-2\.5" "$PHOTODO_DIR" | grep '\.kt' || true)
+HAS_OLD_GEMINI=$(src_search_i "gemini-1\.5|gemini-2\.5" "$PHOTODO_DIR" | grep -E '\.kt:' || true)
 if [[ -n "$HAS_OLD_GEMINI" ]]; then
   fail "GSP-001: Found gemini-1.5 or gemini-2.5 hardcoded in .kt files:"
   echo "$HAS_OLD_GEMINI" | sed 's/^/         | /'
@@ -988,8 +988,8 @@ section "11. REMAINING HUMAN-ONLY SIGN-OFFS"
 manual "Android Studio Signing: sign release AAB with PhotoDo.jks and re-run with --signed-aab <path> to verify signature"
 manual "Version Code: confirm versionCode ($M_VC) is strictly higher than every previous track upload (see Docs/PlayStore/Release/Release.md)"
 manual "Play Console Data Safety: confirm local-first storage, AD_ID removed, Analytics/Crashlytics disclosed, and hosted Privacy Policy + Data Deletion URLs live"
-manual "Play Store Assets: verify Docs/PlayStore.md listing copy and all 8 screenshots match both shipped games (PhotoDo smoke-test items) and disabled placeholders"
-manual "Signed Release AAB Device Smoke Test: verify PhotoDo smoke-test items gameplay, PhotoDo persistence across app restarts, Light/Dark theme switch, Settings > About version + Privacy Policy link + Firebase ID, and large-screen adaptive navigation"
+manual "Play Store Assets: verify Docs/PlayStore.md listing copy and all 8 screenshots match PhotoDo."
+manual "Signed Release AAB Device Smoke Test: verify camera capture, BYOK SmartCapture/SmartAdvice, camera permission retry/Settings deep-link, Phone<->Wear sync, Light/Dark theme + animations-off, adaptive navigation."
 
 section "FINAL END-TO-END SCOREBOARD"
 printf "${GREEN}PASS${NC}   : %d\n" "$PASS"
