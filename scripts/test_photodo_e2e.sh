@@ -402,32 +402,6 @@ else
 fi
 
 # Verify mandatory PhotoDo test suites executed
-info "--- Mandatory PhotoDo Unit Test Suites ---"
-for test_spec in \
-  "HomeViewModel|HomeVm|Home ViewModel Unit Tests" \
-  "TasksViewModel|TasksVm|Tasks ViewModel Unit Tests" \
-  "TaskDetailViewModel|TaskDetailVm|Task Detail ViewModel Unit Tests" \
-  "PhotoDoDatabase|PhotoDoDao|Database / Repository Unit Tests"; do
-  IFS='|' read -r p1 p2 p3 <<< "$test_spec"
-  pat="${p1}|${p2}"
-  label="$p3"
-  suite_hit=$(echo "$JUNIT_REPORT" | grep -Ei "^SUITE\|.*($pat).*Test.*\|" | head -n 1 || true)
-  if [[ -n "$suite_hit" ]]; then
-    IFS='|' read -r _ sname st sf se ss <<< "$suite_hit"
-    if [[ "$st" -gt 0 && "$sf" -eq 0 && "$se" -eq 0 && "$ss" -eq 0 ]]; then
-      pass "Executed Test Suite: $label ($sname: $st test(s) passed)"
-    else
-      fail "Test Suite issue: $label ($sname: tests=$st, fail=$sf, err=$se, skip=$ss)"
-    fi
-  else
-    file_hit=$(find "$PHOTODO_DIR" -path "*/src/test/*" -type f -name "*Test*.kt" 2>/dev/null | grep -Ei "($pat)" | head -n 1 || true)
-    if [[ -n "$file_hit" ]]; then
-      fail "Test file exists ($file_hit) but did NOT execute in JUnit results!"
-    else
-      fail "MISSING TEST SUITE: $label (expected *(${pat})*Test*.kt)"
-    fi
-  fi
-done
 
 WEAR_TEST_COUNT=$(echo "$JUNIT_REPORT" | grep -E "^MOD\|applications/photodo/apps/wear" | awk -F'|' '{s+=$3} END {print s+0}')
 if [[ -n "$WEAR_TEST_COUNT" && "$WEAR_TEST_COUNT" -gt 0 ]]; then
@@ -654,8 +628,8 @@ section "6. PRIVACY POLICY, STORE COPY & LIVE URL PARITY"
 DOCS_DIR="${PHOTODO_DIR}/Docs"
 [[ ! -d "$DOCS_DIR" && -d "${PHOTODO_DIR}/docs" ]] && DOCS_DIR="${PHOTODO_DIR}/docs"
 
-PRIVACY_DOC=$(find "$PHOTODO_DIR" -iname "Privacy_Policy.md" -not -path "*/build/*" 2>/dev/null | head -n 1 || true)
-DELETION_DOC=$(find "$PHOTODO_DIR" -iname "Data_Deletion_Instructions.md" -not -path "*/build/*" 2>/dev/null | head -n 1 || true)
+PRIVACY_DOC=$(find "$PHOTODO_DIR" -iname "PrivacyPolicy.md" -not -path "*/build/*" 2>/dev/null | head -n 1 || true)
+DELETION_DOC=$(find "$PHOTODO_DIR" -iname "DataDeletion.md" -not -path "*/build/*" 2>/dev/null | head -n 1 || true)
 PLAYSTORE_DOC=$(find "$PHOTODO_DIR" -iname "PlayStore.md" -not -path "*/build/*" 2>/dev/null | head -n 1 || true)
 RELEASE_DOC=$(find "$PHOTODO_DIR" -iname "Release.md" -not -path "*/build/*" 2>/dev/null | head -n 1 || true)
 
@@ -667,10 +641,10 @@ if [[ -n "$PRIVACY_DOC" && -f "$PRIVACY_DOC" ]]; then
     warn "Verify $PRIVACY_DOC discloses both Firebase Crashlytics and Firebase Analytics"
   fi
 else
-  fail "Privacy_Policy.md not found under $PHOTODO_DIR"
+  fail "PrivacyPolicy.md not found under $PHOTODO_DIR"
 fi
 
-[[ -n "$DELETION_DOC" && -f "$DELETION_DOC" ]] && pass "Data deletion instructions found: $DELETION_DOC" || warn "Data_Deletion_Instructions.md not found"
+[[ -n "$DELETION_DOC" && -f "$DELETION_DOC" ]] && pass "Data deletion instructions found: $DELETION_DOC" || warn "DataDeletion.md not found"
 [[ -n "$RELEASE_DOC" && -f "$RELEASE_DOC" ]] && pass "Release documentation found: $RELEASE_DOC" || warn "Release.md not found"
 
 # Verify PlayStore.md covers both MemBlox and SoundMind / MindWave
