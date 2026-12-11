@@ -9,6 +9,8 @@ android {
 }
 
 dependencies {
+    testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
     implementation(project(":applications:photodo:db"))
     implementation(project(":applications:photodo:model"))
 

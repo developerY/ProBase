@@ -85,7 +85,7 @@ class TaskDetailViewModel @Inject constructor(
                 showDeleteProjectConfirmation = flags.showDeleteProjectConfirmation
             )
         } else {
-            Log.w("ProjectDebug", "TaskDetailViewModel: Project NOT FOUND in DB!")
+
             TaskDetailUiState(loadState = DetailLoadState.Error("Project has been deleted."))
         }
     }

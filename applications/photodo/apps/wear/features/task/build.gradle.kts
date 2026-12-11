@@ -15,6 +15,8 @@ android {
 }
 
 dependencies {
+    testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
     implementation(project(":core:ui"))
     implementation(project(":core:util"))
     implementation(project(":core:model"))
