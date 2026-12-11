@@ -180,7 +180,7 @@ class HomeViewModel @Inject constructor(
             is HomeEvent.OnCategoryClicked -> {
                 // With Nav3, navigation is usually intercepted directly in the HomeUiRoute.
                 // We just log it here for debugging purposes!
-                Log.d(TAG, "Category clicked: ${event.categoryName} (ID: ${event.categoryId})")
+
             }
 
             is HomeEvent.OnAddQuickProjectClicked -> {

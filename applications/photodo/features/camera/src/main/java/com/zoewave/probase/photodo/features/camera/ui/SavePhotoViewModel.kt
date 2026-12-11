@@ -110,14 +110,14 @@ class SavePhotoViewModel @Inject constructor(
     )
 
     fun setInitialData(uri: String?, draft: SmartTaskDraft? = null) {
-        Log.d("SavePhotoDebug", "ViewModel: setInitialData called. Current isSaved: ${_isSaved.value}")
+
         if (_photoUri.value == uri && draft == null) {
-            Log.d("SavePhotoDebug", "ViewModel: setInitialData ignored (same URI and no draft)")
+
             return
         }
         
         // 🚀 CRITICAL: Reset the status flags so we don't skip the form if the ViewModel is reused.
-        Log.d("SavePhotoDebug", "ViewModel: Resetting status flags to false")
+
         _isSaving.value = false
         _isSaved.value = false
         _savedProjectId.value = null
@@ -223,7 +223,7 @@ class SavePhotoViewModel @Inject constructor(
 
             val inputBudget = _budgetInput.value.toDoubleOrNull() ?: 0.0
             val projectId = if (existingProject != null) {
-                Log.d("ProjectDebug", "Merging into existing project: ${existingProject.name} (ID: ${existingProject.projectId})")
+
                 
                 // 🚀 MERGE LOGIC:
                 // 1. Add budgets together
@@ -236,7 +236,7 @@ class SavePhotoViewModel @Inject constructor(
                 repo.updateProject(updatedProject)
                 existingProject.projectId
             } else {
-                Log.d("ProjectDebug", "Creating new project: $finalProjectName in Category ID: $categoryId")
+
                 val newProject = ProjectEntity(
                     categoryId = categoryId,
                     name = finalProjectName,
@@ -247,7 +247,7 @@ class SavePhotoViewModel @Inject constructor(
                 repo.upsertProject(newProject)
             }
 
-            Log.d("ProjectDebug", "Final Project ID for navigation: $projectId")
+
 
             // 3. Create Main Task (if name provided)
             if (_taskName.value.isNotBlank()) {
@@ -268,7 +268,7 @@ class SavePhotoViewModel @Inject constructor(
             _savedProjectTitle.value = finalProjectName
             _isSaving.value = false
             _isSaved.value = true
-            Log.d("SavePhotoDebug", "ViewModel: saveTask complete. isSaved set to true for ID: $projectId")
+
         }
     }
 

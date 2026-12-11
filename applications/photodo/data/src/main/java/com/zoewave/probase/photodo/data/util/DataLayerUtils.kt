@@ -18,7 +18,7 @@ private const val TAG = "PhotoDoSync_Watch"
  * Utility to load a Wearable Asset from the Data Layer as a Bitmap.
  */
 suspend fun loadAssetAsBitmap(context: Context, path: String, assetKey: String): Bitmap? {
-    Log.d(TAG, "Loading asset: $assetKey from path: $path")
+
     return try {
         val dataClient = Wearable.getDataClient(context)
         
@@ -54,7 +54,7 @@ suspend fun loadAssetAsBitmap(context: Context, path: String, assetKey: String):
         val inputStream = fd.inputStream
         val bitmap = BitmapFactory.decodeStream(inputStream)
         if (bitmap != null) {
-            Log.d(TAG, "Successfully decoded bitmap for asset: $assetKey (${bitmap.width}x${bitmap.height})")
+
         } else {
             Log.w(TAG, "Failed to decode bitmap for asset: $assetKey")
         }

@@ -47,7 +47,7 @@ class PhotoDoSyncEngine @Inject constructor(
     fun startSyncing() {
         if (!isWearableApiAvailable) return
         scope.launch {
-            Log.d(TAG, "Starting sync observer...")
+
             // Combine categories/projects/tasks with project details (for photo counts)
             combine(
                 photoDoRepo.getCategoriesWithProjectsAndTasks(),
@@ -68,7 +68,7 @@ class PhotoDoSyncEngine @Inject constructor(
         if (!isWearableApiAvailable) return
         scope.launch {
             try {
-                Log.d(TAG, "Manual sync trigger received. Performing one-shot broadcast.")
+
                 val hierarchy = photoDoRepo.getCategoriesWithProjectsAndTasks().first()
                 val details = photoDoRepo.getAllProjectDetails().first()
                 val syncData = mapToSyncModels(hierarchy, details)
@@ -107,7 +107,7 @@ class PhotoDoSyncEngine @Inject constructor(
                                         bitmap.toTinyGrayscaleAsset()
                                     }
                                     dataMap.putAsset("category_${category.id}", asset)
-                                    Log.d(TAG, "Attached category asset: category_${category.id}")
+
                                 }
                             }
                         } catch (e: Exception) {
@@ -132,7 +132,7 @@ class PhotoDoSyncEngine @Inject constructor(
                                         }
                                         val assetKey = "photo_${project.id}_$index"
                                         dataMap.putAsset(assetKey, asset)
-                                        Log.d(TAG, "Attached project asset: $assetKey")
+
                                     }
                                 } catch (e: Exception) {
                                     Log.e(TAG, "Failed to attach project asset ${project.id} index $index", e)
@@ -144,7 +144,7 @@ class PhotoDoSyncEngine @Inject constructor(
             }.asPutDataRequest().setUrgent()
 
             dataClient.putDataItem(request).await()
-            Log.d(TAG, "Successfully broadcasted sync state (${syncData.size} categories)")
+
         } catch (e: ApiException) {
             if (e.statusCode == 17) { // API_UNAVAILABLE
                 Log.w(TAG, "Wearable API is not available on this device. Sync disabled.")
