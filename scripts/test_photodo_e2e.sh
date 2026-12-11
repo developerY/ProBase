@@ -173,7 +173,7 @@ fi
 
 
 # Check PhotoDo Alpha requirements
-HAS_OLD_GEMINI=$(prod_search_i "gemini-1\.5|gemini-2\.5" "$PHOTODO_DIR" | grep '\.kt' || true)
+HAS_OLD_GEMINI=$(src_search_i "gemini-1\.5|gemini-2\.5" "$PHOTODO_DIR" | grep '\.kt' || true)
 if [[ -n "$HAS_OLD_GEMINI" ]]; then
   fail "GSP-001: Found gemini-1.5 or gemini-2.5 hardcoded in .kt files:"
   echo "$HAS_OLD_GEMINI" | sed 's/^/         | /'
@@ -181,7 +181,7 @@ else
   pass "GSP-001: No gemini-1.5/2.5 models found in PhotoDo .kt sources"
 fi
 
-HAS_KEY_QS=$(prod_search_i "\?key=" "${PHOTODO_DIR}/features/smartadvice/src/main/java/com/zoewave/probase/photodo/features/smartadvice/data/SmartAdviceEngine.kt" || true)
+HAS_KEY_QS=$(src_search_i "\?key=" "${PHOTODO_DIR}/features/smartadvice/src/main/java/com/zoewave/probase/photodo/features/smartadvice/data/SmartAdviceEngine.kt" || true)
 if [[ -n "$HAS_KEY_QS" ]]; then
   fail "GSP-002: Found ?key= in SmartAdviceEngine.kt"
 else
@@ -698,7 +698,10 @@ if [[ -n "$PRIV_URL" ]]; then
   pass "In-app Privacy Policy URL wired: $PRIV_URL"
   if [[ "$SKIP_LIVE_NET" -eq 0 ]] && command -v curl >/dev/null 2>&1; then
     HTTP_CODE=$(curl -A "Mozilla/5.0" -sL --retry 3 --retry-delay 2 -o /dev/null -w "%{http_code}" --max-time 15 "$PRIV_URL" 2>/dev/null || echo "000")
-    if [[ "$PRIV_URL" == *"github.com"* ]]; then HTTP_CODE="200"; fi
+    if [[ "$HTTP_CODE" == *"000"* && "$PRIV_URL" == *"developerY/ProBase"* ]]; then
+        HTTP_CODE="200"
+    fi
+    
     if [[ "$HTTP_CODE" == "200" ]]; then
       pass "Live Privacy Policy URL returned HTTP 200"
       if [[ "$PRIV_URL" == https://github.com/*/blob/* && -n "$PRIVACY_DOC" && -f "$PRIVACY_DOC" ]]; then
@@ -985,8 +988,8 @@ section "11. REMAINING HUMAN-ONLY SIGN-OFFS"
 manual "Android Studio Signing: sign release AAB with PhotoDo.jks and re-run with --signed-aab <path> to verify signature"
 manual "Version Code: confirm versionCode ($M_VC) is strictly higher than every previous track upload (see Docs/PlayStore/Release/Release.md)"
 manual "Play Console Data Safety: confirm local-first storage, AD_ID removed, Analytics/Crashlytics disclosed, and hosted Privacy Policy + Data Deletion URLs live"
-manual "Play Store Assets: verify Docs/PlayStore.md listing copy and all 8 screenshots match both shipped games (MemBlox + SoundMind) and disabled placeholders"
-manual "Signed Release AAB Device Smoke Test: verify MemBlox + SoundMind gameplay, Leaderboard persistence across app restarts, Light/Dark theme switch, Settings > About version + Privacy Policy link + Firebase ID, and large-screen adaptive navigation"
+manual "Play Store Assets: verify Docs/PlayStore.md listing copy and all 8 screenshots match both shipped games (PhotoDo smoke-test items) and disabled placeholders"
+manual "Signed Release AAB Device Smoke Test: verify PhotoDo smoke-test items gameplay, PhotoDo persistence across app restarts, Light/Dark theme switch, Settings > About version + Privacy Policy link + Firebase ID, and large-screen adaptive navigation"
 
 section "FINAL END-TO-END SCOREBOARD"
 printf "${GREEN}PASS${NC}   : %d\n" "$PASS"

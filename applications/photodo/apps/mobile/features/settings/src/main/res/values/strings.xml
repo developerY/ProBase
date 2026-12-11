@@ -39,6 +39,6 @@
     <string name="applications_photodo_apps_mobile_features_settings_about_regulatory_compliance_title">Regulatory Compliance</string>
     <string name="applications_photodo_apps_mobile_features_settings_about_age_verification_status_label">Age Verification Status</string>
     <string name="applications_photodo_apps_mobile_features_settings_about_age_verification_description">Authoritative age signals are retrieved in real-time from the Play Store to ensure age-appropriate experiences.</string>
-    <string name="applications_photodo_apps_mobile_features_settings_privacy_policy_url">https://github.com/your-org/probase/blob/main/applications/photodo/docs/PrivacyPolicy.md</string>
-    <string name="applications_photodo_apps_mobile_features_settings_eula_url">https://github.com/your-org/probase/blob/main/applications/photodo/docs/EULA.md</string>
+    <string name="applications_photodo_apps_mobile_features_settings_privacy_policy_url">https://github.com/developerY/ProBase/blob/main/applications/photodo/docs/PrivacyPolicy.md</string>
+    <string name="applications_photodo_apps_mobile_features_settings_eula_url">https://github.com/developerY/ProBase/blob/main/applications/photodo/docs/EULA.md</string>
 </resources>
