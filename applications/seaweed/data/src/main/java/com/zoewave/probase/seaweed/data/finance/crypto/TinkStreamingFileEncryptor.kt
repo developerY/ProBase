@@ -29,25 +29,23 @@ class TinkStreamingFileEncryptor @Inject constructor(
             .getPrimitive(StreamingAead::class.java)
     }
 
-    fun encryptFile(source: File, destination: File, documentId: String, pageNumber: Int, variant: String) {
+    fun encryptFile(input: InputStream, destination: File, documentId: String, pageNumber: Int, variant: String) {
         val associatedData = "$documentId:$pageNumber:$variant".encodeToByteArray()
         val tmpDest = File(destination.parentFile, "${destination.name}.tmp")
 
         try {
-            source.inputStream().use { input ->
+            input.use { input ->
                 streamingAead.newEncryptingStream(tmpDest.outputStream(), associatedData).use { output ->
                     input.copyTo(output)
                 }
             }
-            tmpDest.renameTo(destination)
+            if (!tmpDest.renameTo(destination)) {
+                throw java.io.IOException("Failed to rename temp file to destination")
+            }
         } catch (e: Exception) {
             tmpDest.delete()
             throw e
         }
     }
 
-    fun decryptStream(encryptedFile: File, documentId: String, pageNumber: Int, variant: String): InputStream {
-        val associatedData = "$documentId:$pageNumber:$variant".encodeToByteArray()
-        return streamingAead.newDecryptingStream(encryptedFile.inputStream(), associatedData)
-    }
 }

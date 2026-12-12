@@ -13,6 +13,10 @@ android {
 }
 
 dependencies {
+    testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation("androidx.test:core:1.5.0")
+
     implementation(project(":applications:seaweed:model"))
     implementation(project(":applications:seaweed:database"))
     api(project(":features:ai:configuration"))
@@ -22,7 +26,6 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     
     implementation(libs.tinkAndroid)
-    implementation("net.zetetic:android-database-sqlcipher:4.5.4")
     implementation("androidx.sqlite:sqlite-ktx:2.4.0")
     
     implementation(libs.work.runtime.ktx)

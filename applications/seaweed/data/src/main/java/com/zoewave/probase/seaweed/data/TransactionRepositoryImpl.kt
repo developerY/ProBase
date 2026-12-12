@@ -34,4 +34,8 @@ class TransactionRepositoryImpl @Inject constructor(
     override suspend fun updateTransactionsCategory(fromCategory: String, toCategory: String) {
         transactionDao.updateTransactionsCategory(fromCategory, toCategory)
     }
+    override suspend fun clearAllData() {
+        transactionDao.deleteAllTransactions()
+    }
+
 }

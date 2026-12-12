@@ -176,15 +176,44 @@ private fun SettingsContent(
             SectionHeader(stringResource(R.string.applications_seaweed_apps_mobile_features_settings_about))
             AboutSection(deviceId = uiState.firebaseDeviceId)
 
-            SectionHeader(stringResource(R.string.applications_seaweed_apps_mobile_features_settings_developer_options), color = MaterialTheme.colorScheme.error)
-            Button(
-                onClick = { onEvent(SettingsUiEvent.GenerateTestData) },
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.errorContainer, contentColor = MaterialTheme.colorScheme.onErrorContainer)
-            ) {
-                Text(stringResource(R.string.applications_seaweed_apps_mobile_features_settings_generate_test_data))
+            if (com.zoewave.probase.seaweed.mobile.settings.BuildConfig.DEBUG) {
+                SectionHeader(stringResource(R.string.applications_seaweed_apps_mobile_features_settings_developer_options), color = MaterialTheme.colorScheme.error)
+                Button(
+                    onClick = { onEvent(SettingsUiEvent.GenerateTestData) },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.errorContainer, contentColor = MaterialTheme.colorScheme.onErrorContainer)
+                ) {
+                    Text(stringResource(R.string.applications_seaweed_apps_mobile_features_settings_generate_test_data))
+                }
+                Spacer(modifier = Modifier.height(16.dp))
+                var showClearDialog by remember { mutableStateOf(false) }
+                Button(
+                    onClick = { showClearDialog = true },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError)
+                ) {
+                    Text("Clear All Local Data")
+                }
+                if (showClearDialog) {
+                    androidx.compose.material3.AlertDialog(
+                        onDismissRequest = { showClearDialog = false },
+                        title = { Text("Clear All Data?") },
+                        text = { Text("This will permanently delete all transactions, envelopes, and settings. This cannot be undone.") },
+                        confirmButton = {
+                            androidx.compose.material3.TextButton(onClick = {
+                                showClearDialog = false
+                                onEvent(SettingsUiEvent.ClearAllData)
+                            }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+                        },
+                        dismissButton = {
+                            androidx.compose.material3.TextButton(onClick = { showClearDialog = false }) { Text("Cancel") }
+                        }
+                    )
+                }
             }
+
             
             Spacer(modifier = Modifier.height(32.dp))
         }

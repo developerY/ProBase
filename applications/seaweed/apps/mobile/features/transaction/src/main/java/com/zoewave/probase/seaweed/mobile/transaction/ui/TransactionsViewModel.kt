@@ -29,19 +29,20 @@ class TransactionsViewModel @Inject constructor(
     private val _selectedCategory = MutableStateFlow<String?>(null)
     private val _selectedTransactionId = MutableStateFlow<String?>(null)
     private val _selectedTab = MutableStateFlow(TransactionTab.RECENT)
-    private var isInitialized = false
+    private var isCategoryInitialized = false
+    private var isTabInitialized = false
 
     fun setInitialCategory(category: String?) {
-        if (!isInitialized && category != null) {
+        if (!isCategoryInitialized && category != null) {
             _selectedCategory.value = category
-            isInitialized = true
+            isCategoryInitialized = true
         }
     }
 
     fun setInitialTab(tab: TransactionTab) {
-        if (!isInitialized) {
+        if (!isTabInitialized) {
             _selectedTab.value = tab
-            isInitialized = true
+            isTabInitialized = true
         }
     }
 

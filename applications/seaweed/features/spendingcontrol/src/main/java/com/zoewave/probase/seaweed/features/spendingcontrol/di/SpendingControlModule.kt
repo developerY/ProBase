@@ -1,6 +1,6 @@
 package com.zoewave.probase.seaweed.features.spendingcontrol.di
 
-import com.zoewave.probase.seaweed.features.spendingcontrol.data.InMemoryEnvelopeRepository
+import com.zoewave.probase.seaweed.features.spendingcontrol.data.RoomEnvelopeRepository
 import com.zoewave.probase.seaweed.features.spendingcontrol.domain.DecisionEngine
 import com.zoewave.probase.seaweed.features.spendingcontrol.domain.EnvelopeRepository
 import com.zoewave.probase.seaweed.features.spendingcontrol.domain.RealTimeDecisionEngine
@@ -19,7 +19,7 @@ abstract class SpendingControlModule {
     @Binds
     @Singleton
     abstract fun bindEnvelopeRepository(
-        impl: InMemoryEnvelopeRepository
+        impl: RoomEnvelopeRepository
     ): EnvelopeRepository
 
     @Binds

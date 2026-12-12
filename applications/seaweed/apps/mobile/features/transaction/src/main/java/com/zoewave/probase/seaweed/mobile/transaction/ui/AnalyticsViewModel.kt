@@ -107,11 +107,11 @@ class AnalyticsViewModel @Inject constructor(
         val weekFields = WeekFields.of(Locale.getDefault())
         val weekly = expenses
             .map { it to Instant.ofEpochMilli(it.timestamp).atZone(zoneId).toLocalDate() }
-            .groupBy { it.second.get(weekFields.weekOfWeekBasedYear()) }
-            .map { (week, weeklyTransactions) ->
+            .groupBy { Pair(it.second.get(weekFields.weekBasedYear()), it.second.get(weekFields.weekOfWeekBasedYear())) }
+            .map { (yearWeek, weeklyTransactions) ->
                 val topCatId = weeklyTransactions.groupBy { it.first.categoryId }.maxByOrNull { it.value.size }?.key
                 TrendPoint(
-                    label = "Week $week",
+                    label = "W${yearWeek.second} \'${yearWeek.first.toString().takeLast(2)}",
                     value = weeklyTransactions.sumOf { it.first.amountCents }.absoluteValue.toDouble() / 100.0,
                     timestamp = weeklyTransactions.minOf { it.first.timestamp },
                     transactionCount = weeklyTransactions.size,
@@ -122,11 +122,11 @@ class AnalyticsViewModel @Inject constructor(
         // Monthly Trends (last 6 months)
         val monthly = expenses
             .map { it to Instant.ofEpochMilli(it.timestamp).atZone(zoneId).toLocalDate() }
-            .groupBy { it.second.month }
-            .map { (month, monthlyTransactions) ->
+            .groupBy { java.time.YearMonth.from(it.second) }
+            .map { (yearMonth, monthlyTransactions) ->
                 val topCatId = monthlyTransactions.groupBy { it.first.categoryId }.maxByOrNull { it.value.size }?.key
                 TrendPoint(
-                    label = month.name.lowercase(Locale.ROOT).replaceFirstChar { it.uppercase() }.take(3),
+                    label = "${yearMonth.month.name.take(3).lowercase().replaceFirstChar { it.uppercase() }} \'${yearMonth.year.toString().takeLast(2)}",
                     value = monthlyTransactions.sumOf { it.first.amountCents }.absoluteValue.toDouble() / 100.0,
                     timestamp = monthlyTransactions.minOf { it.first.timestamp },
                     transactionCount = monthlyTransactions.size,

@@ -16,6 +16,8 @@ dependencies {
 
     implementation(project(":applications:seaweed:model"))
     implementation(project(":applications:seaweed:data"))
+    implementation(project(":applications:seaweed:database"))
+
 
     // --- 4. Hilt ---
     implementation(libs.hilt.android)

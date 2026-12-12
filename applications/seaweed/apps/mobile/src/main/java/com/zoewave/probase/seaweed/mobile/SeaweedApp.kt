@@ -15,6 +15,8 @@ class SeaweedApp : Application(), Configuration.Provider {
     override fun onCreate() {
         super.onCreate()
         AppCheckInitializer.initialize(this)
+        com.zoewave.probase.seaweed.model.finance.common.PipelineGearLogger.isDebugEnabled = BuildConfig.DEBUG
+
     }
 
     override val workManagerConfiguration: Configuration

@@ -13,4 +13,7 @@ interface UserSettingsDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun saveUserSettings(settings: UserSettingsEntity)
+    @Query("DELETE FROM user_settings")
+    suspend fun clearSettings()
+
 }

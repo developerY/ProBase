@@ -17,6 +17,5 @@ sealed interface HomeUiEvent {
     data class DeleteCategory(val category: String) : HomeUiEvent
     data class AddCategory(val name: String) : HomeUiEvent
     data class CombineCategories(val from: String, val to: String) : HomeUiEvent
-    object AddRandomTransaction : HomeUiEvent
     object OnBackClicked : HomeUiEvent
 }

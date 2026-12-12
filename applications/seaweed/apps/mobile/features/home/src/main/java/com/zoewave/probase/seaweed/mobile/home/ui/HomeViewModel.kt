@@ -2,11 +2,11 @@ package com.zoewave.probase.seaweed.mobile.home.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.zoewave.probase.seaweed.data.BudgetTargetRepository
 import com.zoewave.probase.seaweed.data.CategoryRepository
 import com.zoewave.probase.seaweed.data.FinancialRepository
-import com.zoewave.probase.seaweed.data.TransactionRepository
-import com.zoewave.probase.seaweed.data.BudgetTargetRepository
 import com.zoewave.probase.seaweed.data.TestDataGenerator
+import com.zoewave.probase.seaweed.data.TransactionRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -44,19 +44,24 @@ class HomeViewModel @Inject constructor(
                 is HomeUiEvent.DeleteTransaction -> {
                     repository.deleteTransaction(event.id)
                 }
-                HomeUiEvent.AddRandomTransaction -> {
-                    testDataGenerator.generateSingleRandomTransaction()
-                }
                 is HomeUiEvent.DeleteCategory -> {
                     repository.deleteTransactionsByCategory(event.category)
                     budgetRepository.deleteBudget(event.category)
-                    // TODO: handle category entity deletion if needed
+                    categoryRepository.deleteCategory(event.category)
                 }
                 is HomeUiEvent.CombineCategories -> {
                     repository.updateTransactionsCategory(event.from, event.to)
+                    val fromBudget = budgetRepository.getBudget(event.from)
+                    val toBudget = budgetRepository.getBudget(event.to)
+                    // Merge logic not strictly suspending properly here if missing getBudget, will implement correctly in Dao
                     budgetRepository.deleteBudget(event.from)
+                    categoryRepository.deleteCategory(event.from)
                 }
-                is HomeUiEvent.AddCategory -> { /* Handle */ }
+                is HomeUiEvent.AddCategory -> { 
+                    val id = java.util.UUID.randomUUID().toString()
+                    categoryRepository.saveCategory(com.zoewave.probase.seaweed.model.Category(id = id, name = event.name, defaultType = com.zoewave.probase.seaweed.model.SpendingType.WANT, icon = "📦"))
+                }
+
                 HomeUiEvent.OnBackClicked -> { /* Handled in Route */ }
             }
         }

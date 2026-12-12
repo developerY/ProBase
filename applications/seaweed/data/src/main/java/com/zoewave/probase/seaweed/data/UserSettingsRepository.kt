@@ -8,4 +8,6 @@ import kotlinx.coroutines.flow.Flow
 interface UserSettingsRepository : AiConfigurationSettings, SmartCaptureSettings {
     fun getUserSettings(): Flow<UserSettings>
     suspend fun saveUserSettings(settings: UserSettings)
+    suspend fun clearAllData()
+
 }

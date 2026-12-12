@@ -61,17 +61,6 @@ class MainActivity : ComponentActivity() {
             categoryRepository.initializeDefaultCategories()
             recurringExpenseRepository.initializeDefaultExpenses()
             
-            // Initialize POC Envelopes
-            envelopeRepository.saveEnvelope(
-                Envelope(
-                    id = "dining_env",
-                    name = "Dining",
-                    monthlyLimitCents = 5000, // Very low for testing
-                    currentSpentCents = 0,
-                    categoryIds = listOf("dining_id"),
-                    priority = EnvelopePriority.NORMAL
-                )
-            )
         }
 
         // Register Stripe EARLY in onCreate to avoid lifecycle crashes

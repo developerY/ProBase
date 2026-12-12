@@ -330,7 +330,7 @@ class AddTransactionViewModel @Inject constructor(
             val transaction = Transaction(
                 id = UUID.randomUUID().toString(),
                 amountCents = CurrencyUtils.toCents(totalAmount),
-                categoryId = _uiState.value.category, // Assuming category is the ID here for now
+                categoryId = resolveCategoryId(_uiState.value.category), // Assuming category is the ID here for now
                 description = _uiState.value.description,
                 timestamp = _uiState.value.transactionDate ?: System.currentTimeMillis(),
                 receiptUri = _uiState.value.receiptUri,
@@ -346,4 +346,13 @@ class AddTransactionViewModel @Inject constructor(
             }
         }
     }
+
+    private suspend fun resolveCategoryId(categoryNameOrId: String): String {
+        val existing = categoryRepository.getCategoryByName(categoryNameOrId)
+        if (existing != null) return existing.id
+        val generatedId = java.util.UUID.randomUUID().toString()
+        categoryRepository.saveCategory(com.zoewave.probase.seaweed.model.Category(id = generatedId, name = categoryNameOrId, defaultType = com.zoewave.probase.seaweed.model.SpendingType.WANT, icon = "🏷️"))
+        return generatedId
+    }
 }
+

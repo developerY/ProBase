@@ -160,19 +160,6 @@ fun seaweedNavEntryProvider(
                     modifier = Modifier.fillMaxSize()
                 )
             }
-            /*SeaweedDestination.SmartCamera -> {
-                SmartCameraUiRoute(
-                    onBack = onBack,
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
-            is SeaweedDestination.Affordability -> {
-                AffordabilityUiRoute(
-                    initialPhotoUri = key.photoUri,
-                    onComplete = { _ -> onBack() },
-                    onDismiss = onBack
-                )
-            }*/
         }
     }
 }

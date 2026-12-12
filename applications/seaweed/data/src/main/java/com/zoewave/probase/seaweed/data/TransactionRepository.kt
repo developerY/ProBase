@@ -10,4 +10,6 @@ interface TransactionRepository {
     suspend fun deleteTransaction(id: String)
     suspend fun deleteTransactionsByCategory(category: String)
     suspend fun updateTransactionsCategory(fromCategory: String, toCategory: String)
+    suspend fun clearAllData()
+
 }
