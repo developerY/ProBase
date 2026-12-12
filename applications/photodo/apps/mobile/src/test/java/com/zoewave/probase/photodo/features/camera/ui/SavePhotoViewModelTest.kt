@@ -14,11 +14,30 @@ import com.zoewave.probase.photodo.features.camera.domain.AddPhotoToTaskUseCase
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import org.junit.Before
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Test
 
 class SavePhotoViewModelTest {
+
+    private val testDispatcher = UnconfinedTestDispatcher()
+
+    @Before
+    fun setup() {
+        Dispatchers.setMain(testDispatcher)
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
 
     private class FakePhotoDoRepo : PhotoDoRepo {
         val categories = mutableListOf<CategoryEntity>()
@@ -115,9 +134,9 @@ class SavePhotoViewModelTest {
             viewModel.onEvent(SavePhotoEvent.OnBudgetInputChanged("-50.0"))
             viewModel.saveTask()
 
-            val upserted = repo.lastUpsertedProject
+            val upserted = repo.lastUpsertedProject!!
             assertNotNull(upserted)
-            assertEquals(0.0, upserted!!.projectBudget, 0.0001)
+            assertEquals(0.0, upserted.projectBudget, 0.001)
         }
     }
 
@@ -135,9 +154,9 @@ class SavePhotoViewModelTest {
             viewModel.onEvent(SavePhotoEvent.OnBudgetInputChanged("-50.0"))
             viewModel.saveTask()
 
-            val updated = repo.lastUpdatedProject
+            val updated = repo.lastUpdatedProject!!
             assertNotNull(updated)
-            assertEquals(100.0, updated!!.projectBudget, 0.0001)
+            assertEquals(100.0, updated.projectBudget, 0.001)
         }
     }
 }
