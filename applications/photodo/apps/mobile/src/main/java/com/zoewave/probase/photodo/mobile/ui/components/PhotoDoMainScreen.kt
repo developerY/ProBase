@@ -22,6 +22,8 @@ import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDe
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import com.zoewave.probase.photodo.mobile.core.ui.components.PhotoDoMainEvent
+import com.zoewave.probase.photodo.mobile.core.ui.components.PhotoDoMainViewModel
 import com.zoewave.probase.photodo.mobile.core.ui.theme.PhotoDoTheme
 import com.zoewave.probase.photodo.mobile.ui.navigation.photoTodoNavEntryProvider
 import com.zoewave.probase.photodo.model.navigation.PhotoTodoRoute
@@ -35,16 +37,25 @@ fun PhotoDoMainScreen(
     }
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val currentRoute = uiState.backStack.lastOrNull() ?: uiState.currentRoute
+    val isTopLevelTabRoot = when (currentRoute) {
+        is PhotoTodoRoute.Home -> true
+        is PhotoTodoRoute.Settings -> true
+        is PhotoTodoRoute.TasksList -> currentRoute.categoryId == null && currentRoute.prefilledAiDraft == null
+        else -> false
+    }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         bottomBar = {
-            PhotoTodoBottomBar(
-                currentRoute = uiState.currentRoute,
-                navTo = { selectedRoute ->
-                    viewModel.onEvent(PhotoDoMainEvent.OnNavigateTo(selectedRoute))
-                }
-            )
+            if (isTopLevelTabRoot) {
+                PhotoTodoBottomBar(
+                    currentRoute = currentRoute,
+                    navTo = { selectedRoute ->
+                        viewModel.onEvent(PhotoDoMainEvent.OnNavigateTo(selectedRoute))
+                    }
+                )
+            }
         }
     ) { innerPadding ->
         NavDisplay(

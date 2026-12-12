@@ -5,6 +5,7 @@ plugins {
     id("composetemplate.android.hilt")
     id("composetemplate.kotlin.serialization")
     id("composetemplate.android.application.firebase")
+    id("composetemplate.test")
 
     // ✅ 2. Apply Specific Plugins for this App
     alias(libs.plugins.ksp)
@@ -46,7 +47,7 @@ android {
     // (Minification/ProGuard is already handled by your Convention Plugin)
     buildTypes {
         getByName("release") {
-            signingConfig = signingConfigs.getByName("release")
+            // signingConfig = signingConfigs.getByName("release")
         }
     }
 

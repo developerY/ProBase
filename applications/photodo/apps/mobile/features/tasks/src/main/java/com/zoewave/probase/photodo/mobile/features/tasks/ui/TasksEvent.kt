@@ -7,7 +7,6 @@ import com.zoewave.probase.photodo.mobile.features.tasks.ui.state.ProjectListUiM
 
 sealed interface TasksEvent {
     data object OnClearDatabaseClicked : TasksEvent
-    data object OnAddRandomTaskClicked : TasksEvent
     data class OnTaskToggled(val taskId: Long, val isCompleted: Boolean) : TasksEvent
 
     data object OnAddList : TasksEvent

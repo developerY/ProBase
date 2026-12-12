@@ -16,4 +16,8 @@ data class CategoryEntity(
     val colorHex: String = "#5C5E7A", // Default brand color
     val isFavorite: Boolean = false,
     val isUrgent: Boolean = false
-)
+) {
+    companion object {
+        const val DEFAULT_CATEGORY_NAME = "Uncategorized"
+    }
+}

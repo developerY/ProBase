@@ -43,6 +43,7 @@ class TaskDetailViewModel @Inject constructor(
     // ✅ GOLD STANDARD: Get projectId directly from SavedStateHandle.
     // This makes the ViewModel reactive to navigation arguments and survives process death.
     private val _projectId = MutableStateFlow<Long?>(savedStateHandle.get<Long?>("projectId"))
+    private val _isSavingExpense = MutableStateFlow(false)
 
     private data class UiFlags(
         val fabMenuExpanded: Boolean = false,
@@ -183,29 +184,48 @@ class TaskDetailViewModel @Inject constructor(
             }
 
             is TaskDetailEvent.OnAddExpenseClicked -> {
+                if (_isSavingExpense.value) return
+                _isSavingExpense.value = true
                 viewModelScope.launch {
-                    // 1. Save the receipt/expense record
-                    photoDoRepo.upsertExpense(
-                        ExpenseEntity(
-                            projectId = currentId,
-                            description = event.description,
-                            amount = event.amount
-                        )
-                    )
+                    try {
+                        val currentState = uiState.value.loadState
+                        if (currentState !is DetailLoadState.Success) return@launch
 
-                    // 2. 🚀 CRITICAL: Update the Project's total spent amount so the progress bar moves!
-                    // We can safely grab the current project state since it's already loaded in the UI
-                    val currentState = uiState.value.loadState
-                    if (currentState is DetailLoadState.Success) {
                         val project = currentState.projectDetails.project
                         val currentSpent = project.currentSpend
-                        val newTotalSpent = currentSpent + event.amount
+                        var delta = event.amount
 
-                        // Tell Room to update the project.
-                        // This will instantly trigger your StateFlow to emit, and the UI progress bar will animate!
+                        if (!delta.isFinite() || delta == 0.0) return@launch
+
+                        if (delta < 0.0) {
+                            if (currentSpent <= 0.0) {
+                                return@launch
+                            }
+                            if (currentSpent + delta < 0.0) {
+                                delta = -currentSpent
+                            }
+                        }
+
+                        var desc = event.description.trim()
+                        if (desc.isBlank()) {
+                            desc = if (delta >= 0) "Quick Edit (+)" else "Quick Edit (-)"
+                        }
+                        if (desc.isBlank()) return@launch
+
+                        photoDoRepo.upsertExpense(
+                            ExpenseEntity(
+                                projectId = currentId,
+                                description = desc,
+                                amount = delta
+                            )
+                        )
+
+                        val newTotalSpent = (currentSpent + delta).coerceAtLeast(0.0)
                         photoDoRepo.updateProject(
                             project.copy(currentSpend = newTotalSpent)
                         )
+                    } finally {
+                        _isSavingExpense.value = false
                     }
                 }
             }

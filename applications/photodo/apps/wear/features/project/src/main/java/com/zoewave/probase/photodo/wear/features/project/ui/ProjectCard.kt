@@ -84,6 +84,5 @@ fun ProjectCard(
 }
 
 private fun formatDate(timeInMillis: Long): String {
-    val formatter = java.text.SimpleDateFormat("MMM dd", java.util.Locale.getDefault())
-    return formatter.format(java.util.Date(timeInMillis))
+    return com.zoewave.probase.applications.photodo.db.util.PhotoDoDateFormatter.formatUtcDueDate(timeInMillis, "MMM dd")
 }

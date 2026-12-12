@@ -40,15 +40,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.zoewave.probase.applications.photodo.db.util.PhotoDoDateFormatter
 import com.zoewave.probase.photodo.mobile.core.ui.theme.PhotoDoTheme
 import com.zoewave.probase.photodo.mobile.features.tasks.R
 import com.zoewave.probase.photodo.mobile.features.tasks.ui.TasksEvent
 import com.zoewave.probase.photodo.mobile.features.tasks.ui.state.ProjectListUiModel
 import com.zoewave.probase.photodo.model.navigation.PhotoTodoRoute
 import java.text.NumberFormat
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 @Composable
 fun ProjectCard(
@@ -137,8 +135,7 @@ fun ProjectCard(
                         buildString {
                             append(project.categoryName)
                             project.dueDateMillis?.let { dueDate ->
-                                val formatter = SimpleDateFormat("MMM dd", Locale.getDefault())
-                                val dateStr = formatter.format(Date(dueDate))
+                                val dateStr = PhotoDoDateFormatter.formatUtcDueDate(dueDate, "MMM dd")
                                 append(bulletSeparator)
                                 append(dateStr)
                             }
