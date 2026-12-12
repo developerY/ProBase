@@ -19,7 +19,6 @@ dependencies {
     implementation(project(":core:data"))
     implementation(project(":applications:seaweed:model"))
     implementation(project(":applications:seaweed:data"))
-    implementation(project(":applications:seaweed:features:main"))
     implementation(project(":applications:seaweed:features:spendingcontrol"))
     implementation(project(":applications:seaweed:features:cashflow"))
     implementation(project(":applications:seaweed:apps:mobile:features:bills"))

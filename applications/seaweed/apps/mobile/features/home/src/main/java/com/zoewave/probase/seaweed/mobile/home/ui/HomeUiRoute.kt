@@ -109,12 +109,6 @@ fun HomeScreen(
             TopAppBar(
                 title = { Text(stringResource(R.string.applications_seaweed_apps_mobile_features_home_summary_title)) },
                 actions = {
-                    IconButton(onClick = { onEvent(HomeUiEvent.AddRandomTransaction) }) {
-                        Icon(
-                            Icons.Default.Add,
-                            contentDescription = stringResource(R.string.applications_seaweed_apps_mobile_features_home_add_random_data)
-                        )
-                    }
                 }
             )
         },
@@ -185,7 +179,6 @@ private fun HomeExpandedScreen(
                 CashFlowAwarenessCard(onClick = { navTo(SeaweedDestination.CashFlow) })
             }
             /*AnimatedVisibility(visible = isVisible, enter = fadeIn() + slideInVertically(initialOffsetY = { 67 })) {
-                AffordabilityCheckCard(onClick = { navTo(SeaweedDestination.Affordability()) })
             }
             AnimatedVisibility(visible = isVisible, enter = fadeIn() + slideInVertically(initialOffsetY = { 68 })) {
                 SmartCameraPromotionCard(onClick = { navTo(SeaweedDestination.SmartCamera) })
@@ -315,7 +308,6 @@ private fun HomeCompactScreen(
                 visible = isVisible,
                 enter = fadeIn() + slideInVertically(initialOffsetY = { 67 })
             ) {
-                AffordabilityCheckCard(onClick = { navTo(SeaweedDestination.Affordability()) })
             }
         }
         item {

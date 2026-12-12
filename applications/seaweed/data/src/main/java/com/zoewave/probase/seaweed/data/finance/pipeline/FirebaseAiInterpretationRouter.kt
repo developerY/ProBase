@@ -16,7 +16,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class PlaceholderRouter @Inject constructor(
+class FirebaseAiInterpretationRouter @Inject constructor(
     private val aiSettings: AiConfigurationSettings
 ) : AiInterpretationRouter {
 

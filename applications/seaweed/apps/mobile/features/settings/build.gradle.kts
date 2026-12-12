@@ -8,6 +8,10 @@ plugins {
 android {
     namespace = "com.zoewave.probase.seaweed.mobile.settings"
 
+    buildFeatures {
+        buildConfig = true
+    }
+
     defaultConfig {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         consumerProguardFiles("consumer-rules.pro")
@@ -19,7 +23,6 @@ dependencies {
     implementation(project(":core:util"))
     implementation(project(":applications:seaweed:model"))
     implementation(project(":applications:seaweed:data"))
-    implementation(project(":applications:seaweed:features:main"))
     implementation(project(":features:ai:configuration"))
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.material.icons.extended)

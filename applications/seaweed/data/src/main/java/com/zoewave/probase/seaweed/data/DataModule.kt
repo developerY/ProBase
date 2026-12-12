@@ -64,7 +64,7 @@ abstract class DataModule {
     @Binds
     @Singleton
     abstract fun bindAiInterpretationRouter(
-        impl: com.zoewave.probase.seaweed.data.finance.pipeline.PlaceholderRouter
+        impl: com.zoewave.probase.seaweed.data.finance.pipeline.FirebaseAiInterpretationRouter
     ): com.zoewave.probase.seaweed.model.finance.ai.AiInterpretationRouter
 
     @Binds

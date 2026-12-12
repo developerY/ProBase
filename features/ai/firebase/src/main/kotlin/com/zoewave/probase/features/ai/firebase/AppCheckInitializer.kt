@@ -16,7 +16,7 @@ object AppCheckInitializer {
         // 2. Base App Check provider selection strictly on whether the app is a debug build:
         //    When debuggable -> ALWAYS install DebugAppCheckProviderFactory (physical devices & emulators)
         //    When !debuggable -> Install PlayIntegrityAppCheckProviderFactory (release builds)
-        val isDebuggable = BuildConfig.DEBUG || (appContext.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+        val isDebuggable = BuildConfig.DEBUG
 
         val providerFactory = if (isDebuggable) {
             Log.i("AppCheckInitializer", "Debug build detected. Installing DebugAppCheckProviderFactory.")

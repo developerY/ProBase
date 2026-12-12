@@ -13,9 +13,10 @@ import com.zoewave.probase.seaweed.database.converter.ExpenseConverters
         BudgetTargetEntity::class,
         CategoryEntity::class,
         CreditCardEntity::class,
-        CardRewardEntity::class
+        CardRewardEntity::class,
+        EnvelopeEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 @ColumnTypeConverters(ExpenseConverters::class)
@@ -27,6 +28,7 @@ abstract class SeaweedDatabase : RoomDatabase() {
     abstract val budgetTargetDao: BudgetTargetDao
     abstract val categoryDao: CategoryDao
     abstract val creditCardDao: CreditCardDao
+    abstract val envelopeDao: EnvelopeDao
 
     companion object {
         const val DATABASE_NAME = "seaweed_db"

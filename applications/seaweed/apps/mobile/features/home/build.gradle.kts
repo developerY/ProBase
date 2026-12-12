@@ -19,7 +19,6 @@ dependencies {
     implementation(project(":applications:seaweed:model"))
     implementation(project(":applications:seaweed:data"))
     implementation(project(":applications:seaweed:apps:mobile:core"))
-    implementation(project(":applications:seaweed:features:main"))
     implementation(project(":applications:seaweed:apps:mobile:features:transaction"))
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.material.icons.extended)

@@ -17,6 +17,8 @@ import javax.inject.Inject
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     private val userSettingsRepository: UserSettingsRepository,
+    private val transactionRepository: com.zoewave.probase.seaweed.data.TransactionRepository,
+
     private val testDataGenerator: TestDataGenerator,
 ) : ViewModel() {
 
@@ -64,6 +66,13 @@ class SettingsViewModel @Inject constructor(
                 is SettingsUiEvent.UpdateIncome -> {
                     userSettingsRepository.saveUserSettings(currentSettings.copy(monthlyIncome = event.income))
                 }
+            is SettingsUiEvent.ClearAllData -> {
+                viewModelScope.launch {
+                    transactionRepository.clearAllData()
+                    userSettingsRepository.clearAllData()
+                }
+            }
+
                 is SettingsUiEvent.GenerateTestData -> {
                     testDataGenerator.generateThreeMonthsOfData()
                 }
@@ -86,5 +95,7 @@ sealed interface SettingsUiEvent {
     data class UpdateThemeMode(val themeMode: ThemeMode) : SettingsUiEvent
     data class UpdateIncome(val income: Double) : SettingsUiEvent
     object GenerateTestData : SettingsUiEvent
+    object ClearAllData : SettingsUiEvent
+
     data class NavigateTo(val destination: com.zoewave.probase.seaweed.model.navigation.SeaweedDestination) : SettingsUiEvent
 }

@@ -11,8 +11,8 @@ android {
 
     defaultConfig {
         applicationId = "com.zoewave.probase.seaweed"
-        versionCode = 3
-        versionName = "0.0.1"
+        versionCode = 5
+        versionName = "0.1.0-alpha01"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -50,11 +50,9 @@ dependencies {
     implementation(project(":applications:seaweed:model"))
     implementation(project(":applications:seaweed:database"))
     implementation(project(":applications:seaweed:data"))
-    implementation(project(":applications:seaweed:features:main"))
     implementation(project(":applications:seaweed:features:receiptcapture"))
     implementation(project(":applications:seaweed:features:spendingcontrol"))
     implementation(project(":applications:seaweed:features:cashflow"))
-    implementation(project(":applications:seaweed:features:affordability"))
     implementation(project(":features:payment:stripe"))
     implementation(project(":features:ai:capture"))
     implementation(project(":features:ai:configuration"))
@@ -67,8 +65,6 @@ dependencies {
     implementation(project(":applications:seaweed:apps:mobile:features:bills"))
     implementation(project(":applications:seaweed:apps:mobile:features:budget"))
     implementation(project(":applications:seaweed:apps:mobile:features:glass"))
-    implementation(project(":applications:seaweed:apps:mobile:features:smartcamera"))
-    implementation(project(":applications:seaweed:apps:mobile:features:review"))
     implementation(project(":features:camera"))
 
     implementation(libs.androidx.glimmer.core)

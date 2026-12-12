@@ -136,17 +136,6 @@ sealed class SeaweedDestination(
         icon = Icons.Default.Payments
     )
 
-    /* @Serializable
-    data object SmartCamera : SeaweedDestination(
-        title = "Smart AI Camera",
-        icon = Icons.Default.AutoAwesome
-    )
-
-    @Serializable
-    data class Affordability(val photoUri: String? = null) : SeaweedDestination(
-        title = "Affordability Check",
-        icon = Icons.Default.AutoAwesome
-    )*/
 }
 
 val topLevelDestinations = listOf(

@@ -21,12 +21,6 @@
     <init>(...);
 }
 
--keepnames @kotlinx.serialization.Serializable class com.zoewave.probase.kocolor.**
--keepclassmembers class com.zoewave.probase.kocolor.** {
-    <fields>;
-    <init>(...);
-}
-
 # SQLCipher / SQLite JNI Rules
 -keep class net.sqlcipher.** { *; }
 -keep class net.sqlcipher.database.** { *; }

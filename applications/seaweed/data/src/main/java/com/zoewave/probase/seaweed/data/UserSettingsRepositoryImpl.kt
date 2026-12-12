@@ -79,4 +79,8 @@ class UserSettingsRepositoryImpl @Inject constructor(
         val current = getUserSettings().first()
         saveUserSettings(current.copy(useDownloadAi = enabled))
     }
+    override suspend fun clearAllData() {
+        dao.clearSettings()
+    }
+
 }

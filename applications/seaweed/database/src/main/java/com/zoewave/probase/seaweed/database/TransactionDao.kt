@@ -25,4 +25,7 @@ interface TransactionDao {
 
     @Query("UPDATE transactions SET categoryId = :toCategory WHERE categoryId = :fromCategory")
     suspend fun updateTransactionsCategory(fromCategory: String, toCategory: String)
+    @Query("DELETE FROM transactions")
+    suspend fun deleteAllTransactions()
+
 }

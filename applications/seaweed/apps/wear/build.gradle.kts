@@ -10,8 +10,8 @@ android {
 
     defaultConfig {
         applicationId = "com.zoewave.probase.seaweed"
-        versionCode = 4
-        versionName = "0.0.1"
+        versionCode = 5
+        versionName = "0.1.0-alpha01"
         minSdk = 34
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -51,7 +51,6 @@ dependencies {
     implementation(project(":applications:seaweed:model"))
     implementation(project(":applications:seaweed:database"))
     implementation(project(":applications:seaweed:data"))
-    implementation(project(":applications:seaweed:features:main"))
 
     // Wear Feature Modules
     implementation(project(":applications:seaweed:apps:wear:features:home"))

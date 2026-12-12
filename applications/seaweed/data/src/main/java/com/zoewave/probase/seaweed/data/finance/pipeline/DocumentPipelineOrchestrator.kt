@@ -91,18 +91,12 @@ class DocumentPipelineOrchestrator @Inject constructor(
         val sourceSha256 = sha256Hex(rawPngBytes)
 
         val outputDir = File(context.filesDir, "evidence_images").apply { mkdirs() }
-        val rawDest = File(outputDir, "raw_display_page_1.enc")
-        val cleanDest = File(outputDir, "clean_ocr_page_1.enc")
+        val rawDest = File(outputDir, "${documentId}_raw_page_${pageNumber}.enc")
+        val cleanDest = File(outputDir, "${documentId}_clean_page_${pageNumber}.enc")
 
-        // Write raw bytes to a temp file to pass to the encryptor which takes a File
-        val tempRaw = File.createTempFile("raw", ".tmp", context.cacheDir).apply { writeBytes(rawPngBytes) }
-        val tempClean = File.createTempFile("clean", ".tmp", context.cacheDir).apply { writeBytes(cleanPngBytes) }
+        fileEncryptor.encryptFile(rawPngBytes.inputStream(), rawDest, documentId, pageNumber, "raw")
+        fileEncryptor.encryptFile(cleanPngBytes.inputStream(), cleanDest, documentId, pageNumber, "clean")
 
-        fileEncryptor.encryptFile(tempRaw, rawDest, documentId, pageNumber, "raw")
-        fileEncryptor.encryptFile(tempClean, cleanDest, documentId, pageNumber, "clean")
-
-        tempRaw.delete()
-        tempClean.delete()
 
         PipelineGearLogger.d(PipelineGear.GEAR_1_CAPTURE_CRYPTO, documentId) {
             "Encrypted raw (${rawDest.length()} B) & clean (${cleanDest.length()} B) bitmaps " +
