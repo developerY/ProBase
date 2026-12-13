@@ -358,7 +358,7 @@ class AddTransactionViewModel @Inject constructor(
         
         val lowerInput = input.lowercase()
         val mappedId = when {
-            lowerInput in listOf("uncategorized", "general", "general_id", "other", "misc", "misc_id") -> "general_id"
+            lowerInput in listOf("uncategorized", "general", "misc_id", "other", "misc", "misc_id") -> "misc_id"
             lowerInput in listOf("coffee", "dining", "restaurant", "food") -> "food_id"
             else -> null
         }
@@ -369,7 +369,7 @@ class AddTransactionViewModel @Inject constructor(
         }
 
         if (input.matches(Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")) || input.endsWith("_id")) {
-            return "general_id"
+            return "misc_id"
         }
 
         val generatedId = java.util.UUID.randomUUID().toString()

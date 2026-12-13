@@ -29,7 +29,7 @@ import com.zoewave.probase.seaweed.model.UserSettings
 import com.zoewave.probase.seaweed.model.navigation.SeaweedDestination
 import androidx.compose.ui.platform.LocalUriHandler
 
-private const val PRIVACY_POLICY_URL = "https://zoewave.com/seaweed/privacy_policy.html"
+private const val PRIVACY_POLICY_URL = "https://github.com/developerY/ProBase/blob/main/applications/seaweed/docs/legal/PrivacyPolicy.md"
 
 @Composable
 fun SettingsUiRoute(
