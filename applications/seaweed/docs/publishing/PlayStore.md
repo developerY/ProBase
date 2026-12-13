@@ -20,8 +20,11 @@ Go beyond simple budgeting. Seaweed uses Room-persisted behavioral "envelopes" t
 #### 🔒 ZERO-FOOTPRINT PRIVACY
 Your financial data belongs to you. Period.
 *   **Local Storage**: Seaweed is built with a Zero-Footprint mandate. All your data stays on your device in secure local storage.
-*   **No Accounts Required**: No emails, no logins, no central servers.
+*   **No Accounts Required**: No emails, no logins. Local-first storage; optional cloud AI processes redacted receipt text in transit.
 *   **BYOK Intelligence**: Optionally provide your own Gemini API Key to enable high-fidelity extraction while maintaining absolute sovereignty over your data.
+
+#### 🌎 US-ONLY (ALPHA)
+Please note that this Alpha release is currently optimized exclusively for US Currency (USD).
 
 #### ✨ MODERN ANDROID EXCELLENCE
 Experience a "Gold Standard" interface built with the latest Modern Android Development (MAD) principles.

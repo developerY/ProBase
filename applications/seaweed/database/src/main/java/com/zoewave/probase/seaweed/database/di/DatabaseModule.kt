@@ -1,12 +1,10 @@
 package com.zoewave.probase.seaweed.database.di
 
-import androidx.sqlite.execSQL
-
 import android.content.Context
 import androidx.room3.Room
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.zoewave.probase.seaweed.database.SeaweedDatabase
 import com.zoewave.probase.seaweed.database.TransactionDao
-import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -18,30 +16,13 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 object DatabaseModule {
 
-    val MIGRATION_1_2 = object : androidx.room3.migration.Migration(1, 2) {
-        override suspend fun migrate(connection: androidx.sqlite.SQLiteConnection) {
-            connection.execSQL("""
-                CREATE TABLE IF NOT EXISTS `envelopes` (
-                    `envelopeId` TEXT NOT NULL,
-                    `name` TEXT NOT NULL,
-                    `limitMinor` INTEGER NOT NULL,
-                    `spentMinor` INTEGER NOT NULL DEFAULT 0,
-                    `categoryIdsJson` TEXT NOT NULL DEFAULT '[]',
-                    `priority` TEXT NOT NULL DEFAULT 'NORMAL',
-                    `createdAtEpochMs` INTEGER NOT NULL,
-                    PRIMARY KEY(`envelopeId`)
-                )
-            """.trimIndent())
-        }
-    }
-
-
     @Provides
     @Singleton
     fun provideSeaweedDatabase(@ApplicationContext ctx: Context): SeaweedDatabase =
         Room.databaseBuilder(ctx, SeaweedDatabase::class.java, SeaweedDatabase.DATABASE_NAME)
             .setDriver(BundledSQLiteDriver())
-            .addMigrations(MIGRATION_1_2)
+            // Pre-launch alpha only: switch to explicit Room migrations before Beta/Production.
+            .fallbackToDestructiveMigration(dropAllTables = true)
             .build()
 
     @Provides
@@ -68,6 +49,7 @@ object DatabaseModule {
     @Provides
     @Singleton
     fun provideCreditCardDao(db: SeaweedDatabase) = db.creditCardDao
+
     @Provides
     @Singleton
     fun provideEnvelopeDao(db: SeaweedDatabase): com.zoewave.probase.seaweed.database.EnvelopeDao = db.envelopeDao

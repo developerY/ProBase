@@ -12,6 +12,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -24,6 +27,9 @@ import com.zoewave.probase.seaweed.model.SeaweedThemeConfig
 import com.zoewave.probase.seaweed.model.ThemeMode
 import com.zoewave.probase.seaweed.model.UserSettings
 import com.zoewave.probase.seaweed.model.navigation.SeaweedDestination
+import androidx.compose.ui.platform.LocalUriHandler
+
+private const val PRIVACY_POLICY_URL = "https://github.com/developerY/ProBase/blob/main/applications/seaweed/docs/legal/PrivacyPolicy.md"
 
 @Composable
 fun SettingsUiRoute(
@@ -32,6 +38,7 @@ fun SettingsUiRoute(
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
 
     SettingsScreen(
         uiState = uiState,
@@ -100,6 +107,7 @@ private fun SettingsContent(
     modifier: Modifier = Modifier
 ) {
     val settings = uiState.settings
+    val uriHandler = LocalUriHandler.current
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -162,7 +170,9 @@ private fun SettingsContent(
                     SettingsLinkItem(
                         label = stringResource(R.string.applications_seaweed_apps_mobile_features_settings_privacy_policy),
                         icon = Icons.Default.PrivacyTip,
-                        onClick = { onEvent(SettingsUiEvent.NavigateTo(SeaweedDestination.PrivacyPolicy)) }
+                        onClick = { 
+                            uriHandler.openUri(PRIVACY_POLICY_URL)
+                        }
                     )
                     HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
                     SettingsLinkItem(

@@ -16,7 +16,7 @@ import com.zoewave.probase.seaweed.database.converter.ExpenseConverters
         CardRewardEntity::class,
         EnvelopeEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 @ColumnTypeConverters(ExpenseConverters::class)

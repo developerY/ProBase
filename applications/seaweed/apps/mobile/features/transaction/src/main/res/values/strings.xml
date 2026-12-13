@@ -65,7 +65,6 @@
     <string name="applications_seaweed_apps_mobile_features_transaction_required">Required</string>
     <string name="applications_seaweed_apps_mobile_features_transaction_optional">Optional</string>
     <string name="applications_seaweed_apps_mobile_features_transaction_smart_guidance">Smart Purchase Guidance</string>
-    <string name="applications_seaweed_apps_mobile_features_transaction_pay_with_stripe">Pay with Stripe</string>
     <string name="applications_seaweed_apps_mobile_features_transaction_ai_guidance_desc">AI will automatically verify this purchase against your budget and rewards.</string>
     <string name="applications_seaweed_apps_mobile_features_transaction_date_label">Date: %1$s</string>
     <string name="applications_seaweed_apps_mobile_features_transaction_habit_no_spending">No spending in the last 30 days.</string>

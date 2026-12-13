@@ -45,7 +45,8 @@ class CategoryRepositoryImpl @Inject constructor(
                 Category("entertainment_id", "Entertainment", SpendingType.WANT),
                 Category("sub_id", "Subscriptions", SpendingType.WANT),
                 Category("dining_id", "Dining Out", SpendingType.WANT),
-                Category("shopping_id", "Shopping", SpendingType.WANT)
+                Category("shopping_id", "Shopping", SpendingType.WANT),
+                Category("misc_id", "Miscellaneous", SpendingType.WANT)
             )
             defaults.forEach { dao.insertCategory(it.toEntity()) }
         }
