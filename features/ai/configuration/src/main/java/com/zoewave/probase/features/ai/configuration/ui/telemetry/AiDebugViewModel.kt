@@ -47,7 +47,7 @@ data class DiagnosticStep(
 data class AiDebugUiState(
     val activeProviderName: String = "Loading...",
     val currentModelName: String = "gemini-3.8-flash",
-    val availableByokModels: List<String> = listOf("gemini-3.8-flash", "gemini-2.5-flash", "gemini-2.5-pro", "gemma-4-26b-a4b-it", "gemma-4-31b-it"),
+    val availableByokModels: List<String> = listOf("gemini-3.8-flash", "gemini-flash-lite-latest", "gemma-4-26b-a4b-it", "gemma-4-31b-it"),
     val selectedTarget: TestTargetProvider = TestTargetProvider.AUTO,
     val isByokEnabled: Boolean = false,
     val isByokKeySet: Boolean = false,

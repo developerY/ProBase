@@ -36,6 +36,10 @@ class RoomEnvelopeRepository @Inject constructor(
         dao.insertOrUpdate(envelope.toEntity())
     }
 
+    override suspend fun deleteEnvelope(envelopeId: String) {
+        dao.deleteById(envelopeId)
+    }
+
     private fun EnvelopeEntity.toDomain(): Envelope {
         val categories = try {
             Json.decodeFromString<List<String>>(categoryIdsJson)

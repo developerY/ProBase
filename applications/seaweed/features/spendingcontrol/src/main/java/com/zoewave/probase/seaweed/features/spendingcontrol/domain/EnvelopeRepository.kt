@@ -7,4 +7,6 @@ interface EnvelopeRepository {
     suspend fun getEnvelopeForCategory(categoryId: String): Envelope?
     suspend fun updateSpentAmount(envelopeId: String, amountCents: Long)
     suspend fun saveEnvelope(envelope: Envelope)
+    suspend fun deleteEnvelope(envelopeId: String)
+
 }

@@ -30,7 +30,8 @@ class SmartReceiptViewModel @Inject constructor(
     private val imageLoader: ImageLoader,
     private val networkStatsProvider: NetworkStatsProvider,
     private val transactionRepo: TransactionRepository,
-    private val financialRepo: FinancialRepository
+    private val financialRepo: FinancialRepository,
+    private val categoryRepo: com.zoewave.probase.seaweed.data.CategoryRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<SmartReceiptUiState>(SmartReceiptUiState.Idle())
@@ -106,7 +107,7 @@ class SmartReceiptViewModel @Inject constructor(
             val transaction = Transaction(
                 id = UUID.randomUUID().toString(),
                 amountCents = CurrencyUtils.toCents(amount),
-                categoryId = draft.category ?: "general_id",
+                categoryId = resolveCategoryId(draft.category ?: "General"),
                 description = draft.merchant ?: "Unknown Merchant",
                 timestamp = System.currentTimeMillis(),
                 receiptUri = draft.photoUri,
@@ -120,4 +121,13 @@ class SmartReceiptViewModel @Inject constructor(
     fun reset() {
         _uiState.value = SmartReceiptUiState.Idle()
     }
+
+    private suspend fun resolveCategoryId(categoryNameOrId: String): String {
+        val existing = categoryRepo.getCategoryByName(categoryNameOrId)
+        if (existing != null) return existing.id
+        val generatedId = java.util.UUID.randomUUID().toString()
+        categoryRepo.saveCategory(com.zoewave.probase.seaweed.model.Category(id = generatedId, name = categoryNameOrId, defaultType = com.zoewave.probase.seaweed.model.SpendingType.WANT, icon = "🏷️"))
+        return generatedId
+    }
 }
+

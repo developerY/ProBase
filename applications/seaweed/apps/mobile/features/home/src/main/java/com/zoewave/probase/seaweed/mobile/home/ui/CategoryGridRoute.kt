@@ -71,7 +71,7 @@ fun CategoryGridScreen(
     navTo: (SeaweedDestination) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var categoryToDelete by remember { mutableStateOf<String?>(null) }
+    var categoryToDelete by remember { mutableStateOf<CategoryOverview?>(null) }
     var showMenu by remember { mutableStateOf(false) }
     var showAddDialog by remember { mutableStateOf(false) }
     var showCombineSheet by remember { mutableStateOf(false) }
@@ -110,7 +110,7 @@ fun CategoryGridScreen(
                 CategoryGridContent(
                     categories = uiState.profile.categoryOverviews,
                     onCategoryClick = { navTo(SeaweedDestination.Transactions(it.name)) },
-                    onCategoryDelete = { categoryToDelete = it.name },
+                    onCategoryDelete = { categoryToDelete = it },
                     modifier = Modifier.padding(padding)
                 )
 
@@ -126,10 +126,10 @@ fun CategoryGridScreen(
 
                 if (showCombineSheet) {
                     CombineCategoriesBottomSheet(
-                        categories = uiState.profile.categoryOverviews.map { it.name },
+                        categories = uiState.profile.categoryOverviews,
                         onDismiss = { showCombineSheet = false },
-                        onCombine = { from, to ->
-                            onEvent(HomeUiEvent.CombineCategories(from, to))
+                        onCombine = { fromId, toId ->
+                            onEvent(HomeUiEvent.CombineCategories(fromId, toId))
                             showCombineSheet = false
                         }
                     )
@@ -140,10 +140,10 @@ fun CategoryGridScreen(
 
     if (categoryToDelete != null) {
         DeleteCategoryConfirmDialog(
-            categoryName = categoryToDelete!!,
+            categoryName = categoryToDelete!!.name,
             onDismiss = { categoryToDelete = null },
             onConfirm = {
-                onEvent(HomeUiEvent.DeleteCategory(categoryToDelete!!))
+                onEvent(HomeUiEvent.DeleteCategory(categoryToDelete!!.id))
                 categoryToDelete = null
             }
         )
@@ -327,7 +327,7 @@ private fun CombineCategoriesBottomSheet(
             }
 
             Button(
-                onClick = { onCombine(fromCategory, toCategory) },
+                onClick = { if (fromCategory != null && toCategory != null) onCombine(fromCategory!!.id, toCategory!!.id) },
                 modifier = Modifier.fillMaxWidth(),
                 enabled = fromCategory.isNotBlank() && toCategory.isNotBlank() && fromCategory != toCategory
             ) {

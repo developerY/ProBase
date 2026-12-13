@@ -57,3 +57,6 @@ We may update our Privacy Policy periodically. You are encouraged to review this
 
 ### 9. Contact Us
 If you have questions regarding our privacy architecture, please contact us at: **Developer@ZoeWave.com**.
+### 10. Online Policy
+This Privacy Policy is also available online at: https://zoewave.com/seaweed/privacy_policy.html
+

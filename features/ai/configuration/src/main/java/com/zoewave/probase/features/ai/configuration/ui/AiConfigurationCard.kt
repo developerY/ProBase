@@ -286,7 +286,7 @@ fun AiConfigurationCardContent(
                     val infoBoxText = when (selectedPrimaryAi) {
                         "Download AI (Local Execution)" -> "Download and execute models locally on device."
                         "Bring Your Own Key (BYOK)" -> "Execute using your personal Gemini API key."
-                        "Firebase AI Logic (Cloud)" -> "Route requests through a secure Firebase proxy. Protects your quota and ensures data privacy via App Check.\n\nActive Firebase Models:\n• gemini-3.8-flash (Primary)\n• gemini-2.5-flash (Secondary)\n• gemini-flash-lite-latest (Fast Fallback)"
+                        "Firebase AI Logic (Cloud)" -> "Route requests through a secure Firebase proxy. Protects your quota and ensures data privacy via App Check.\n\nActive Firebase Models:\n• gemini-3.8-flash (Primary)\n• gemini-flash-lite-latest (Secondary)\n• gemini-flash-lite-latest (Fast Fallback)"
                         "On-Device Local AI (Gemini Nano)" -> {
                             if (uiState.isLocalAiAvailable) {
                                 "Gemini Nano executes deterministically before reaching out to cloud providers if hardware is available."
@@ -665,7 +665,7 @@ private fun AiConfigurationCardExpandedPreview() {
                 useByokKey = false,
                 isLocalAiAvailable = true,
                 useFirebaseVertexAi = true,
-                availableModels = listOf("gemini-3.8-flash", "gemini-2.5-flash")
+                availableModels = listOf("gemini-3.8-flash", "gemini-flash-lite-latest")
             ),
             onEvent = {},
             title = "AI Configuration",
