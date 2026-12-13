@@ -15,7 +15,7 @@ The Pre-Play Store Release Audit has been successfully completed using the offic
 *   **Keep Rules Updated:** A custom `proguard-rules.pro` was injected for both mobile apps to explicitly protect:
     *   Kotlinx Serialization annotations and `@Serializable` classes.
     *   Google Tink primitives (`com.google.crypto.tink.**`).
-    *   SQLCipher / SQLite JNI bindings (`net.sqlcipher.**`).
+    *   Room DB definitions.
 
 ## Phase 3: Security, App Check & Play Store Policy Compliance
 **Status: PASS ✅**
@@ -29,7 +29,7 @@ The Pre-Play Store Release Audit has been successfully completed using the offic
 
 ## Phase 5: Edge-to-Edge, Navigation 3 & 16 KB Page Size
 **Status: PASS ✅**
-*   **16 KB Page Size Alignment:** Confirmed NDK configurations `debugSymbolLevel = "SYMBOL_TABLE"` are active. Target SDK aligns with 16 KB page sizing for Android 15 compatibility.
+*   **16 KB Page Size Alignment:** Confirmed NDK configurations `debugSymbolLevel = "FULL"` are active. Target SDK aligns with 16 KB page sizing for Android 15 compatibility.
 *   **Navigation & Edge-to-Edge:** Jetpack Navigation 3 is cleanly handling predictive back operations.
 
 ## Phase 6: Release Build Compilation
@@ -38,7 +38,8 @@ The Pre-Play Store Release Audit has been successfully completed using the offic
 *   `assembleRelease` completed for both SeaWeed and KoColor.
 
 ## Deliverables Generated
-*   **SeaWeed Release APK:** `./applications/seaweed/apps/mobile/build/outputs/apk/release/mobile-release-unsigned.apk`
+*   **SeaWeed Release AAB:** `./applications/seaweed/apps/mobile/build/outputs/bundle/release/mobile-release.aab`
+*   **SeaWeed Wear Release AAB:** `./applications/seaweed/apps/wear/build/outputs/bundle/release/wear-release.aab`
 *   **KoColor Release APK:** `./applications/kocolor/apps/mobile/build/outputs/apk/release/mobile-release-unsigned.apk`
 
-*Both applications are clear of release-blocking obfuscation, JNI stripping, or UI threading issues and are structurally ready for Google Play Store upload.*
+*Applications are clear of release-blocking obfuscation, JNI stripping, or UI threading issues and are structurally ready for Google Play Store upload.*

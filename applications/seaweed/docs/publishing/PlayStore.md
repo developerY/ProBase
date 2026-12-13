@@ -23,6 +23,9 @@ Your financial data belongs to you. Period.
 *   **No Accounts Required**: No emails, no logins, no central servers.
 *   **BYOK Intelligence**: Optionally provide your own Gemini API Key to enable high-fidelity extraction while maintaining absolute sovereignty over your data.
 
+#### 🌎 US-ONLY (ALPHA)
+Please note that this Alpha release is currently optimized exclusively for US Currency (USD).
+
 #### ✨ MODERN ANDROID EXCELLENCE
 Experience a "Gold Standard" interface built with the latest Modern Android Development (MAD) principles.
 *   **100% Jetpack Compose**: Reactive, fluid, and responsive UI.

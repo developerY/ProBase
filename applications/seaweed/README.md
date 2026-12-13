@@ -31,7 +31,7 @@ The Wear OS app is modularized for performance and follows modern best practices
 ### ✨ Key Features
 *   **Real Money Glance**: Instantly see your remaining flexible money.
 *   **Fixed Cost List**: Quick view of all upcoming recurring bills and their monthly impact.
-*   **Recent Spend**: View latest transactions synced from your phone.
+*   **Standalone Entry**: Quick standalone transaction entry directly from your watch.
 
 ---
 
@@ -45,10 +45,10 @@ The Wear OS app is modularized for performance and follows modern best practices
 *   **Type-Safe Navigation**: Driven by the `Nav3` framework with centralized route definitions.
 
 ### 📦 Feature Modules
-*   `:features:home` — The "Real Money" dashboard and overview.
-*   `:features:bills` — Management of all recurring and cyclic expenses.
-*   `:features:transaction` — Daily expense tracking and category management.
-*   `:features:settings` — Theme configuration and profile setup.
+*   `:applications:seaweed:features:cashflow` — The "Real Money" dashboard and overview.
+*   `:applications:seaweed:features:spendingcontrol` — Envelope management.
+*   `:applications:seaweed:features:receiptcapture` — Daily expense tracking and category management.
+*   `:applications:seaweed:apps:mobile:features:home` — Mobile home screen and dashboard.
 
 ---
 
