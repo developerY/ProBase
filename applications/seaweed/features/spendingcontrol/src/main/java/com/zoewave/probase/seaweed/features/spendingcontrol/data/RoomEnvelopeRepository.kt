@@ -33,6 +33,10 @@ class RoomEnvelopeRepository @Inject constructor(
     }
 
     override suspend fun saveEnvelope(envelope: Envelope) {
+    override suspend fun deleteEnvelope(envelopeId: String) {
+        dao.deleteById(envelopeId)
+    }
+
         dao.insertOrUpdate(envelope.toEntity())
     }
 

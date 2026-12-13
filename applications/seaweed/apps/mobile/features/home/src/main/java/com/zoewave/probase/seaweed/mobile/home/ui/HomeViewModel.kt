@@ -11,6 +11,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -45,17 +46,20 @@ class HomeViewModel @Inject constructor(
                     repository.deleteTransaction(event.id)
                 }
                 is HomeUiEvent.DeleteCategory -> {
-                    repository.deleteTransactionsByCategory(event.category)
-                    budgetRepository.deleteBudget(event.category)
-                    categoryRepository.deleteCategory(event.category)
+                    repository.deleteTransactionsByCategory(event.categoryId)
+                    budgetRepository.deleteBudget(event.categoryId)
+                    categoryRepository.deleteCategory(event.categoryId)
                 }
                 is HomeUiEvent.CombineCategories -> {
-                    repository.updateTransactionsCategory(event.from, event.to)
-                    val fromBudget = budgetRepository.getBudget(event.from)
-                    val toBudget = budgetRepository.getBudget(event.to)
-                    // Merge logic not strictly suspending properly here if missing getBudget, will implement correctly in Dao
-                    budgetRepository.deleteBudget(event.from)
-                    categoryRepository.deleteCategory(event.from)
+                    repository.updateTransactionsCategory(event.fromId, event.toId)
+                    val fromBudget = budgetRepository.getBudget(event.fromId).firstOrNull()
+                    val toBudget = budgetRepository.getBudget(event.toId).firstOrNull()
+                    if (fromBudget != null) {
+                        val newLimit = (toBudget?.limitAmountCents ?: 0L) + fromBudget.limitAmountCents
+                        budgetRepository.saveBudget(com.zoewave.probase.seaweed.model.BudgetTarget(event.toId, newLimit))
+                    }
+                    budgetRepository.deleteBudget(event.fromId)
+                    categoryRepository.deleteCategory(event.fromId)
                 }
                 is HomeUiEvent.AddCategory -> { 
                     val id = java.util.UUID.randomUUID().toString()

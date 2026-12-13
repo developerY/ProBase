@@ -41,7 +41,7 @@ fun EnvelopeManagementUiRoute(
     modifier: Modifier = Modifier,
     viewModel: EnvelopeViewModel = hiltViewModel()
 ) {
-    val uiState by viewModel.uiState.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     EnvelopeManagementScreen(
         uiState = uiState,
