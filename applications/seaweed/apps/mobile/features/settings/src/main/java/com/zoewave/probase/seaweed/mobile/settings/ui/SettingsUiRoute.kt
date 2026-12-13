@@ -27,6 +27,9 @@ import com.zoewave.probase.seaweed.model.SeaweedThemeConfig
 import com.zoewave.probase.seaweed.model.ThemeMode
 import com.zoewave.probase.seaweed.model.UserSettings
 import com.zoewave.probase.seaweed.model.navigation.SeaweedDestination
+import androidx.compose.ui.platform.LocalUriHandler
+
+private const val PRIVACY_POLICY_URL = "https://zoewave.com/seaweed/privacy_policy.html"
 
 @Composable
 fun SettingsUiRoute(
@@ -68,9 +71,6 @@ internal fun SettingsUiRoute(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-const val PRIVACY_POLICY_URL = "https://zoewave.com/seaweed/privacy_policy.html"
-
-@Composable
 fun SettingsScreen(
     uiState: SettingsUiState,
     onEvent: (SettingsUiEvent) -> Unit,
@@ -107,6 +107,7 @@ private fun SettingsContent(
     modifier: Modifier = Modifier
 ) {
     val settings = uiState.settings
+    val uriHandler = LocalUriHandler.current
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -170,8 +171,7 @@ private fun SettingsContent(
                         label = stringResource(R.string.applications_seaweed_apps_mobile_features_settings_privacy_policy),
                         icon = Icons.Default.PrivacyTip,
                         onClick = { 
-                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_POLICY_URL))
-                            context.startActivity(intent)
+                            uriHandler.openUri(PRIVACY_POLICY_URL)
                         }
                     )
                     HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)

@@ -309,6 +309,7 @@ if [[ -d "$AI_SHARED_DIR" ]]; then
   while IFS= read -r bfile; do
     mod_dir=$(dirname "$bfile")
     [[ "$mod_dir" == "$AI_SHARED_DIR" ]] && continue
+    [[ "$mod_dir" == *"/model_pack" ]] && continue
     gradle_path=":$(echo "$mod_dir" | tr '/' ':')"
     AI_TEST_TASKS+=("${gradle_path}:testDebugUnitTest")
   done < <(find "$AI_SHARED_DIR" -maxdepth 3 \( -name "build.gradle.kts" -o -name "build.gradle" \) -not -path "*/build/*" 2>/dev/null | sort)
@@ -329,6 +330,7 @@ for mod_dir in "${MODULE_DIRS[@]}"; do
 done
 
 if [[ "$RUN_GRADLE" -eq 1 ]]; then
+  rm -f "$MOBILE_DIR/build/outputs/bundle/release/"*.aab 2>/dev/null || true
   if [[ ! -x "./gradlew" ]]; then
     fail "./gradlew not found or not executable in repo root"
     exit 1
@@ -1130,7 +1132,7 @@ for c in sorted(d["exported_components"]):
 section "11. REMAINING HUMAN-ONLY SIGN-OFFS"
 manual "Android Studio Signing: sign release AAB with SeaWeed.jks and re-run with --signed-aab <path> to verify signature"
 manual "Version Code: confirm versionCode ($M_VC) is strictly higher than every previous Play Console track upload"
-manual "Play Console Data Safety: confirm local-first local-first Android storage, Anonymous Auth, Play Integrity App Check, PII-redacted text-only cloud AI, and hosted Privacy Policy URL"
+manual "Play Console Data Safety: confirm local-first Android storage, Anonymous Auth, Play Integrity App Check, PII-redacted text-only cloud AI, and hosted Privacy Policy URL"
 manual "Firebase Console & Cloudflare Proxy: verify Anonymous Auth enabled, Play Integrity App Check registered for release SHA-256, and kocolor-gemma-proxy allows project $EXPECTED_PROJECT_NUMBER"
 manual "Signed Release AAB Device Smoke Test: scan a real receipt through Gears 1–8 (verify 0 UI freeze & CameraX clean close), test Airplane Mode deterministic lock, verify Envelope InterventionDialog, test Pocket Money Cash/Card/Split + Count & Sync, and run the 5-step AI Debug Telemetry test on both Gemini and Gemma."
 
