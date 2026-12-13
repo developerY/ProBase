@@ -73,7 +73,7 @@ class ByokAiProvider @Inject constructor() : AiProvider {
         }
 
         val normalizedModel = currentModelName.removePrefix("models/")
-        val url = "https://generativelanguage.googleapis.com/v1beta/models/$normalizedModel:generateContent?key=$apiKey"
+        val url = "https://generativelanguage.googleapis.com/v1beta/models/$normalizedModel:generateContent"
         
         val jsonBody = buildJsonObject {
             put("contents", buildJsonArray {

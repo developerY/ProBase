@@ -34,12 +34,11 @@ android {
                 "proguard-rules.pro"
             )
             ndk {
-                debugSymbolLevel = "SYMBOL_TABLE"
+                debugSymbolLevel = "FULL"
             }
         }
     }
 
-    assetPacks += setOf(":features:ai:model_pack")
 }
 
 dependencies {
@@ -53,7 +52,6 @@ dependencies {
     implementation(project(":applications:seaweed:features:receiptcapture"))
     implementation(project(":applications:seaweed:features:spendingcontrol"))
     implementation(project(":applications:seaweed:features:cashflow"))
-    implementation(project(":features:payment:stripe"))
     implementation(project(":features:ai:capture"))
     implementation(project(":features:ai:configuration"))
     implementation(project(":features:ai:firebase"))

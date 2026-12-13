@@ -250,10 +250,9 @@ class AddTransactionViewModel @Inject constructor(
                     )
                 }
                 
-                Log.d("AddTransactionVM", "Pipeline Result: ${output.finalInterpretation}")
 
             } catch (e: Exception) {
-                Log.e("AddTransactionVM", "AI Analysis failed", e)
+                
                 _uiState.update { it.copy(isLoading = false, errorMessage = "Failed to parse receipt: ${e.message}") }
             }
         }
@@ -324,7 +323,8 @@ class AddTransactionViewModel @Inject constructor(
             // ------------------------------------------
 
             PipelineGearLogger.d(PipelineGear.GEAR_8_DB_ENVELOPE, "GLOBAL") {
-                "Generated 4 HMAC-SHA256 EvidenceManifest digests; committed FinancialEventEntity(state=VERIFIED_FINAL) to SQLCipher DB."
+                "Saved plain transaction locally"
+
             }
 
             val transaction = Transaction(

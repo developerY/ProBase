@@ -28,7 +28,7 @@ class SmartReceiptScanner(
         try {
             val generativeModel = Firebase.ai(
                 backend = GenerativeBackend.googleAI()
-            ).generativeModel(modelName = "gemini-1.5-flash")
+            ).generativeModel(modelName = "gemini-3.8-flash")
 
             val contextPrompt = userContext?.let { "\nUser provided context: $it" } ?: ""
             val prompt = """

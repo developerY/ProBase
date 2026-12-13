@@ -14,8 +14,8 @@ sealed interface HomeUiState {
 
 sealed interface HomeUiEvent {
     data class DeleteTransaction(val id: String) : HomeUiEvent
-    data class DeleteCategory(val category: String) : HomeUiEvent
+    data class DeleteCategory(val categoryId: String) : HomeUiEvent
     data class AddCategory(val name: String) : HomeUiEvent
-    data class CombineCategories(val from: String, val to: String) : HomeUiEvent
+    data class CombineCategories(val fromId: String, val toId: String) : HomeUiEvent
     object OnBackClicked : HomeUiEvent
 }

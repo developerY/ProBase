@@ -177,7 +177,7 @@ class GemmaRestFallbackProvider @Inject constructor(
     ): Result<AiExecutionResult> {
         Log.d("Gemma4Rest", ">>> DIRECT REQUEST TO HOSTED GEMMA 4 (Model=$targetModel):\n$promptStr")
 
-        val url = "https://generativelanguage.googleapis.com/v1beta/models/$targetModel:generateContent?key=$apiKey"
+        val url = "https://generativelanguage.googleapis.com/v1beta/models/$targetModel:generateContent"
 
         val requestJson = buildJsonObject {
             putJsonArray("contents") {

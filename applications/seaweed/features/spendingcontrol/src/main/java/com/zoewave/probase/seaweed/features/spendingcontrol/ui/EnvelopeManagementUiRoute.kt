@@ -1,5 +1,7 @@
 package com.zoewave.probase.seaweed.features.spendingcontrol.ui
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
@@ -41,7 +43,7 @@ fun EnvelopeManagementUiRoute(
     modifier: Modifier = Modifier,
     viewModel: EnvelopeViewModel = hiltViewModel()
 ) {
-    val uiState by viewModel.uiState.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     EnvelopeManagementScreen(
         uiState = uiState,

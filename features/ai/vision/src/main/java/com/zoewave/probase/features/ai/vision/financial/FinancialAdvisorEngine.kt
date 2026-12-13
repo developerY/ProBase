@@ -27,7 +27,7 @@ class FinancialAdvisorEngine @Inject constructor(
         val model = Firebase.ai(
             backend = GenerativeBackend.googleAI()
         ).generativeModel(
-            modelName = modelName.ifBlank { "gemini-1.5-flash" }
+            modelName = modelName.ifBlank { "gemini-3.8-flash" }
         )
 
         val visionText = ocrEngine.extractText(bitmap)
