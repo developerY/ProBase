@@ -1,24 +1,23 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# SeaWeed — Full End-to-End Verification & Production Readiness Suite
+# SeaWeed — Full End-to-End Verification & Production Readiness Suite (Alpha R3+)
 # ==============================================================================
 # Covers:
 #   0. Tooling & Auto-ADB Resolution (reads local.properties sdk.dir)
-#   1. Git Scope, Tree Hygiene, Debug Leftovers, Firebase & Secret Leak Guard
-#   2. Full Gradle Build, Unit Tests (All SeaWeed Modules), Lint & R8 Bundle
-#   3. Test Quality, 8-Gear Suite Verification & JUnit Tally
+#   1. Git Scope, Tree Hygiene, Debug Leftovers, Stripe/Secret & Firebase Guards
+#   2. Full Gradle Build, Unit Tests (Settings-Verified SeaWeed Modules), Lint & R8 AAB
+#   3. Test Quality, 8-Gear, Database/Migration & Envelope Test Tally
 #   4. Deep Merged Release Manifest XML Audit (minSdk, targetSdk, Permissions,
-#      CAMERA feature, AD_ID removal, Firebase, SQLCipher/Tink Backup Rules)
+#      NFC/FGS/AD_ID removal, Stripe/Health leak guard, Firebase, Backup Rules)
 #   5. SeaWeed Production-Readiness Code, 8-Gear, Crypto, AI & 16 KB Audit
-#      (useLegacyPackaging, zero V1 multimodal bitmap shortcut, zero Double/Float
-#       money math, Dispatchers.Default off-main-thread, Tink/SQLCipher/migration
-#       safety, AppCheck PlayIntegrity gate, PipelineGearLogger release guard,
-#       shared FirebaseAiClient schema neutrality, CameraX ImageProxy cleanup,
-#       theme tokens & collectAsStateWithLifecycle)
-#   6. Privacy Policy, Store Copy, Release Docs & Live URL Parity Check
+#      (useLegacyPackaging, zero V1 multimodal bitmap shortcut, minor-unit math,
+#       Dispatchers.Default off-main-thread, Room migration safety, AppCheck
+#       PlayIntegrity gate, PipelineGearLogger release guard, shared
+#       FirebaseAiClient schema neutrality, theme tokens & collectAsStateWithLifecycle)
+#   6. Privacy Policy, Store Copy, Release Docs & Live Content/URL Parity Check
 #   7. Lint Baseline & Release Lint XML Audit
-#   8. Release AAB Binary Inspection, 16 KB ELF Alignment (SQLCipher/ML Kit),
-#      Baseline Profile & R8 Symbol Survival (+ optional signed-AAB verify)
+#   8. Release AAB Binary Inspection, 16 KB ELF Alignment, Baseline Profile,
+#      ProGuard Hygiene & R8 Symbol Survival (+ optional signed-AAB verify)
 #   9. On-Device Instrumented Tests + 16 KB Page Size & Cold-Launch Smoke Test
 #  10. Play Console Manifest Reference Snapshot
 #  11. Human-Only Pre-Submission Sign-Offs & Scoreboard
@@ -60,7 +59,7 @@ Options:
   (default)            Full Gradle build, unit tests across all SeaWeed modules,
                        lintRelease, bundleRelease (R8), AAB + 16 KB ELF alignment
                        inspection, merged manifest audit, SeaWeed 8-gear/crypto/AI
-                       code audits, and live Privacy Policy parity check.
+                       code audits, and live Privacy Policy content + parity check.
   --fast               Skip Gradle build/test execution; audit existing outputs only.
   --device             Auto-resolve adb (including local.properties), check device
                        PAGE_SIZE, run connectedDebugAndroidTest, and execute a live
@@ -200,7 +199,7 @@ fi
 
 # SW-003: Hardcoded App Check debug token guard
 HAS_DEBUG_TOKEN=$(src_search_i '44248c92-1d34-48c1-aa0e-d11d4d7f6d1d|appcheck:debugtokens' "${SEARCH_AI_TARGETS[@]}" \
-  | grep -E '\.(kt|java|xml|kts)$' || true)
+  | grep -E '^[^:]+\.(kt|java|xml|kts):' || true)
 if [[ -n "$HAS_DEBUG_TOKEN" ]]; then
   fail "SW-003: Found hardcoded Firebase App Check debug token in source files:"
   echo "$HAS_DEBUG_TOKEN" | sed 's/^/         | /'
@@ -289,21 +288,40 @@ else
   fail "Missing $MOBILE_DIR/google-services.json"
 fi
 
+# SW-009: Stripe / hardcoded test payment secret guard (R3-003)
+STRIPE_LEFTOVERS=$(src_search 'Stripe|PaymentSheet|pi_test_|pay_with_stripe' "$SEAWEED_DIR" \
+  | grep -E '^[^:]+\.(kt|xml|kts|gradle):' | grep -v '/src/test/' | grep -v '/src/androidTest/' || true)
+if [[ -n "$STRIPE_LEFTOVERS" ]]; then
+  fail "SW-009 (R3-003): Found Stripe / PaymentSheet / pi_test_ reference in SeaWeed sources:"
+  echo "$STRIPE_LEFTOVERS" | head -n 10 | sed 's/^/         | /'
+else
+  pass "SW-009: Zero Stripe / PaymentSheet / pi_test_ references in SeaWeed code, resources, or Gradle files"
+fi
+
 # ==============================================================================
 # 2. FULL GRADLE BUILD, UNIT TESTS, LINT & R8 BUNDLE
 # ==============================================================================
 section "2. GRADLE BUILD, UNIT TESTS, LINT & R8 BUNDLE"
 
-# Dynamically discover all Gradle sub-modules under applications/seaweed (excluding apps/mobile itself)
+SETTINGS_FILE=""
+[[ -f "settings.gradle.kts" ]] && SETTINGS_FILE="settings.gradle.kts"
+[[ -z "$SETTINGS_FILE" && -f "settings.gradle" ]] && SETTINGS_FILE="settings.gradle"
+
+# Dynamically discover Gradle sub-modules under applications/seaweed verified against settings.gradle(.kts)
 MODULE_DIRS=()
 while IFS= read -r bfile; do
   mod_dir=$(dirname "$bfile")
   [[ "$mod_dir" == "$SEAWEED_DIR" ]] && continue
   [[ "$mod_dir" == "$MOBILE_DIR" ]] && continue
+  gradle_path=":$(echo "$mod_dir" | tr '/' ':')"
+  if [[ -n "$SETTINGS_FILE" ]] && ! grep -qF "$gradle_path" "$SETTINGS_FILE"; then
+    warn "Orphaned SeaWeed module dir not in $SETTINGS_FILE (skipping tests — delete if unused): $mod_dir"
+    continue
+  fi
   MODULE_DIRS+=("$mod_dir")
 done < <(find "$SEAWEED_DIR" -maxdepth 4 \( -name "build.gradle.kts" -o -name "build.gradle" \) -not -path "*/build/*" 2>/dev/null | sort)
 
-# Also include shared :features:ai modules in unit test runs if present
+# Also include shared :features:ai modules in unit test runs if present (skip asset packs)
 AI_TEST_TASKS=()
 if [[ -d "$AI_SHARED_DIR" ]]; then
   while IFS= read -r bfile; do
@@ -311,6 +329,9 @@ if [[ -d "$AI_SHARED_DIR" ]]; then
     [[ "$mod_dir" == "$AI_SHARED_DIR" ]] && continue
     [[ "$mod_dir" == *"/model_pack" ]] && continue
     gradle_path=":$(echo "$mod_dir" | tr '/' ':')"
+    if [[ -n "$SETTINGS_FILE" ]] && ! grep -qF "$gradle_path" "$SETTINGS_FILE"; then
+      continue
+    fi
     AI_TEST_TASKS+=("${gradle_path}:testDebugUnitTest")
   done < <(find "$AI_SHARED_DIR" -maxdepth 3 \( -name "build.gradle.kts" -o -name "build.gradle" \) -not -path "*/build/*" 2>/dev/null | sort)
 fi
@@ -372,9 +393,9 @@ else
 fi
 
 # ==============================================================================
-# 3. JUNIT SCOREBOARD & 8-GEAR TEST QUALITY AUDIT
+# 3. JUNIT SCOREBOARD, 8-GEAR & DATABASE/ENVELOPE TEST QUALITY AUDIT
 # ==============================================================================
-section "3. JUNIT SCOREBOARD & 8-GEAR TEST QUALITY AUDIT"
+section "3. JUNIT SCOREBOARD & TEST QUALITY AUDIT"
 
 JUNIT_REPORT=$(python3 - "$SEAWEED_DIR" <<'PY'
 import sys, os, glob, xml.etree.ElementTree as ET
@@ -454,18 +475,33 @@ for req_suite in "StrictMoneyParser" "CoordinateTransformMapper" "BundleTrimmer"
   fi
 done
 
-# Optional Pocket Money suite check (passes if implemented, informs if not yet added)
-if echo "$EXECUTED_SUITES" | grep -qi "PocketMoney"; then
-  pass "Pocket Money test suite executed cleanly"
+# Check Room migration / database & Envelope test coverage (R3-001 / R3-011)
+DB_TEST_COUNT=$(echo "$JUNIT_REPORT" | grep "^MOD|${SEAWEED_DIR}/database|" | awk -F'|' '{s+=$3} END {print int(s)}')
+if [[ "${DB_TEST_COUNT:-0}" -gt 0 ]]; then
+  pass "Room database / migration tests executed: $DB_TEST_COUNT test(s) in :database"
 else
-  info "Pocket Money test suite not detected yet (add PocketMoneyCalculatorTest / TenderDetectionTest when Pocket Money is wired)"
+  warn "0 unit tests executed in ${SEAWEED_DIR}/database (add Room v1->v2->v3 migration & DAO tests)"
+fi
+
+ENV_TEST_COUNT=$(echo "$JUNIT_REPORT" | grep "^MOD|${SEAWEED_DIR}/features/spendingcontrol|" | awk -F'|' '{s+=$3} END {print int(s)}')
+if [[ "${ENV_TEST_COUNT:-0}" -gt 0 ]]; then
+  pass "Envelope / spending-control tests executed: $ENV_TEST_COUNT test(s)"
+else
+  warn "0 unit tests executed in ${SEAWEED_DIR}/features/spendingcontrol (add Envelope CRUD & override tests before Beta)"
+fi
+
+# Pocket Money calculator unit tests (calculator lives in :model; UI/DB deferred to Alpha 2)
+if echo "$EXECUTED_SUITES" | grep -qi "PocketMoney"; then
+  pass "Pocket Money calculator unit suite executed cleanly"
+else
+  info "Pocket Money calculator unit suite not detected"
 fi
 
 ANDROID_TEST_COUNT=$(find "$SEAWEED_DIR" -path "*/src/androidTest/*" -type f -name "*.kt" 2>/dev/null | wc -l | tr -d ' ')
 if [[ "${ANDROID_TEST_COUNT:-0}" -gt 0 ]]; then
   pass "Instrumentation test source(s) present: $ANDROID_TEST_COUNT Kotlin file(s) under src/androidTest"
 else
-  warn "0 instrumentation test files found under $SEAWEED_DIR/*/src/androidTest (add Compose/SQLCipher/Nav3 smoke tests)"
+  warn "0 instrumentation test files found under $SEAWEED_DIR/*/src/androidTest (add Compose/Room/Nav3 smoke tests)"
 fi
 
 IGNORED_TESTS=$(src_search "@Ignore" "$SEAWEED_DIR" | grep -E '/src/(test|androidTest)/' || true)
@@ -508,6 +544,7 @@ data = {
     "features": [],
     "meta_data": {},
     "app_attrs": {},
+    "all_components": [],
     "exported_components": []
 }
 
@@ -537,8 +574,10 @@ if app is not None:
         data["meta_data"][name] = val
     for tag in ("activity", "service", "receiver", "provider"):
         for c in app.findall(tag):
+            cname = c.attrib.get(NS + "name", "")
+            data["all_components"].append(tag + ":" + cname)
             if c.attrib.get(NS + "exported", "") == "true":
-                data["exported_components"].append(tag + ":" + c.attrib.get(NS + "name", ""))
+                data["exported_components"].append(tag + ":" + cname)
 
 print(json.dumps(data))
 PY
@@ -558,7 +597,7 @@ M_CLEAR=$(py_get 'print(d["app_attrs"].get("usesCleartextTraffic", ""))')
 
 info "Package=$M_PKG | versionCode=$M_VC | versionName=$M_VN | minSdk=$M_MIN | targetSdk=$M_TGT"
 [[ "$M_PKG" == "$APP_ID" ]] && pass "Package name matches $APP_ID" || fail "Unexpected package name: '$M_PKG'"
-[[ -n "$M_MIN" && "$M_MIN" -ge 26 ]] && pass "minSdk=$M_MIN valid for Keystore/Tink/SQLCipher/CameraX" || warn "minSdk='$M_MIN' (verify Tink/Keystore compatibility)"
+[[ -n "$M_MIN" && "$M_MIN" -ge 26 ]] && pass "minSdk=$M_MIN valid for Keystore/Tink/Room/CameraX" || warn "minSdk='$M_MIN' (verify Tink/Keystore compatibility)"
 [[ -n "$M_TGT" && "$M_TGT" -ge 35 ]] && pass "targetSdk=$M_TGT satisfies Google Play API 35+ requirement" || fail "targetSdk='$M_TGT' is below 35"
 [[ "$M_DBG" != "true" ]] && pass "Release manifest is not debuggable" || fail "Release manifest has android:debuggable=true!"
 [[ "$M_CLEAR" != "true" ]] && pass "Cleartext HTTP traffic is not enabled in release manifest" || fail "BLOCKER: usesCleartextTraffic=true found in financial app release manifest!"
@@ -573,12 +612,14 @@ else
   pass "Crashlytics & Analytics enabled by default in merged manifest"
 fi
 
-# Banned/unneeded permissions
+# Banned/unneeded permissions (includes NFC & FOREGROUND_SERVICE_DATA_SYNC)
 BANNED_PERMS=$(py_get '
 banned = {
     "com.google.android.gms.permission.AD_ID",
     "android.permission.ACCESS_ADSERVICES_AD_ID",
     "android.permission.ACCESS_ADSERVICES_ATTRIBUTION",
+    "android.permission.FOREGROUND_SERVICE_DATA_SYNC",
+    "android.permission.NFC",
     "android.permission.RECORD_AUDIO",
     "android.permission.ACCESS_FINE_LOCATION",
     "android.permission.ACCESS_COARSE_LOCATION",
@@ -594,7 +635,19 @@ if [[ -n "$BANNED_PERMS" ]]; then
   fail "Unneeded/privacy-sensitive permissions leaked into merged manifest:"
   echo "$BANNED_PERMS" | sed 's/^/         | /'
 else
-  pass "AD_ID, AdServices, Mic, Location, Contacts, SMS & legacy Storage permissions all absent"
+  pass "AD_ID, AdServices, NFC, FGS_DATA_SYNC, Mic, Location, Contacts, SMS & legacy Storage permissions all absent"
+fi
+
+# Guard against unused Stripe or Health Connect components leaking into merged manifest
+LEAKED_COMPS=$(py_get '
+bad = [c for c in d["all_components"] if "com.stripe.android." in c or "androidx.health." in c]
+print("\n".join(sorted(bad)))
+')
+if [[ -n "$LEAKED_COMPS" ]]; then
+  fail "BLOCKER (R3-003): Unused Stripe or Health Connect components leaked into merged manifest:"
+  echo "$LEAKED_COMPS" | sed 's/^/         | /'
+else
+  pass "Zero Stripe or Health Connect components in merged release manifest"
 fi
 
 HAS_CAMERA=$(py_get 'print(any(p["name"]=="android.permission.CAMERA" for p in d["permissions"]))')
@@ -619,19 +672,19 @@ ALLOW_BACKUP=$(py_get 'print(d["app_attrs"].get("allowBackup", ""))')
 BACKUP_RULE=$(py_get 'print(d["app_attrs"].get("fullBackupContent", ""))')
 EXTRACT_RULE=$(py_get 'print(d["app_attrs"].get("dataExtractionRules", ""))')
 if [[ "$ALLOW_BACKUP" == "false" ]]; then
-  pass "Backup disabled (allowBackup=false) — SQLCipher DB & Tink AndroidKeysetManager safe from cloud backup"
+  pass "Backup disabled (allowBackup=false) — Room DB & Tink AndroidKeysetManager safe from cloud backup"
 elif [[ -n "$BACKUP_RULE" && -n "$EXTRACT_RULE" ]]; then
   pass "Explicit backup rules declared (fullBackupContent='$BACKUP_RULE', dataExtractionRules='$EXTRACT_RULE')"
   BACKUP_XML_FILES=$(find "$MOBILE_DIR/src/main/res/xml" -type f \( -iname "*backup*" -o -iname "*extraction*" \) 2>/dev/null || true)
   if [[ -n "$BACKUP_XML_FILES" ]]; then
     if grep -q "sharedpref" $BACKUP_XML_FILES 2>/dev/null && grep -q "database" $BACKUP_XML_FILES 2>/dev/null; then
-      pass "Backup/extraction XML explicitly references both database and sharedpref exclusions (SQLCipher + Tink keysets)"
+      pass "Backup/extraction XML explicitly excludes both database (Room .db) and sharedpref (Tink keysets)"
     else
-      fail "BLOCKER: Backup XML must exclude BOTH database (SQLCipher .db) AND sharedpref (Tink AndroidKeysetManager keysets)!"
+      fail "BLOCKER: Backup XML must exclude BOTH database (Room .db) AND sharedpref (Tink AndroidKeysetManager keysets)!"
     fi
   fi
 else
-  fail "BLOCKER: allowBackup='$ALLOW_BACKUP' without BOTH fullBackupContent & dataExtractionRules risks backing up Tink keysets / SQLCipher DBs!"
+  fail "BLOCKER: allowBackup='$ALLOW_BACKUP' without BOTH fullBackupContent & dataExtractionRules risks backing up Tink keysets / Room DB!"
 fi
 
 # ==============================================================================
@@ -700,14 +753,24 @@ else
   pass "Zero fallbackToDestructiveMigration calls in SeaWeed production database code"
 fi
 
-# Check 4: Zero floating-point money parsing in StrictMoneyParser / PocketMoney
-FLOAT_MONEY=$(src_search '\.(toDouble|toDoubleOrNull|toFloat|toFloatOrNull)\s*\(' "$SEAWEED_DIR" \
-  | grep -E '(StrictMoneyParser|PocketMoney|ArithmeticReconciler).*\.kt:' | grep -v '/src/test/' || true)
-if [[ -n "$FLOAT_MONEY" ]]; then
+# Check 4A: Zero floating-point money parsing in deterministic engine
+FLOAT_ENGINE=$(src_search '\.(toDouble|toDoubleOrNull|toFloat|toFloatOrNull)\s*\(' "$SEAWEED_DIR" \
+  | grep -E '^[^:]*(StrictMoneyParser|PocketMoney|ArithmeticReconciler).*\.kt:' | grep -v '/src/test/' || true)
+if [[ -n "$FLOAT_ENGINE" ]]; then
   fail "BLOCKER: Floating-point money conversion found in deterministic financial engine:"
-  echo "$FLOAT_MONEY" | sed 's/^/         | /'
+  echo "$FLOAT_ENGINE" | sed 's/^/         | /'
 else
-  pass "Integer minor-unit math verified: zero Double/Float parsing in money engine & Pocket Money"
+  pass "Integer minor-unit math verified: zero Double/Float parsing in deterministic engine"
+fi
+
+# Check 4B: Visibility check for float write-path / scale math in ViewModels & Repositories (R3-004 / R3-005)
+FLOAT_WRITE_MATH=$(src_search '(\*\s*100\b|/\s*100\.0\b)' "$SEAWEED_DIR" \
+  | grep -E '^[^:]+\.kt:' | grep -v '/src/test/' | grep -v '/src/androidTest/' | grep -v 'CurrencyUtils' || true)
+if [[ -n "$FLOAT_WRITE_MATH" ]]; then
+  warn "R3-004/R3-005: Float/fixed-100 money math still present outside CurrencyUtils (refactor before non-USD/Beta):"
+  echo "$FLOAT_WRITE_MATH" | head -n 8 | sed 's/^/         | /'
+else
+  pass "Zero fixed *100 / /100.0 money math found outside CurrencyUtils"
 fi
 
 # Check 5: AppCheckInitializer strictly gates DebugAppCheckProviderFactory behind BuildConfig.DEBUG
@@ -739,8 +802,8 @@ else
   info "FirebaseAiClient.kt not found under $AI_SHARED_DIR (skipping shared client check)"
 fi
 
-# Check 7: Tink Streaming AEAD, HMAC manifest, BundleTrimmer PII cap & 30-day Purge Worker present
-for key_class in "TinkStreamingFileEncryptor" "BundleTrimmer" "PostLlmSemanticValidator" "SeaweedDiagnosticDelegate"; do
+# Check 7: Core Alpha components present (Gear 8 purge & ManifestHmacGenerator intentionally cut for Alpha)
+for key_class in "TinkStreamingFileEncryptor" "BundleTrimmer" "PostLlmSemanticValidator" "SeaweedDiagnosticDelegate" "EnvelopeDao"; do
   found_cls=$(find "$SEAWEED_DIR" -type f -name "*${key_class}*.kt" -not -path "*/build/*" 2>/dev/null | head -n 1 || true)
   if [[ -n "$found_cls" ]]; then
     pass "Core component present: $key_class ($found_cls)"
@@ -768,7 +831,7 @@ fi
 info "--- 5C. UI, CameraX & Compose Hygiene Checks ---"
 
 HARDCODED_DARK=$(src_search "Color\(0xFF0F0F0F\)|Color\(0xFF1E1E1E\)" "$SEAWEED_DIR" \
-  | grep -v '/src/test/' | grep -v 'Docs/' | grep -v '\.md' | grep -v 'theme/Color' || true)
+  | grep -E '^[^:]+\.kt:' | grep -v '/src/test/' | grep -v 'theme/Color' || true)
 if [[ -n "$HARDCODED_DARK" ]]; then
   warn "Hardcoded dark surface Color(0xFF0F0F0F / 0xFF1E1E1E) found (prefer MaterialTheme.colorScheme):"
   echo "$HARDCODED_DARK" | head -n 6 | sed 's/^/         | /'
@@ -786,7 +849,7 @@ else
 fi
 
 # ==============================================================================
-# 6. PRIVACY POLICY, STORE COPY, RELEASE DOCS & LIVE URL PARITY
+# 6. PRIVACY POLICY, STORE COPY, RELEASE DOCS & LIVE CONTENT/URL PARITY
 # ==============================================================================
 section "6. PRIVACY POLICY, STORE COPY & LIVE URL PARITY"
 
@@ -810,14 +873,21 @@ fi
 [[ -n "$PLAYSTORE_DOC" && -f "$PLAYSTORE_DOC" ]] && pass "PlayStore.md found: $PLAYSTORE_DOC" || warn "PlayStore.md not found under $SEAWEED_DIR"
 [[ -n "$RELEASE_DOC" && -f "$RELEASE_DOC" ]] && pass "Release documentation found: $RELEASE_DOC" || warn "Release.md not found under $SEAWEED_DIR"
 
+# Anchor strictly to Kotlin/XML sources so docs never match
 PRIV_URL=$(src_search "https://[^\"'[:space:])<>]+" "$SEAWEED_DIR" \
-  | grep -E '\.kt:|\.xml:' | grep -i "privacy" | grep -oE 'https://[^"'\''[:space:])<>]+' | head -n 1 || true)
+  | grep -E '^[^:]+\.(kt|xml):' | grep -v '/src/test/' | grep -i "privacy" | grep -oE 'https://[^"'\''[:space:])<>]+' | head -n 1 || true)
 if [[ -n "$PRIV_URL" ]]; then
   pass "In-app Privacy Policy URL wired: $PRIV_URL"
   if [[ "$SKIP_LIVE_NET" -eq 0 ]] && command -v curl >/dev/null 2>&1; then
-    HTTP_CODE=$(curl -A "Mozilla/5.0" -sL --retry 3 --retry-delay 2 -o /dev/null -w "%{http_code}" --max-time 15 "$PRIV_URL" 2>/dev/null || echo "000")
+    TMP_BODY=$(mktemp)
+    HTTP_CODE=$(curl -A "Mozilla/5.0" -sL --retry 3 --retry-delay 2 -o "$TMP_BODY" -w "%{http_code}" --max-time 15 "$PRIV_URL" 2>/dev/null || echo "000")
     if [[ "$HTTP_CODE" == "200" ]]; then
       pass "Live Privacy Policy URL returned HTTP 200"
+      if grep -qi "privacy" "$TMP_BODY" && grep -qi "seaweed" "$TMP_BODY"; then
+        pass "Live Privacy Policy page body verified (contains SeaWeed privacy policy content)"
+      else
+        fail "BLOCKER (R3-006): Live URL ($PRIV_URL) returned HTTP 200 but does NOT contain SeaWeed privacy policy text (possible homepage redirect!)"
+      fi
       if [[ "$PRIV_URL" == https://github.com/*/blob/* && -n "$PRIVACY_DOC" && -f "$PRIVACY_DOC" ]]; then
         RAW_URL=$(echo "$PRIV_URL" | sed 's#https://github.com/#https://raw.githubusercontent.com/#; s#/blob/#/#')
         TMP_LIVE=$(mktemp)
@@ -825,19 +895,20 @@ if [[ -n "$PRIV_URL" ]]; then
           if cmp -s "$PRIVACY_DOC" "$TMP_LIVE"; then
             pass "Live hosted policy on GitHub matches local $PRIVACY_DOC byte-for-byte!"
           else
-            warn "LIVE POLICY DRIFT: Hosted URL ($RAW_URL) differs from local $PRIVACY_DOC — push updated policy before Play submission!"
+            warn "LIVE POLICY DRIFT: Hosted URL ($RAW_URL) differs from local $PRIVACY_DOC — push updated policy to main before Play submission!"
           fi
         fi
         rm -f "$TMP_LIVE"
       fi
     else
-      fail "Live Privacy Policy URL returned HTTP $HTTP_CODE (must return HTTP 200 before submission)"
+      fail "Live Privacy Policy URL returned HTTP $HTTP_CODE (must return public HTTP 200 without login)"
     fi
+    rm -f "$TMP_BODY"
   else
     info "Skipped live HTTP check (--offline or curl unavailable)"
   fi
 else
-  fail "No in-app HTTPS Privacy Policy URL found under $SEAWEED_DIR"
+  fail "No in-app HTTPS Privacy Policy URL found in Kotlin/XML under $SEAWEED_DIR"
 fi
 
 # ==============================================================================
@@ -959,7 +1030,7 @@ PY
 
   UNALIGNED_LIBS=$(echo "$AAB_REPORT" | grep "^UNALIGNED|" | sed 's/^UNALIGNED|//' || true)
   if [[ -n "$UNALIGNED_LIBS" ]]; then
-    fail "BLOCKER: Native 64-bit .so library(ies) NOT 16 KB ELF-aligned (check SQLCipher / ML Kit versions!):"
+    fail "BLOCKER: Native 64-bit .so library(ies) NOT 16 KB ELF-aligned (check BundledSQLiteDriver / ML Kit versions!):"
     echo "$UNALIGNED_LIBS" | sed 's/^/         | /'
   elif [[ "${A_ALIGN64:-0}" -gt 0 ]]; then
     pass "16 KB ELF alignment PASSED: all $A_ALIGN64 64-bit native .so lib(s) have PT_LOAD p_align >= 16384"
@@ -976,14 +1047,19 @@ else
   fail "Release AAB not found under $MOBILE_DIR/build/outputs/bundle/release/"
 fi
 
-# ProGuard rules & R8 symbol survival for Serialization, Tink, SQLCipher & 8-Gear Engine
+# ProGuard rules & R8 symbol survival for Serialization, Tink, Room & 8-Gear Engine
 PROGUARD_FILE="$MOBILE_DIR/proguard-rules.pro"
 if [[ -f "$PROGUARD_FILE" ]]; then
   pass "proguard-rules.pro present"
-  if grep -qiE "serialization|sqlcipher|tink" "$PROGUARD_FILE"; then
-    pass "proguard-rules.pro contains explicit keep rules for Serialization / SQLCipher / Tink"
+  if grep -qiE "serialization|tink" "$PROGUARD_FILE"; then
+    pass "proguard-rules.pro contains explicit keep rules for Serialization & Tink"
   else
-    warn "Verify $PROGUARD_FILE has explicit keep rules for @Serializable models, SQLCipher JNI, and Tink"
+    warn "Verify $PROGUARD_FILE has explicit keep rules for @Serializable models and Tink"
+  fi
+  if grep -qiE "sqlcipher|kocolor" "$PROGUARD_FILE"; then
+    warn "R3-010: Stale sqlcipher/kocolor keep rules still present in $PROGUARD_FILE"
+  else
+    pass "No stale sqlcipher/kocolor rules in proguard-rules.pro"
   fi
 else
   fail "Missing $PROGUARD_FILE"
@@ -999,11 +1075,11 @@ if [[ -f "$MAPPING_FILE" ]]; then
     warn "Could not find SeaWeed Nav3 route symbols in R8 seeds.txt/mapping.txt — verify Navigation 3 keep rules"
   fi
 
-  CORE_R8_HITS=$(grep -E "DocumentPipelineOrchestrator|StrictMoneyParser|BundleTrimmer|PostLlmSemanticValidator|TinkStreamingFileEncryptor|ManifestHmacGenerator|FinancialDocumentDao" "$MAPPING_FILE" 2>/dev/null | head -n 12 || true)
+  CORE_R8_HITS=$(grep -E "DocumentPipelineOrchestrator|StrictMoneyParser|BundleTrimmer|PostLlmSemanticValidator|TinkStreamingFileEncryptor|SeaweedDatabase|EnvelopeDao" "$MAPPING_FILE" 2>/dev/null | head -n 12 || true)
   if [[ -n "$CORE_R8_HITS" ]]; then
-    pass "Core SeaWeed 8-Gear engine, Tink crypto & Room DAO classes compiled into release AAB"
+    pass "Core SeaWeed pipeline, Tink crypto, Room DB & Envelope DAO classes compiled into release AAB"
   else
-    fail "Core SeaWeed 8-Gear classes NOT found in release R8 mapping.txt!"
+    fail "Core SeaWeed engine/database classes NOT found in release R8 mapping.txt!"
   fi
 
   SERIAL_R8_HITS=$(grep -E "DocumentInterpretation\$\$serializer|LlmAnalysisBundle\$\$serializer" "$SEEDS_FILE" "$MAPPING_FILE" 2>/dev/null | head -n 6 || true)
@@ -1130,11 +1206,11 @@ for c in sorted(d["exported_components"]):
 # 11. HUMAN-ONLY PRE-SUBMISSION SIGN-OFFS & SCOREBOARD
 # ==============================================================================
 section "11. REMAINING HUMAN-ONLY SIGN-OFFS"
-manual "Android Studio Signing: sign release AAB with SeaWeed.jks and re-run with --signed-aab <path> to verify signature"
-manual "Version Code: confirm versionCode ($M_VC) is strictly higher than every previous Play Console track upload"
-manual "Play Console Data Safety: confirm local-first Android storage, Anonymous Auth, Play Integrity App Check, PII-redacted text-only cloud AI, and hosted Privacy Policy URL"
-manual "Firebase Console & Cloudflare Proxy: verify Anonymous Auth enabled, Play Integrity App Check registered for release SHA-256, and kocolor-gemma-proxy allows project $EXPECTED_PROJECT_NUMBER"
-manual "Signed Release AAB Device Smoke Test: scan a real receipt through Gears 1–8 (verify 0 UI freeze & CameraX clean close), test Airplane Mode deterministic lock, verify Envelope InterventionDialog, test Pocket Money Cash/Card/Split + Count & Sync, and run the 5-step AI Debug Telemetry test on both Gemini and Gemma."
+manual "Android Studio Signing: sign mobile release AAB with SeaWeed.jks and re-run with --signed-aab <path> to verify signature"
+manual "Version Code: confirm versionCode ($M_VC) is strictly higher than every previous Play Console track upload (and distinct from Wear if uploading both)"
+manual "Play Console Data Safety: declare Firebase Analytics, Crashlytics, Anonymous Auth, Play Integrity App Check, and optional PII-redacted cloud AI text processing truthfully (do NOT answer 'No' collection)"
+manual "Firebase Console & Cloudflare Proxy: verify Anonymous Auth enabled, Play App Signing SHA-256 registered for Play Integrity App Check, and kocolor-gemma-proxy allows project $EXPECTED_PROJECT_NUMBER"
+manual "Signed Release AAB Device Smoke Test: verify fresh install + v1->v3 upgrade, real receipt scan & R8 JSON parsing, mismatched-total review gate, Room Envelopes persisting across app restart, category add/combine/delete, zero test-data UI in release, and AI Debug Telemetry on Gemini + Gemma."
 
 section "FINAL END-TO-END SCOREBOARD"
 printf "${GREEN}PASS${NC}   : %d\n" "$PASS"
