@@ -18,7 +18,6 @@ enum class ThemeMode {
 @Serializable
 data class UserSettings(
     val monthlyIncome: Double = 5000.0,
-    val currency: String = "USD",
     val themeConfig: SeaweedThemeConfig = SeaweedThemeConfig.DEFAULT,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val isAiEnabled: Boolean = false,
