@@ -68,7 +68,7 @@ class EnvelopeViewModel @Inject constructor(
                     )
                 }
                 is EnvelopeUiEvent.DeleteEnvelope -> {
-                    repository.deleteEnvelope(event.envelopeId)
+                    repository.deleteEnvelope(event.id)
                 }
                 EnvelopeUiEvent.OnBackClicked -> { /* Handled in route */ }
             }
