@@ -36,10 +36,7 @@ The app uses industry-standard SDKs to monitor performance and anonymized usage 
 * [Firebase Crashlytics](https://firebase.google.com/support/privacy/) (For stability and bug reporting)
 * [Google Analytics for Firebase](https://firebase.google.com/policies/analytics) (For anonymized usage metrics)
 
-#### **B. Payment Providers (Optional)**
-Seaweed integrates with payment platforms (Stripe and Google Pay) to facilitate secure transactions. We do not store your credit card or sensitive financial credentials on our servers. All payment data is handled by the respective providers under their own policies.
-
-#### **C. User-Provided Intelligence (Optional)**
+#### **B. User-Provided Intelligence (Optional)**
 To enable AI receipt extraction, users may optionally provide a **Google Gemini API Key**.
 * **Local Storage:** Your API Key is stored exclusively in your device's secure local storage. 
 * **Governing Policies:** Your interactions with Gemini are governed by the [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy) and the [Google Privacy Policy](https://policies.google.com/privacy).
