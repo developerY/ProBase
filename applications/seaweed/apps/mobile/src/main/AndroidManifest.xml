@@ -1,17 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
-
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />
     <uses-permission android:name="android.permission.ACCESS_ADSERVICES_AD_ID" tools:node="remove" />
     <uses-permission android:name="android.permission.ACCESS_ADSERVICES_ATTRIBUTION" tools:node="remove" />
-
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.NFC" tools:node="remove" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" tools:node="remove" />
-
     <application
         android:name=".SeaweedApp"
         android:allowBackup="true"
@@ -22,27 +19,19 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.Seaweed">
+        <service android:name="androidx.health.platform.client.impl.sdkservice.HealthDataSdkService" tools:node="remove" tools:ignore="MissingClass" />
+        <service android:name="androidx.health.services.client.VersionApiService" tools:node="remove" tools:ignore="MissingClass" />
+        <service android:name="com.stripe.android.googlepaylauncher.callback.StripeGooglePayPaymentDataCallbacksService" tools:node="remove" tools:ignore="MissingClass" />
 
-        <service android:name="androidx.health.platform.client.impl.sdkservice.HealthDataSdkService" tools:node="remove" />
-        <service android:name="androidx.health.services.client.VersionApiService" tools:node="remove" />
-        <service android:name="com.stripe.android.googlepaylauncher.callback.StripeGooglePayPaymentDataCallbacksService" tools:node="remove" />
-
-        <activity
+                                <activity
             android:name=".MainActivity"
             android:exported="true"
             android:theme="@style/Theme.Seaweed">
-
-        <service android:name="androidx.health.platform.client.impl.sdkservice.HealthDataSdkService" tools:node="remove" />
-        <service android:name="androidx.health.services.client.VersionApiService" tools:node="remove" />
-        <service android:name="com.stripe.android.googlepaylauncher.callback.StripeGooglePayPaymentDataCallbacksService" tools:node="remove" />
-
-            <intent-filter>
+                                    <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-
-
         <provider
             android:name="androidx.startup.InitializationProvider"
             android:authorities="${applicationId}.androidx-startup"
@@ -53,6 +42,6 @@
                 android:value="androidx.startup"
                 tools:node="remove" />
         </provider>
+    
     </application>
-
 </manifest>
