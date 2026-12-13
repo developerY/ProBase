@@ -12,6 +12,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -32,6 +35,7 @@ fun SettingsUiRoute(
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
 
     SettingsScreen(
         uiState = uiState,
@@ -63,6 +67,9 @@ internal fun SettingsUiRoute(
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
+@Composable
+const val PRIVACY_POLICY_URL = "https://zoewave.com/seaweed/privacy_policy.html"
+
 @Composable
 fun SettingsScreen(
     uiState: SettingsUiState,
@@ -162,7 +169,10 @@ private fun SettingsContent(
                     SettingsLinkItem(
                         label = stringResource(R.string.applications_seaweed_apps_mobile_features_settings_privacy_policy),
                         icon = Icons.Default.PrivacyTip,
-                        onClick = { onEvent(SettingsUiEvent.NavigateTo(SeaweedDestination.PrivacyPolicy)) }
+                        onClick = { 
+                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_POLICY_URL))
+                            context.startActivity(intent)
+                        }
                     )
                     HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
                     SettingsLinkItem(

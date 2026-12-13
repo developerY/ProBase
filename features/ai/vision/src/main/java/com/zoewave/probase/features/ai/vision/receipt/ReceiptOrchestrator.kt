@@ -31,7 +31,7 @@ class ReceiptOrchestrator @Inject constructor(
         Log.d("SeaweedAI", ">>> RECEIPT ORCHESTRATOR INITIATED <<<")
         Log.d("SeaweedAI", "Has BYOK API Key: ${!apiKey.isNullOrBlank()}")
         Log.d("SeaweedAI", "Force Local AI: $forceLocalAi")
-        Log.d("SeaweedAI", "Model Preference: ${modelName ?: "Default (gemini-1.5-flash)"}")
+        Log.d("SeaweedAI", "Model Preference: ${modelName ?: "Default (gemini-3.8-flash)"}")
         Log.d("SeaweedAI", "==================================================")
 
         return try {

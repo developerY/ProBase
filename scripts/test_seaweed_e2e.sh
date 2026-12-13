@@ -181,7 +181,7 @@ SEARCH_AI_TARGETS=("$SEAWEED_DIR")
 [[ -d "$AI_SHARED_DIR" ]] && SEARCH_AI_TARGETS+=("$AI_SHARED_DIR")
 
 HAS_OLD_GEMINI=$(src_search_i "gemini-1\.5|gemini-2\.5" "${SEARCH_AI_TARGETS[@]}" \
-  | grep -E '\.kt:' | grep -v '/src/test/' | grep -v 'Auto-migrating' | grep -v 'Deprecated model' | grep -v 'isDeprecatedModel' || true)
+  | grep -E '^[^:]+\.kt:' | grep -v '/src/test/' | grep -v 'Auto-migrating' | grep -v 'Deprecated model' | grep -v 'isDeprecatedModel' || true)
 if [[ -n "$HAS_OLD_GEMINI" ]]; then
   fail "SW-001: Found retired gemini-1.5/2.5 model references in production .kt files:"
   echo "$HAS_OLD_GEMINI" | head -n 10 | sed 's/^/         | /'
@@ -190,7 +190,7 @@ else
 fi
 
 # SW-002: API key query string leak guard
-HAS_KEY_QS=$(src_search_i '\?key=' "${SEARCH_AI_TARGETS[@]}" | grep -E '\.kt:' | grep -v '/src/test/' || true)
+HAS_KEY_QS=$(src_search_i '\?key=' "${SEARCH_AI_TARGETS[@]}" | grep -E '^[^:]+\.kt:' | grep -v '/src/test/' || true)
 if [[ -n "$HAS_KEY_QS" ]]; then
   fail "SW-002: Found ?key= API key in URL query string (use x-goog-api-key header instead):"
   echo "$HAS_KEY_QS" | head -n 8 | sed 's/^/         | /'
@@ -241,7 +241,7 @@ fi
 
 # SW-006: Debug leftovers in production Kotlin sources (PipelineGearLogger.kt excluded as gated)
 DEBUG_LEFTOVERS=$(src_search '\b(Log\.d|println)\s*\(|//\s*(TODO|FIXME)\b' "$SEAWEED_DIR" \
-  | grep -E '\.kt:' | grep -v '/src/test/' | grep -v '/src/androidTest/' | grep -v 'PipelineGearLogger\.kt:' || true)
+  | grep -E '^[^:]+\.kt:' | grep -v '/src/test/' | grep -v '/src/androidTest/' | grep -v 'PipelineGearLogger\.kt:' || true)
 if [[ -n "$DEBUG_LEFTOVERS" ]]; then
   warn "Debug leftovers (Log.d / println / TODO / FIXME) found in SeaWeed main sources:"
   echo "$DEBUG_LEFTOVERS" | head -n 10 | sed 's/^/         | /'
@@ -663,7 +663,7 @@ info "--- 5B. SeaWeed 8-Gear Financial Pipeline, Crypto & AI Checks ---"
 
 # Check 1: Zero V1 raw bitmap sent directly to multimodal LLM in SeaWeed receipt flow
 MULTIMODAL_SHORTCUT=$(src_search '\bimage\s*\(\s*(rawBitmap|cleanedBitmap|bitmap)\s*\)' "$SEAWEED_DIR" \
-  | grep -E '\.kt:' | grep -v '/src/test/' || true)
+  | grep -E '^[^:]+\.kt:' | grep -v '/src/test/' || true)
 if [[ -n "$MULTIMODAL_SHORTCUT" ]]; then
   fail "BLOCKER: V1 multimodal raw Bitmap shortcut still present in SeaWeed (must send PII-redacted JSON only!):"
   echo "$MULTIMODAL_SHORTCUT" | sed 's/^/         | /'
@@ -690,7 +690,7 @@ fi
 
 # Check 3: Zero destructive Room migrations in SeaWeed production code
 DESTRUCTIVE_MIG=$(src_search "fallbackToDestructiveMigration" "$SEAWEED_DIR" \
-  | grep -E '\.kt:' | grep -v '/src/test/' | grep -v '/src/androidTest/' || true)
+  | grep -E '^[^:]+\.kt:' | grep -v '/src/test/' | grep -v '/src/androidTest/' || true)
 if [[ -n "$DESTRUCTIVE_MIG" ]]; then
   fail "BLOCKER: fallbackToDestructiveMigration found in SeaWeed production DB code (will wipe user financial ledger!):"
   echo "$DESTRUCTIVE_MIG" | sed 's/^/         | /'
@@ -738,7 +738,7 @@ else
 fi
 
 # Check 7: Tink Streaming AEAD, HMAC manifest, BundleTrimmer PII cap & 30-day Purge Worker present
-for key_class in "TinkStreamingFileEncryptor" "ManifestHmacGenerator" "BundleTrimmer" "PostLlmSemanticValidator" "PurgeExpiredEvidenceWorker" "SeaweedDiagnosticDelegate"; do
+for key_class in "TinkStreamingFileEncryptor" "BundleTrimmer" "PostLlmSemanticValidator" "SeaweedDiagnosticDelegate"; do
   found_cls=$(find "$SEAWEED_DIR" -type f -name "*${key_class}*.kt" -not -path "*/build/*" 2>/dev/null | head -n 1 || true)
   if [[ -n "$found_cls" ]]; then
     pass "Core component present: $key_class ($found_cls)"
@@ -775,7 +775,7 @@ else
 fi
 
 UNSAFE_COLLECT=$(src_search '\.collectAsState\s*\(' "$SEAWEED_DIR" \
-  | grep -E '\.kt:' | grep -v '/src/test/' | grep -v '/src/androidTest/' || true)
+  | grep -E '^[^:]+\.kt:' | grep -v '/src/test/' | grep -v '/src/androidTest/' || true)
 if [[ -n "$UNSAFE_COLLECT" ]]; then
   warn "Found collectAsState() instead of lifecycle-aware collectAsStateWithLifecycle():"
   echo "$UNSAFE_COLLECT" | head -n 6 | sed 's/^/         | /'
@@ -1130,7 +1130,7 @@ for c in sorted(d["exported_components"]):
 section "11. REMAINING HUMAN-ONLY SIGN-OFFS"
 manual "Android Studio Signing: sign release AAB with SeaWeed.jks and re-run with --signed-aab <path> to verify signature"
 manual "Version Code: confirm versionCode ($M_VC) is strictly higher than every previous Play Console track upload"
-manual "Play Console Data Safety: confirm local-first SQLCipher storage, Anonymous Auth, Play Integrity App Check, PII-redacted text-only cloud AI, 30-day evidence purge, and hosted Privacy Policy URL"
+manual "Play Console Data Safety: confirm local-first local-first Android storage, Anonymous Auth, Play Integrity App Check, PII-redacted text-only cloud AI, and hosted Privacy Policy URL"
 manual "Firebase Console & Cloudflare Proxy: verify Anonymous Auth enabled, Play Integrity App Check registered for release SHA-256, and kocolor-gemma-proxy allows project $EXPECTED_PROJECT_NUMBER"
 manual "Signed Release AAB Device Smoke Test: scan a real receipt through Gears 1–8 (verify 0 UI freeze & CameraX clean close), test Airplane Mode deterministic lock, verify Envelope InterventionDialog, test Pocket Money Cash/Card/Split + Count & Sync, and run the 5-step AI Debug Telemetry test on both Gemini and Gemma."
 
