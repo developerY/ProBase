@@ -1,0 +1,71 @@
+# SeaWeed Google Play Store Submission Guide
+
+This document outlines the step-by-step instructions for submitting the SeaWeed Android application (mobile and wear OS) to the Google Play Store, ensuring full compliance with Google Play Developer Policies.
+
+## 1. Prerequisites & Assets
+Before logging into the Google Play Console, ensure you have the following assets ready:
+*   **Signed AABs:** The release-signed Android App Bundles for both mobile and wear OS (`mobile-release.aab` and `wear-release.aab`).
+*   **Version Codes:** Verify that both AABs have unique and incremented `versionCode`s compared to previous uploads.
+*   **Privacy Policy URL:** Ensure `https://zoewave.com/seaweed/privacy_policy.html` is live and accessible.
+*   **Store Listing Assets:** App icon, feature graphic, screenshots (phone, tablet, and wear OS), short description, and full description.
+
+## 2. Play Console Policy Declarations
+Based on the SeaWeed architecture, the following declarations must be completed under **App content** in the Play Console (see screenshot reference).
+
+### Data Safety
+SeaWeed is a "Zero-Footprint" local-first app.
+*   **Data Collection & Security:**
+    *   *Does your app collect or share any of the required user data types?* **No**
+    *   *Is your app's data encrypted in transit?* **Yes** (Firebase Analytics/Crashlytics use HTTPS).
+    *   *Do you provide a way for users to request that their data be deleted?* **Yes** (Link to Data Deletion URL).
+*   *Note:* Since all financial data and receipt images are stored strictly on-device using Room and Tink, and are *never* transmitted to ZoeWave servers, you declare **No** for data collection of financial/personal info. The AI receipt processing uses ephemeral, in-memory transmission directly to Google APIs, which does not constitute "data collection" by the developer under Play policy.
+
+### Financial Features
+Google Play has strict policy requirements and a detailed questionnaire for apps dealing with finances. Answer the declaration exactly as follows to reflect SeaWeed's local-first utility architecture:
+*   *Does your app provide any financial features?* **Yes**
+*   *Which of the following financial features does your app provide?* 
+    *   ☑️ **Budgeting and expense tracking**
+    *   ❌ Do **NOT** select *Payments or money transfer*. (The Stripe and Google Pay dependencies were explicitly removed for Alpha).
+    *   ❌ Do **NOT** select *Personal loans*, *Banking*, *Cryptocurrency*, *Trading*, or *Investments*.
+*   *Is your app a licensed financial institution or regulated entity?* **No**. SeaWeed is a personal software utility, not a bank or lender.
+*   *Document Uploads / Licensing:* Because you only selected "Budgeting and expense tracking", you will **not** be prompted to upload financial regulatory licenses or proof of registration. If you are prompted for this, you have accidentally checked a regulated category (like lending or banking).
+*   *Contact Information:* Financial apps must have an active contact email. Ensure **Developer@ZoeWave.com** is listed in your store listing's contact details.
+*   *Terms and Conditions:* While simple budgeting apps have lower friction than loan apps, ensure your in-app Privacy Policy (and website) remains accessible, as reviewers check this for all financial tool declarations.
+
+### Health Apps
+*   *Is your app a health app?* **No**. (The `androidx.health` dependency was stripped).
+
+### Government Apps
+*   *Is your app developed by or on behalf of a government?* **No**.
+
+### Advertising ID
+*   *Does your app use an advertising ID?* **No**. (The `AD_ID` permission is explicitly removed in the manifest).
+
+### Target Audience and Content
+*   **Target Age Groups:** Select **13-15, 16-17, and 18 and over**.
+*   *Could your store listing unintentionally appeal to children?* **No**.
+
+### Content Ratings
+*   Complete the questionnaire. SeaWeed is a utility app with no violence, profanity, or mature content. Expect a rating of **Everyone** or **PEGI 3**.
+
+### Sign-in Details
+*   *Does your app require a login?* **No**. (SeaWeed uses Anonymous Auth and does not require user accounts).
+*   *Note:* Ensure the reviewers understand that no test credentials are required to access the core app features.
+
+### Ads
+*   *Does your app contain ads?* **No**.
+
+### Privacy Policy
+*   Enter the live URL: `https://zoewave.com/seaweed/privacy_policy.html`
+
+## 3. Creating the Release
+1.  Navigate to **Testing > Internal testing** (or Closed/Production).
+2.  Click **Create new release**.
+3.  **App Bundles:** Upload the signed `mobile-release.aab` and `wear-release.aab`.
+4.  **Release Notes:** Add release notes for this specific version.
+5.  **Save and Review:** Review any warnings.
+6.  **Rollout:** Click **Start rollout to Internal testing**.
+
+## 4. Post-Submission Checks
+*   Monitor the **Pre-launch report** in the Play Console for any crash or accessibility warnings generated by Firebase Test Lab devices.
+*   Keep the `test_seaweed_e2e.sh` scoreboard passing at `FAIL : 0` before any future updates.
