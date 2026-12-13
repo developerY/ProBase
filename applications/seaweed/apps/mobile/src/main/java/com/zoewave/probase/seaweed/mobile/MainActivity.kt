@@ -59,8 +59,6 @@ class MainActivity : ComponentActivity() {
             
         }
 
-        // Register Stripe EARLY in onCreate to avoid lifecycle crashes
-
         setContent {
             val windowSizeClass = calculateWindowSizeClass(this)
             val userSettings by userSettingsRepository.getUserSettings().collectAsStateWithLifecycle(null)

@@ -21,7 +21,6 @@
         android:theme="@style/Theme.Seaweed">
         <service android:name="androidx.health.platform.client.impl.sdkservice.HealthDataSdkService" tools:node="remove" tools:ignore="MissingClass" />
         <service android:name="androidx.health.services.client.VersionApiService" tools:node="remove" tools:ignore="MissingClass" />
-        <service android:name="com.stripe.android.googlepaylauncher.callback.StripeGooglePayPaymentDataCallbacksService" tools:node="remove" tools:ignore="MissingClass" />
 
                                 <activity
             android:name=".MainActivity"

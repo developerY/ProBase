@@ -123,10 +123,32 @@ class SmartReceiptViewModel @Inject constructor(
     }
 
     private suspend fun resolveCategoryId(categoryNameOrId: String): String {
-        val existing = categoryRepo.getCategoryByName(categoryNameOrId)
-        if (existing != null) return existing.id
+        val input = categoryNameOrId.trim()
+        
+        val byId = categoryRepo.getCategoryById(input)
+        if (byId != null) return byId.id
+        
+        val byName = categoryRepo.getCategoryByName(input)
+        if (byName != null) return byName.id
+        
+        val lowerInput = input.lowercase()
+        val mappedId = when {
+            lowerInput in listOf("uncategorized", "general", "general_id", "other", "misc", "misc_id") -> "general_id"
+            lowerInput in listOf("coffee", "dining", "restaurant", "food") -> "food_id"
+            else -> null
+        }
+        
+        if (mappedId != null) {
+            val mappedExisting = categoryRepo.getCategoryById(mappedId)
+            if (mappedExisting != null) return mappedExisting.id
+        }
+
+        if (input.matches(Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")) || input.endsWith("_id")) {
+            return "general_id"
+        }
+
         val generatedId = java.util.UUID.randomUUID().toString()
-        categoryRepo.saveCategory(com.zoewave.probase.seaweed.model.Category(id = generatedId, name = categoryNameOrId, defaultType = com.zoewave.probase.seaweed.model.SpendingType.WANT, icon = "🏷️"))
+        categoryRepo.saveCategory(com.zoewave.probase.seaweed.model.Category(id = generatedId, name = input, defaultType = com.zoewave.probase.seaweed.model.SpendingType.WANT, icon = "🏷️"))
         return generatedId
     }
 }

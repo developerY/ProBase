@@ -13,12 +13,14 @@ Before logging into the Google Play Console, ensure you have the following asset
 Based on the SeaWeed architecture, the following declarations must be completed under **App content** in the Play Console (see screenshot reference).
 
 ### Data Safety
-SeaWeed is a "Zero-Footprint" local-first app.
+SeaWeed is a local-first app, but it does leverage some standard cloud functionality.
 *   **Data Collection & Security:**
-    *   *Does your app collect or share any of the required user data types?* **No**
-    *   *Is your app's data encrypted in transit?* **Yes** (Firebase Analytics/Crashlytics use HTTPS).
-    *   *Do you provide a way for users to request that their data be deleted?* **Yes** (Link to Data Deletion URL).
-*   *Note:* Since all financial data and receipt images are stored strictly on-device using Room and Tink, and are *never* transmitted to ZoeWave servers, you declare **No** for data collection of financial/personal info. The AI receipt processing uses ephemeral, in-memory transmission directly to Google APIs, which does not constitute "data collection" by the developer under Play policy.
+    *   *Does your app collect or share any of the required user data types?* **Yes**.
+    *   **App activity and Diagnostics:** You must declare **Firebase Analytics** (app interactions/diagnostics) and **Firebase Crashlytics** (crash logs).
+    *   **Optional AI Data:** Declare optional ephemeral cloud AI receipt text processing (PII-redacted, encrypted in transit via HTTPS, not used to train models).
+    *   *Is your app's data encrypted in transit?* **Yes** (Firebase Analytics/Crashlytics and Google APIs use HTTPS).
+    *   *Do you provide a way for users to request that their data be deleted?* **Yes** (Link to `DataDeletion.md` URL).
+*   *Note:* Since all financial data and receipt images are stored strictly on-device using Room and Tink, you declare **No** for persistent data collection of financial/personal info.
 
 ### Financial Features
 Google Play has strict policy requirements and a detailed questionnaire for apps dealing with finances. Answer the declaration exactly as follows to reflect SeaWeed's local-first utility architecture:

@@ -34,6 +34,28 @@ object DatabaseModule {
             """.trimIndent())
         }
     }
+    val MIGRATION_2_3 = object : androidx.room3.migration.Migration(2, 3) {
+        override suspend fun migrate(connection: androidx.sqlite.SQLiteConnection) {
+            connection.execSQL("""
+                CREATE TABLE IF NOT EXISTS `user_settings_new` (
+                    `id` INTEGER NOT NULL, 
+                    `monthlyIncome` REAL NOT NULL, 
+                    `themeConfig` TEXT NOT NULL, 
+                    `themeMode` TEXT NOT NULL, 
+                    `isAiEnabled` INTEGER NOT NULL, 
+                    `aiModel` TEXT NOT NULL, 
+                    `useFirebaseVertexAi` INTEGER NOT NULL, 
+                    `useByokKey` INTEGER NOT NULL, 
+                    `useLocalAi` INTEGER NOT NULL, 
+                    PRIMARY KEY(`id`)
+                )
+            """.trimIndent())
+            connection.execSQL("INSERT INTO user_settings_new (id, monthlyIncome, themeConfig, themeMode, isAiEnabled, aiModel, useFirebaseVertexAi, useByokKey, useLocalAi) SELECT id, monthlyIncome, themeConfig, themeMode, isAiEnabled, aiModel, useFirebaseVertexAi, useByokKey, useLocalAi FROM user_settings")
+            connection.execSQL("DROP TABLE user_settings")
+            connection.execSQL("ALTER TABLE user_settings_new RENAME TO user_settings")
+        }
+    }
+
 
 
     @Provides
@@ -41,7 +63,7 @@ object DatabaseModule {
     fun provideSeaweedDatabase(@ApplicationContext ctx: Context): SeaweedDatabase =
         Room.databaseBuilder(ctx, SeaweedDatabase::class.java, SeaweedDatabase.DATABASE_NAME)
             .setDriver(BundledSQLiteDriver())
-            .addMigrations(MIGRATION_1_2)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
             .build()
 
     @Provides

@@ -76,8 +76,6 @@ import coil.compose.AsyncImage
 import com.zoewave.probase.core.ui.components.QuickExpenseBar
 import com.zoewave.probase.features.payment.googlepay.GooglePayConfig
 import com.zoewave.probase.features.payment.googlepay.ui.SeaweedGooglePayButton
-import com.zoewave.probase.features.payment.stripe.ui.LocalStripeLauncher
-import com.zoewave.probase.features.payment.stripe.ui.presentSeaweedPayment
 import com.zoewave.probase.seaweed.features.spendingcontrol.domain.InterventionAction
 import com.zoewave.probase.seaweed.features.spendingcontrol.domain.InterventionState
 import com.zoewave.probase.seaweed.features.spendingcontrol.ui.InterventionDialog
@@ -228,7 +226,6 @@ private fun AddTransactionContent(
     uiState: AddTransactionUiState,
     onEvent: (AddTransactionUiEvent) -> Unit
 ) {
-    val stripeLauncher = LocalStripeLauncher.current
     
     Column(
         modifier = Modifier
@@ -329,16 +326,8 @@ private fun AddTransactionContent(
             }
         }
 
-        SmartPurchaseGuidance(
-            onSave = { onEvent(AddTransactionUiEvent.SaveTransaction) },
-            onStripePay = { stripeLauncher?.presentSeaweedPayment("pi_test_123_secret_abc") },
-            stripeEnabled = stripeLauncher != null
-        )
-
-        SaveButton(
-            amount = uiState.amount,
-            tip = uiState.customTipAmount,
-            onClick = { onEvent(AddTransactionUiEvent.SaveTransaction) }
+        SmartGuidance(
+            onSave = { onEvent(AddTransactionUiEvent.SaveTransaction) }
         )
 
         TextButton(
@@ -489,10 +478,8 @@ private fun CategorySuggestions(
 }
 
 @Composable
-private fun SmartPurchaseGuidance(
+private fun SmartGuidance(
     onSave: () -> Unit,
-    onStripePay: () -> Unit,
-    stripeEnabled: Boolean
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
@@ -509,18 +496,7 @@ private fun SmartPurchaseGuidance(
             )
         }
 
-        Button(
-            onClick = onStripePay,
-            modifier = Modifier.fillMaxWidth().height(48.dp),
-            enabled = stripeEnabled,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = Color(0xFF635BFF),
-                contentColor = Color.White
-            ),
-            shape = RoundedCornerShape(12.dp)
-        ) {
-            Text(stringResource(R.string.applications_seaweed_apps_mobile_features_transaction_pay_with_stripe), fontWeight = FontWeight.Bold)
-        }
+
         
         Text(
             text = stringResource(R.string.applications_seaweed_apps_mobile_features_transaction_ai_guidance_desc),
