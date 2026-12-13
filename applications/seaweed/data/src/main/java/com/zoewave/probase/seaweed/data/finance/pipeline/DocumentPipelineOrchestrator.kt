@@ -140,13 +140,11 @@ class DocumentPipelineOrchestrator @Inject constructor(
         // =====================================================================
         // GEAR 5: SIGNED-LEDGER ARITHMETIC RECONCILIATION & DETERMINISTIC GATE
         // =====================================================================
-        // Placeholder for ArithmeticReconciler actual logic
-        val arithmeticSummary = ArithmeticValidationSummary(
-            reconciliationRuleUsed = "TAX_EXCLUSIVE",
-            receiptTotalReconciled = true, // Simulating a match for this implementation step
-            statementBalanceReconciled = null,
-            discrepancyMinorUnits = 0L,
-            notes = emptyList()
+        val arithmeticSummary = com.zoewave.probase.seaweed.model.finance.validation.ArithmeticReconciler.reconcile(
+            documentId = documentId,
+            family = com.zoewave.probase.seaweed.model.finance.validation.DocumentFamily.RECEIPT,
+            amountCandidates = extraction.amountCandidates,
+            tableRows = emptyList()
         )
 
         val gateDecision = DeterministicConfidenceGate.evaluate(

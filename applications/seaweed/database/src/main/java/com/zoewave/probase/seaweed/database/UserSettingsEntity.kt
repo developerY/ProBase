@@ -10,7 +10,6 @@ import com.zoewave.probase.seaweed.model.UserSettings
 data class UserSettingsEntity(
     @PrimaryKey val id: Int = 0, // Single row for user settings
     val monthlyIncome: Double,
-    val currency: String,
     val themeConfig: SeaweedThemeConfig,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val isAiEnabled: Boolean = false,
@@ -22,7 +21,6 @@ data class UserSettingsEntity(
 
 fun UserSettingsEntity.toDomain() = UserSettings(
     monthlyIncome = monthlyIncome,
-    currency = currency,
     themeConfig = themeConfig,
     themeMode = themeMode,
     isAiEnabled = isAiEnabled,
@@ -34,7 +32,6 @@ fun UserSettingsEntity.toDomain() = UserSettings(
 
 fun UserSettings.toEntity() = UserSettingsEntity(
     monthlyIncome = monthlyIncome,
-    currency = currency,
     themeConfig = themeConfig,
     themeMode = themeMode,
     isAiEnabled = isAiEnabled,

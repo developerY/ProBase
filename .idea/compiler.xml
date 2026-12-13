@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project version="4">
   <component name="CompilerConfiguration">
-    <bytecodeTargetLevel target="17" />
+    <bytecodeTargetLevel target="17">
+      <module name="ProBase.applications.seaweed.apps.mobile.features.review" target="21" />
+      <module name="ProBase.applications.seaweed.apps.mobile.features.smartcamera" target="21" />
+      <module name="ProBase.applications.seaweed.features.affordability" target="21" />
+      <module name="ProBase.applications.seaweed.features.main" target="21" />
+    </bytecodeTargetLevel>
   </component>
 </project>
