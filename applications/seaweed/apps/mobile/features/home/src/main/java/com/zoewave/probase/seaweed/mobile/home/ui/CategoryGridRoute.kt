@@ -1,6 +1,13 @@
 package com.zoewave.probase.seaweed.mobile.home.ui
 
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -9,8 +16,28 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Merge
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -280,12 +307,12 @@ private fun DeleteCategoryConfirmDialog(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CombineCategoriesBottomSheet(
-    categories: List<String>,
+    categories: List<com.zoewave.probase.seaweed.model.CategoryOverview>,
     onDismiss: () -> Unit,
     onCombine: (String, String) -> Unit
 ) {
-    var fromCategory by remember { mutableStateOf(categories.firstOrNull() ?: "") }
-    var toCategory by remember { mutableStateOf(categories.getOrNull(1) ?: categories.firstOrNull() ?: "") }
+    var fromCategory by remember { mutableStateOf(categories.firstOrNull()) }
+    var toCategory by remember { mutableStateOf(categories.getOrNull(1) ?: categories.firstOrNull()) }
     val sheetState = rememberModalBottomSheetState()
 
     ModalBottomSheet(
@@ -312,16 +339,16 @@ private fun CombineCategoriesBottomSheet(
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 CategoryPicker(
                     label = stringResource(R.string.applications_seaweed_apps_mobile_features_home_label_from),
-                    selected = fromCategory,
-                    options = categories,
-                    onSelected = { fromCategory = it },
+                    selected = fromCategory?.name ?: "",
+                    options = categories.map { it.name },
+                    onSelected = { name -> fromCategory = categories.find { it.name == name } },
                     modifier = Modifier.weight(1f)
                 )
                 CategoryPicker(
                     label = stringResource(R.string.applications_seaweed_apps_mobile_features_home_label_to),
-                    selected = toCategory,
-                    options = categories.filter { it != fromCategory },
-                    onSelected = { toCategory = it },
+                    selected = toCategory?.name ?: "",
+                    options = categories.filter { it != fromCategory }.map { it.name },
+                    onSelected = { name -> toCategory = categories.find { it.name == name } },
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -329,7 +356,7 @@ private fun CombineCategoriesBottomSheet(
             Button(
                 onClick = { if (fromCategory != null && toCategory != null) onCombine(fromCategory!!.id, toCategory!!.id) },
                 modifier = Modifier.fillMaxWidth(),
-                enabled = fromCategory.isNotBlank() && toCategory.isNotBlank() && fromCategory != toCategory
+                enabled = fromCategory != null && toCategory != null && fromCategory?.id != toCategory?.id
             ) {
                 Text(stringResource(CoreUiR.string.core_ui_action_combine))
             }
