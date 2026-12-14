@@ -26,6 +26,7 @@ This repository has been strictly structured for FDA Pre-Submission and Quality 
         * `PRIVACY_POLICY.md`: Full end-user privacy agreement.
         * `TERMS_OF_SERVICE.md`: Legal terms and general wellness disclaimers.
         * `MEDICAL_DISCLAIMER.md`: Strong liability boundaries declaring GoSwift is not a medical device.
+        * `DATA_DELETION.md`: Comprehensive local and Health Connect data deletion instructions.
     * `Graphics/`: Feature graphics and App Icons.
 * **`Archive/`**: Historical artifacts.
     * `GenAI/`, `Dev/`, `MetaMuse/`, and `AGENT_BUILD_SPEC.md` containing old task logs and legacy migration instructions.
