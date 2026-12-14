@@ -7,16 +7,18 @@
 - `android.permission.health.READ_STEPS`
 - `android.permission.health.READ_NUTRITION`
 - `android.permission.health.WRITE_NUTRITION`
+- `android.permission.health.READ_HYDRATION`
+- `android.permission.health.WRITE_HYDRATION`
 
 ## Feature Justification
-GoSwift uses Health Connect data strictly to improve caffeine tracking accuracy.
-- **Sleep Data**: Used to project clear-out times relative to wake-up and actual sleep patterns.
-- **Heart Rate & HRV**: Used in the optional deterministic decay modifier to represent activity levels influencing clearance rate.
-- **Steps & Active Calories**: Used to model baseline metabolic load.
-- **Nutrition**: Allows the user to dual-write recorded hydration back to Health Connect so other apps can consume it.
+GoSwift uses Health Connect data strictly to improve caffeine and energy tracking functionality.
+- **Sleep Data**: Used to analyze clear-out times relative to actual sleep patterns and provide feedback on potential caffeine disruption.
+- **Heart Rate & HRV**: Used to represent baseline physiological states to contextualize caffeine intake across the day.
+- **Steps**: Used to model baseline activity levels.
+- **Nutrition & Hydration**: GoSwift reads and dual-writes recorded caffeine/fluid intake back to Health Connect so other health apps can utilize the data seamlessly.
 
 ## Alternative Scrutiny
-There are no alternatives to Health Connect to access this cross-device telemetry securely on Android.
+There is no viable alternative to Health Connect to securely and privately access cross-device health telemetry on Android.
 
-## Data Isolation
-Data is processed entirely on-device and is never shared, sold, or synced with cloud servers for AI modeling.
+## Data Isolation & Security
+Health data is processed entirely on-device via a strict "Local-First" architecture. It is never shared, sold, or synced with remote servers. If the user opts into the Cloud AI features, a strict "Privacy Wall" ensures that raw health data (Sleep, Heart Rate, HRV, Steps) is stripped out entirely before any telemetry payload is sent to the cloud.

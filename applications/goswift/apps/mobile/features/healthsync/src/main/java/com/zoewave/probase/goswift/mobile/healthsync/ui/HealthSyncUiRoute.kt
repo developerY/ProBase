@@ -1,5 +1,6 @@
 package com.zoewave.probase.goswift.mobile.healthsync.ui
 
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -49,6 +50,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+
+private const val PRIVACY_POLICY_URL = "https://github.com/developerY/ProBase/blob/main/applications/goswift/Docs/PlayStore/Legal/PRIVACY_POLICY.md"
 
 @Composable
 fun HealthSyncUiRoute(
@@ -529,13 +532,11 @@ fun PeripheralCard(
 
 @Composable
 fun PrivacyPolicyLink() {
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
     androidx.compose.foundation.layout.Row(
         modifier = androidx.compose.ui.Modifier.fillMaxWidth().clickable(onClick = {
-            val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://zoewave.com/privacy"))
-            context.startActivity(intent)
-        })
-        ,
+            uriHandler.openUri(PRIVACY_POLICY_URL)
+        }),
         horizontalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
     ) {

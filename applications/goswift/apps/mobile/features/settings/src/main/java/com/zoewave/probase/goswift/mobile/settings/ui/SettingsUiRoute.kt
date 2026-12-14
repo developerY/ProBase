@@ -1,5 +1,6 @@
 package com.zoewave.probase.goswift.mobile.settings.ui
 
+
 import android.content.Intent
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -40,6 +41,8 @@ import androidx.health.connect.client.records.StepsRecord
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 
 import com.zoewave.probase.goswift.data.ThemeMode
+
+private const val PRIVACY_POLICY_URL = "https://github.com/developerY/ProBase/blob/main/applications/goswift/Docs/PlayStore/Legal/PRIVACY_POLICY.md"
 
 @Composable
 fun SettingsUiRoute(
@@ -677,13 +680,11 @@ fun DiagnosticRow(title: String, subtitle: String, onClick: () -> Unit) {
 
 @Composable
 fun PrivacyPolicyLink() {
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
     androidx.compose.foundation.layout.Row(
         modifier = androidx.compose.ui.Modifier.fillMaxWidth().clickable(onClick = {
-            val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://zoewave.com/privacy"))
-            context.startActivity(intent)
-        })
-        ,
+            uriHandler.openUri(PRIVACY_POLICY_URL)
+        }),
         horizontalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
     ) {
