@@ -6,11 +6,11 @@ plugins {
 }
 
 android {
-    namespace = "com.seacatz.app"
+    namespace = "com.zoewave.probase.seacatz.mobile"
     
 
     defaultConfig {
-        applicationId = "com.seacatz.app"
+        applicationId = "com.zoewave.probase.seacatz.mobile"
         
         
         versionCode = 3
