@@ -53,6 +53,7 @@ dependencies {
     implementation(project(":applications:gotmind:features:settings"))
     implementation(project(":applications:gotmind:features:memblox"))
     implementation(project(":applications:gotmind:features:mindwave"))
+    implementation(project(":applications:gotmind:features:calm"))
 
     implementation(libs.androidx.navigation3.runtime)
     implementation(libs.androidx.navigation3.ui)

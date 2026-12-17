@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Games
+import androidx.compose.material.icons.filled.SelfImprovement
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -52,6 +53,7 @@ import com.zoewave.probase.gotmind.model.TopLevelDestination
 
 val topLevelDestinations = listOf(
     TopLevelDestination(GotMindRoute.Games, Icons.Default.Games, R.string.nav_games),
+    TopLevelDestination(GotMindRoute.Calm, Icons.Default.SelfImprovement, R.string.nav_calm),
     TopLevelDestination(GotMindRoute.Leaderboard, Icons.Default.EmojiEvents, R.string.nav_leaderboard),
     TopLevelDestination(GotMindRoute.Settings, Icons.Default.Settings, R.string.nav_settings)
 )
@@ -127,6 +129,9 @@ class MainActivity : ComponentActivity() {
                                         GotMindRoute.Games -> GamesScreen(
                                             uiState = com.zoewave.probase.gotmind.features.games.GamesUiState,
                                             onEvent = {},
+                                            navTo = navigateTo
+                                        )
+                                        GotMindRoute.Calm -> com.zoewave.probase.gotmind.features.calm.ui.CalmScreen(
                                             navTo = navigateTo
                                         )
                                         GotMindRoute.Leaderboard -> {
