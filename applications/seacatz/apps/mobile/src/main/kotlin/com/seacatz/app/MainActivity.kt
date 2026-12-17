@@ -76,7 +76,7 @@ fun SeaCatzRootApp(
         coroutineScope.launch {
             if (granted) {
                 snackbarHostState.showSnackbar("Foreground location permitted. Centered on nearest coastal spot.")
-                viewModel.selectLocation("los-lances-norte")
+                viewModel.selectLocation("santa-barbara-leadbetter")
             } else {
                 snackbarHostState.showSnackbar("Location permission declined — manual coastal search remains fully available.")
             }

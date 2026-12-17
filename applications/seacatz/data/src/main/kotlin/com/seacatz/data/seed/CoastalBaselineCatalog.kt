@@ -36,6 +36,26 @@ object CoastalBaselineCatalog {
 
     val defaultLocations: List<CoastalLocation> = listOf(
         CoastalLocation(
+            id = "santa-barbara-leadbetter",
+            name = "Santa Barbara · Leadbetter Beach",
+            region = "California",
+            country = "United States",
+            latitude = 34.4025,
+            longitude = -119.6975,
+            timezoneId = "America/Los_Angeles",
+            locationType = LocationType.VERIFIED_LAUNCH,
+            isVerified = true,
+            isFavorite = true,
+            supportedActivities = listOf(ActivityType.WING_FOILING, ActivityType.SURFING, ActivityType.WINDSURFING, ActivityType.PADDLEBOARDING_SUP),
+            accessNotes = "Public beach access. Consistent afternoon sea breeze.",
+            localHazards = listOf(
+                "Thick kelp beds offshore can catch foils.",
+                "Beware of swimmers and other beachgoers near the point.",
+            ),
+            stationDistanceKm = 1.5,
+            gridResolutionLabel = "1.5 km to station",
+        ),
+        CoastalLocation(
             id = "los-lances-norte",
             name = "Los Lances Norte",
             region = "Tarifa, Cádiz",
@@ -157,6 +177,7 @@ object CoastalBaselineCatalog {
         val localNow = Instant.ofEpochMilli(nowEpochMs).atZone(zone)
 
         val (windKt, gustKt, windDir, waveM, waveS, waveDir, currentKt, waterC, airC) = when (location.id) {
+            "santa-barbara-leadbetter" -> SpotMetrics(14.0, 18.0, 245.0, 1.1, 9.0, 240.0, 0.4, 17.5, 22.0)
             "valdevaqueros" -> SpotMetrics(19.0, 24.0, 112.0, 0.9, 6.0, 248.0, 1.0, 16.6, 19.0)
             "user-pin-punta-paloma" -> SpotMetrics(17.0, 22.0, 115.0, 1.2, 7.0, 248.0, 1.1, 16.5, 18.5)
             "nazare-praia-norte" -> SpotMetrics(11.0, 14.0, 315.0, 2.4, 13.0, 295.0, 0.6, 15.2, 16.0)
