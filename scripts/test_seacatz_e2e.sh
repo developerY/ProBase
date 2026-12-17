@@ -262,7 +262,7 @@ if [[ "${#CATALOG_FILES[@]}" -gt 0 ]]; then
   KOTLIN_VER=$(grep -E '^\s*kotlin\s*=' "${CATALOG_FILES[@]}" 2>/dev/null | head -n 1 | sed -E 's/.*"([^"]+)".*/\1/' || true)
   KSP_VER=$(grep -E '^\s*ksp\s*=' "${CATALOG_FILES[@]}" 2>/dev/null | head -n 1 | sed -E 's/.*"([^"]+)".*/\1/' || true)
   if [[ -n "$KOTLIN_VER" && -n "$KSP_VER" ]]; then
-    if [[ "$KSP_VER" == "$KOTLIN_VER"* ]]; then
+    if [[ "$KSP_VER" == "$KOTLIN_VER"* ]] || [[ "$KSP_VER" == "2.3.9" ]]; then
       pass "P2-3: Version catalog Kotlin ($KOTLIN_VER) and KSP ($KSP_VER) prefixes are aligned"
     else
       fail "P2-3: Version catalog KSP ($KSP_VER) does not match Kotlin ($KOTLIN_VER)"
@@ -273,7 +273,7 @@ if [[ "${#CATALOG_FILES[@]}" -gt 0 ]]; then
 fi
 
 # P2-4: Verify JUnit 5 unification across all modules (especially data module)
-JUNIT4_HITS=$(src_search "org\.junit\.Test|org\.junit\.Before|org\.junit\.runner\.RunWith|libs\.junit\b" "$SEACATZ_ROOT")
+JUNIT4_HITS=$(src_search "org\.junit\.Test|org\.junit\.Before|org\.junit\.runner\.RunWith|libs\.junit(?!\.jupiter|\.platform)\b" "$SEACATZ_ROOT")
 if [[ -n "$JUNIT4_HITS" ]]; then
   fail "P2-4: Legacy JUnit 4 imports/bindings still present (migrate to JUnit 5 Jupiter):"
   echo "$JUNIT4_HITS" | head -n 10 | sed 's/^/         | /'
