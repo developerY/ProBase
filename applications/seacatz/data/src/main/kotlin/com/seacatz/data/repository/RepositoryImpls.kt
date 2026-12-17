@@ -120,9 +120,11 @@ class LocationRepositoryImpl @Inject constructor(
 ) : LocationRepository {
 
     private suspend fun ensureSeeded() {
-        if (locationDao.count() == 0) {
-            val now = System.currentTimeMillis()
-            val entities = CoastalBaselineCatalog.defaultLocations.map { loc ->
+        val now = System.currentTimeMillis()
+        val existingIds = locationDao.getAll().map { it.id }.toSet()
+        val missingDefaults = CoastalBaselineCatalog.defaultLocations.filter { it.id !in existingIds }
+        if (missingDefaults.isNotEmpty()) {
+            val entities = missingDefaults.map { loc ->
                 SavedLocationEntity(
                     id = loc.id,
                     locationJson = dataJson.encodeToString(loc),

@@ -22,6 +22,9 @@ interface LocationDao {
     @Query("SELECT COUNT(*) FROM saved_locations")
     suspend fun count(): Int
 
+    @Query("SELECT * FROM saved_locations")
+    suspend fun getAll(): List<SavedLocationEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(entity: SavedLocationEntity)
 
