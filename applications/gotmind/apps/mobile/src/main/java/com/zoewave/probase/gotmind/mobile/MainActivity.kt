@@ -54,7 +54,6 @@ import com.zoewave.probase.gotmind.model.TopLevelDestination
 val topLevelDestinations = listOf(
     TopLevelDestination(GotMindRoute.Games, Icons.Default.Games, R.string.nav_games),
     TopLevelDestination(GotMindRoute.Calm, Icons.Default.SelfImprovement, R.string.nav_calm),
-    TopLevelDestination(GotMindRoute.Leaderboard, Icons.Default.EmojiEvents, R.string.nav_leaderboard),
     TopLevelDestination(GotMindRoute.Settings, Icons.Default.Settings, R.string.nav_settings)
 )
 

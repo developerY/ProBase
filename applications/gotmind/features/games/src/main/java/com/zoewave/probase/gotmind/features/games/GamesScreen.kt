@@ -114,6 +114,21 @@ fun GamesScreen(
 
         // --- Future Placeholder 3 ---
         PlaceholderGameButton(stringResource(R.string.applications_gotmind_features_games_placeholder_3))
+
+        // --- Hall of Fame ---
+        Button(
+            onClick = { navTo(GotMindRoute.Leaderboard) },
+            modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 12.dp),
+            shape = RoundedCornerShape(16.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.tertiary
+            )
+        ) {
+            Text(
+                text = "Hall of Fame",
+                style = MaterialTheme.typography.titleLarge
+            )
+        }
     }
 }
 
