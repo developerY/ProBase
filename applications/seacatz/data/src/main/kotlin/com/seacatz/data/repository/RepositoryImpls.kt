@@ -222,7 +222,7 @@ class SafetyRepositoryImpl @Inject constructor(
             val defaults = activity.defaultPrepChecklist()
             defaults.mapIndexed { index, label ->
                 // Default first two items checked on Wing Foiling to mirror the Stitch safety design on first run
-                val defaultChecked = activity == ActivityType.WING_FOILING && index < 2
+                val defaultChecked = false
                 label to (savedMap[label] ?: defaultChecked)
             }.toMap()
         }

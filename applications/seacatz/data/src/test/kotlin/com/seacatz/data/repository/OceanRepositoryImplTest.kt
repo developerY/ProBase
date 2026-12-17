@@ -16,8 +16,8 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
-import org.junit.Before
-import org.junit.Test
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 
 class OceanRepositoryImplTest {
 
@@ -26,7 +26,7 @@ class OceanRepositoryImplTest {
     private lateinit var openMeteoAdapter: OpenMeteoProviderAdapter
     private lateinit var repository: OceanRepositoryImpl
 
-    @Before
+    @BeforeEach
     fun setup() {
         snapshotCacheDao = mockk(relaxed = true)
         locationDao = mockk(relaxed = true)

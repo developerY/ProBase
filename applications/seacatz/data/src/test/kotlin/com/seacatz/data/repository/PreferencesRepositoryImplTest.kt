@@ -15,15 +15,15 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Before
-import org.junit.Test
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 
 class PreferencesRepositoryImplTest {
 
     private lateinit var preferencesDao: PreferencesDao
     private lateinit var repository: PreferencesRepositoryImpl
 
-    @Before
+    @BeforeEach
     fun setup() {
         preferencesDao = mockk(relaxed = true)
         repository = PreferencesRepositoryImpl(preferencesDao)

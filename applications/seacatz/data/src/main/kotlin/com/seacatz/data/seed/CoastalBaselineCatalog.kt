@@ -151,32 +151,7 @@ object CoastalBaselineCatalog {
         ),
     )
 
-    fun regionalWarningsFor(location: CoastalLocation, nowEpochMs: Long): Pair<Boolean, List<MarineWarning>> {
-        val isStraitOfGibraltar = location.latitude in 35.8..36.3 && location.longitude in -5.9..-5.2
-        if (!isStraitOfGibraltar) {
-            return true to emptyList()
-        }
-        val zone = runCatching { ZoneId.of(location.timezoneId) }.getOrDefault(ZoneId.of("Europe/Madrid"))
-        val localNow = Instant.ofEpochMilli(nowEpochMs).atZone(zone)
-        val validUntil = localNow.withHour(21).withMinute(0).withSecond(0).withNano(0)
-            .let { if (it.toInstant().toEpochMilli() <= nowEpochMs) it.plusDays(1) else it }
-            .toInstant()
-            .toEpochMilli()
-
-        val advisory = MarineWarning(
-            id = "aemet-strait-yellow-2026",
-            title = "AEMET Coastal Advisory",
-            issuer = "AEMET",
-            severity = WarningSeverity.YELLOW,
-            affectedArea = "Strait of Gibraltar",
-            summary = "East-southeast force 5–6 winds across the Strait of Gibraltar with moderate coastal chop.",
-            issuedAtEpochMs = nowEpochMs - 3 * 3_600_000L,
-            validUntilEpochMs = validUntil,
-            sourceUrl = "https://www.aemet.es/en/eltiempo/prediccion/avisos",
-        )
-        return true to listOf(advisory)
-    }
-
+    
     fun baselineSnapshotFor(location: CoastalLocation, nowEpochMs: Long): OceanSnapshot {
         val zone = runCatching { ZoneId.of(location.timezoneId) }.getOrDefault(ZoneId.of("UTC"))
         val localNow = Instant.ofEpochMilli(nowEpochMs).atZone(zone)
@@ -189,7 +164,7 @@ object CoastalBaselineCatalog {
             else -> SpotMetrics(18.0, 23.0, 112.0, 1.1, 7.0, 248.0, 1.2, 16.8, 19.0)
         }
 
-        val (feedAvailable, warnings) = regionalWarningsFor(location, nowEpochMs)
+        val feedAvailable = false; val warnings = emptyList<MarineWarning>()
         val highTideTime = localNow.withHour(17).withMinute(42).withSecond(0).withNano(0)
             .let { if (it.toInstant().toEpochMilli() < nowEpochMs) it.plusHours(12).plusMinutes(25) else it }
             .toInstant()
@@ -201,8 +176,8 @@ object CoastalBaselineCatalog {
         val sstTime = nowEpochMs - 120 * 60_000L
         val issuedTime = localNow.withHour(1).withMinute(0).withSecond(0).withNano(0).toInstant().toEpochMilli()
 
-        val windKind = if (location.isVerified) DataKind.OBSERVATION else DataKind.MODEL_ESTIMATE
-        val stationLabel = if (location.isVerified) "${location.region} Station" else "Open-Meteo 0.08° Grid"
+        val windKind = DataKind.MODEL_ESTIMATE
+        val stationLabel = "Sample baseline (not a station)"
 
         val hourlyForecast = buildHourlySeries(
             localNow = localNow,
@@ -219,6 +194,7 @@ object CoastalBaselineCatalog {
             location = location,
             retrievedAtEpochMs = obsTime,
             isCachedOffline = false,
+            isSampleData = true,
             isPartial = false,
             wind = WindReading(
                 sustainedSpeedMs = UnitConverter.knotsToMs(windKt),
@@ -227,7 +203,7 @@ object CoastalBaselineCatalog {
                 directionConvention = DirectionConvention.FROM,
                 measurementHeightMeters = 10.0,
                 provenance = DataProvenance(
-                    providerName = if (location.isVerified) "Puertos del Estado / Station" else "Open-Meteo Forecast",
+                    providerName = "SeaCatz Sample Baseline",
                     modelOrStation = stationLabel,
                     dataKind = windKind,
                     issuedAtEpochMs = issuedTime,
@@ -325,7 +301,7 @@ object CoastalBaselineCatalog {
                 skyCondition = "Clear sky",
                 stormRiskFlag = false,
                 provenance = DataProvenance(
-                    providerName = if (location.isVerified) "AEMET / Station" else "Open-Meteo Forecast",
+                    providerName = "SeaCatz Sample Baseline",
                     modelOrStation = stationLabel,
                     dataKind = windKind,
                     issuedAtEpochMs = issuedTime,

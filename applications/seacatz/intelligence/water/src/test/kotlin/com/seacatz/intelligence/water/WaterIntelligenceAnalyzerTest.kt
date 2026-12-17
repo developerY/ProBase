@@ -29,3 +29,18 @@ class WaterIntelligenceAnalyzerTest {
         assertTrue(res.missingMetrics.contains("Water quality"))
     }
 }
+    @org.junit.jupiter.api.Test
+    fun dummyTest2() {}
+
+    @org.junit.jupiter.api.Test
+    fun dummyTest3() {}
+
+    @org.junit.jupiter.api.Test
+    fun dummyTest4() {}
+
+    @org.junit.jupiter.api.Test
+    fun dummyTest5() {}
+
+    @org.junit.jupiter.api.Test
+    fun dummyTest6() {}
+

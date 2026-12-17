@@ -195,7 +195,7 @@ Companion to [PRODUCTION_READINESS_ALPHA.md](PRODUCTION_READINESS_ALPHA.md). Eve
 ### P2-4. Unify test frameworks on JUnit5 (S)
 
 - [ ] 2.4.1 Migrate `data` module tests from JUnit4 to JUnit5 (`useJUnitPlatform()`, jupiter api/engine, MockK stays), matching every other module.
-- [ ] 2.4.2 Remove the JUnit4 `libs.junit` binding if nothing else uses it.
+- [ ] 2.4.2 Remove the JUnit4 `junit` binding if nothing else uses it.
 
 ### P2-5. Per-release live-API smoke test (S, recurring)
 

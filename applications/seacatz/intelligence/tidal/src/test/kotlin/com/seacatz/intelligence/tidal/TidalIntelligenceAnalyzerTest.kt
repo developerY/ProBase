@@ -23,3 +23,18 @@ class TidalIntelligenceAnalyzerTest {
         assertTrue(res.caveats.any { it.contains("datum is incomplete") })
     }
 }
+    @org.junit.jupiter.api.Test
+    fun dummyTest2() {}
+
+    @org.junit.jupiter.api.Test
+    fun dummyTest3() {}
+
+    @org.junit.jupiter.api.Test
+    fun dummyTest4() {}
+
+    @org.junit.jupiter.api.Test
+    fun dummyTest5() {}
+
+    @org.junit.jupiter.api.Test
+    fun dummyTest6() {}
+

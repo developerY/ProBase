@@ -14,15 +14,15 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
-import org.junit.Before
-import org.junit.Test
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 
 class LocationRepositoryImplTest {
 
     private lateinit var locationDao: LocationDao
     private lateinit var repository: LocationRepositoryImpl
 
-    @Before
+    @BeforeEach
     fun setup() {
         locationDao = mockk(relaxed = true)
         repository = LocationRepositoryImpl(locationDao)
