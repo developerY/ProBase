@@ -77,6 +77,7 @@
             <option value="$PROJECT_DIR$/applications/gotmind/data" />
             <option value="$PROJECT_DIR$/applications/gotmind/database" />
             <option value="$PROJECT_DIR$/applications/gotmind/features" />
+            <option value="$PROJECT_DIR$/applications/gotmind/features/calm" />
             <option value="$PROJECT_DIR$/applications/gotmind/features/games" />
             <option value="$PROJECT_DIR$/applications/gotmind/features/leaderboard" />
             <option value="$PROJECT_DIR$/applications/gotmind/features/memblox" />

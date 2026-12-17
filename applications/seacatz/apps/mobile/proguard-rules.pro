@@ -15,3 +15,4 @@
 
 -keep class okhttp3.** { *; }
 -keep class okio.** { *; }
+-dontwarn org.slf4j.impl.StaticLoggerBinder
