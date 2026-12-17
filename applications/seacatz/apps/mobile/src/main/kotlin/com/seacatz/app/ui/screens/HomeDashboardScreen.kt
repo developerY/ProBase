@@ -44,6 +44,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
@@ -146,14 +148,15 @@ fun HomeDashboardScreen(
 
                 // SeaCatz Brain Summary Card
                 if (report != null) {
+                    val alpha = if (snapshot?.isSampleData == true) 0.5f else 1.0f
                     Surface(
                         shape = RoundedCornerShape(16.dp),
-                        color = cs.surfaceContainerLowest,
-                        border = BorderStroke(1.dp, cs.outlineVariant),
+                        color = cs.surfaceContainerLowest.copy(alpha = alpha),
+                        border = BorderStroke(1.dp, cs.outlineVariant.copy(alpha = alpha)),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Column(
-                            modifier = Modifier.padding(16.dp),
+                            modifier = Modifier.padding(16.dp).alpha(alpha),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             Row(
@@ -269,6 +272,7 @@ fun HomeDashboardScreen(
                         } ?: "Gust N/A",
                         footerRight = wind?.provenance?.formatCompactAge(state.nowEpochMs) ?: "—",
                         onClick = { openSystem(IntelligenceSystemType.WIND) },
+                        isSampleData = snapshot?.isSampleData == true,
                     )
 
                     val waveTag = wave?.provenance?.dataKind?.badgeLabel ?: "N/A"
@@ -290,6 +294,7 @@ fun HomeDashboardScreen(
                         footerLeft = if (wave?.isOffshoreGridModel == true) "Offshore grid" else "Buoy obs",
                         footerRight = wave?.provenance?.formatCompactAge(state.nowEpochMs) ?: "—",
                         onClick = { openSystem(IntelligenceSystemType.WAVE) },
+                        isSampleData = snapshot?.isSampleData == true,
                     )
                 }
 
@@ -318,6 +323,7 @@ fun HomeDashboardScreen(
                         footerRight = tidal?.provenance?.distanceKm?.let { UnitConverter.formatDistance(it, unitSystem) }
                             ?: tidal?.provenance?.formatCompactAge(state.nowEpochMs) ?: "—",
                         onClick = { openSystem(IntelligenceSystemType.TIDAL) },
+                        isSampleData = snapshot?.isSampleData == true,
                     )
 
                     val waterIsPartial = water == null || water.waterQualityStatus == WaterQualityStatus.NO_READING
@@ -336,6 +342,7 @@ fun HomeDashboardScreen(
                         footerLeft = water?.tempDepthNote ?: "Surface temp",
                         footerRight = water?.provenance?.formatCompactAge(state.nowEpochMs) ?: "—",
                         onClick = { openSystem(IntelligenceSystemType.WATER) },
+                        isSampleData = snapshot?.isSampleData == true,
                     )
                 }
 
@@ -369,6 +376,7 @@ fun HomeDashboardScreen(
                         footerLeftColor = if (activeAdvCount > 0) cs.tertiary else cs.onSurfaceVariant,
                         footerRight = marine?.provenance?.formatCompactAge(state.nowEpochMs) ?: "—",
                         onClick = { openSystem(IntelligenceSystemType.MARINE) },
+                        isSampleData = snapshot?.isSampleData == true,
                     )
 
                     val weatherTag = weather?.provenance?.dataKind?.badgeLabel ?: "N/A"
@@ -386,6 +394,7 @@ fun HomeDashboardScreen(
                         footerLeft = weather?.skyCondition ?: "Unavailable",
                         footerRight = weather?.provenance?.formatCompactAge(state.nowEpochMs) ?: "—",
                         onClick = { openSystem(IntelligenceSystemType.WEATHER) },
+                        isSampleData = snapshot?.isSampleData == true,
                     )
                 }
             }
@@ -394,15 +403,16 @@ fun HomeDashboardScreen(
         // Section: Forecast Intelligence Summary Card (Sand tonal surface)
         if (report != null) {
             item(key = "forecast-summary-card") {
+                val alpha = if (snapshot?.isSampleData == true) 0.5f else 1.0f
                 Surface(
                     onClick = onNavigateForecast,
                     shape = RoundedCornerShape(16.dp),
-                    color = extended.sand,
-                    border = BorderStroke(1.dp, cs.outlineVariant),
+                    color = extended.sand.copy(alpha = alpha),
+                    border = BorderStroke(1.dp, cs.outlineVariant.copy(alpha = alpha)),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Column(
-                        modifier = Modifier.padding(16.dp),
+                        modifier = Modifier.padding(16.dp).alpha(alpha),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Row(
@@ -491,6 +501,7 @@ private fun ConditionMetricCard(
     footerLeftColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     footerRight: String,
     onClick: () -> Unit,
+    isSampleData: Boolean = false,
 ) {
     val cs = MaterialTheme.colorScheme
     Surface(
@@ -500,10 +511,12 @@ private fun ConditionMetricCard(
         border = BorderStroke(1.dp, cs.outlineVariant),
         modifier = modifier.defaultMinSize(minHeight = 148.dp),
     ) {
+        val alpha = if (isSampleData) 0.5f else 1.0f
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp),
+                .padding(12.dp)
+                .alpha(alpha),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
             Row(

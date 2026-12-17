@@ -27,7 +27,6 @@ import com.seacatz.data.seed.CoastalBaselineCatalog
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.util.UUID
 import javax.inject.Inject
@@ -70,7 +69,7 @@ class OceanRepositoryImpl @Inject constructor(
 
     override suspend fun refreshSnapshot(location: CoastalLocation): Result<OceanSnapshot> {
         val now = System.currentTimeMillis()
-        val (feedAvailable, regionalWarnings) = CoastalBaselineCatalog.regionalWarningsFor(location, now)
+        val feedAvailable = false; val regionalWarnings = emptyList<com.seacatz.core.domain.model.MarineWarning>()
         val liveResult = openMeteoAdapter.fetchOceanSnapshot(
             location = location,
             nowEpochMs = now,

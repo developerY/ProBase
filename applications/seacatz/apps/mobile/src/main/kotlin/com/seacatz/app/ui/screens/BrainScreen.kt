@@ -28,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.unit.dp
 import com.seacatz.app.ui.components.ActivityStatusBadge
 import com.seacatz.app.ui.components.OfficialWarningBanner
@@ -83,14 +84,15 @@ fun BrainScreen(
 
         // Brain Assessment Hero Card
         item(key = "brain-hero-card") {
+            val alpha = if (state.snapshot?.isSampleData == true) 0.5f else 1.0f
             Surface(
                 shape = RoundedCornerShape(16.dp),
-                color = cs.surfaceContainerLowest,
-                border = BorderStroke(1.dp, cs.outlineVariant),
+                color = cs.surfaceContainerLowest.copy(alpha = alpha),
+                border = BorderStroke(1.dp, cs.outlineVariant.copy(alpha = alpha)),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(
-                    modifier = Modifier.padding(16.dp),
+                    modifier = Modifier.padding(16.dp).alpha(alpha),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Row(

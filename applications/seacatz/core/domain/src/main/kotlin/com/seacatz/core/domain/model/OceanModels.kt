@@ -177,6 +177,7 @@ data class OceanSnapshot(
     val location: CoastalLocation,
     val retrievedAtEpochMs: Long,
     val isCachedOffline: Boolean = false,
+    val isSampleData: Boolean = false,
     val isPartial: Boolean = false,
     val wind: WindReading?,
     val wave: WaveReading?,
