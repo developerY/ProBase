@@ -30,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
@@ -307,6 +308,7 @@ fun ForecastScreen(
 
         // Combined Timeline 4-Column Rows
         items(windowPoints, key = { it.validAtEpochMs }) { point ->
+            val alpha = if (snapshot?.isSampleData == true) 0.5f else 1.0f
             val stepState = report?.stepAssessments?.get(point.validAtEpochMs)
             val timeLabel = Instant.ofEpochMilli(point.validAtEpochMs)
                 .atZone(zone)
@@ -343,14 +345,15 @@ fun ForecastScreen(
 
             Surface(
                 shape = RoundedCornerShape(12.dp),
-                color = cs.surfaceContainerLowest,
-                border = BorderStroke(1.dp, cs.outlineVariant),
+                color = cs.surfaceContainerLowest.copy(alpha = alpha),
+                border = BorderStroke(1.dp, cs.outlineVariant.copy(alpha = alpha)),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(12.dp),
+                        .padding(12.dp)
+                        .alpha(alpha),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {

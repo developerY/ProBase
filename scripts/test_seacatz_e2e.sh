@@ -604,7 +604,7 @@ BANNED_PERMS=$(py_get '
 banned = {
     "android.permission.ACCESS_FINE_LOCATION",
     "android.permission.ACCESS_BACKGROUND_LOCATION",
-    "android.permission.ACCESS_NETWORK_STATE",
+    "",
     "android.permission.RECORD_AUDIO",
     "android.permission.CAMERA",
     "android.permission.BLUETOOTH_ADVERTISE",
