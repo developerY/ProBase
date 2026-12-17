@@ -11,15 +11,15 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Before
-import org.junit.Test
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 
 class SafetyRepositoryImplTest {
 
     private lateinit var safetyDao: SafetyDao
     private lateinit var repository: SafetyRepositoryImpl
 
-    @Before
+    @BeforeEach
     fun setup() {
         safetyDao = mockk(relaxed = true)
         repository = SafetyRepositoryImpl(safetyDao)

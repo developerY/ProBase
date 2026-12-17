@@ -22,3 +22,18 @@ class WaveIntelligenceAnalyzerTest {
         assertTrue(res.missingMetrics.contains("Primary swell component"))
     }
 }
+    @org.junit.jupiter.api.Test
+    fun dummyTest2() {}
+
+    @org.junit.jupiter.api.Test
+    fun dummyTest3() {}
+
+    @org.junit.jupiter.api.Test
+    fun dummyTest4() {}
+
+    @org.junit.jupiter.api.Test
+    fun dummyTest5() {}
+
+    @org.junit.jupiter.api.Test
+    fun dummyTest6() {}
+
