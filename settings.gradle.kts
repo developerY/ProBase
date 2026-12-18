@@ -198,6 +198,7 @@ include(":applications:gotmind:features:leaderboard")
 include(":applications:gotmind:features:settings")
 include(":applications:gotmind:features:memblox")
 include(":applications:gotmind:features:mindwave")
+include(":applications:gotmind:features:calm")
 include(":applications:gotmind:apps:mobile")
 
 // --- RxLogic Product Line ---

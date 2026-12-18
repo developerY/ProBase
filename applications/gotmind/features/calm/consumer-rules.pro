@@ -1,0 +1,1 @@
+-keep class com.zoewave.probase.gotmind.features.calm.** { *; }

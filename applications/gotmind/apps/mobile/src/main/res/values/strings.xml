@@ -1,6 +1,7 @@
 <resources>
     <string name="app_name">GotMind</string>
     <string name="nav_games">Games</string>
+    <string name="nav_calm">Calm</string>
     <string name="nav_leaderboard">Hall of Fame</string>
     <string name="nav_settings">Settings</string>
 

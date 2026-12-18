@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Games
+import androidx.compose.material.icons.filled.SelfImprovement
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -31,6 +32,10 @@ import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDe
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import com.zoewave.probase.gotmind.features.calm.ui.BreathingScreen
+import com.zoewave.probase.gotmind.features.calm.ui.BreathingViewModel
+import com.zoewave.probase.gotmind.features.calm.ui.CalmPlayerScreen
+import com.zoewave.probase.gotmind.features.calm.ui.CalmPlayerViewModel
 import com.zoewave.probase.gotmind.features.games.GamesScreen
 import com.zoewave.probase.gotmind.features.leaderboard.ui.LeaderboardScreen
 import com.zoewave.probase.gotmind.features.memblox.MemBloxEvent
@@ -52,7 +57,7 @@ import com.zoewave.probase.gotmind.model.TopLevelDestination
 
 val topLevelDestinations = listOf(
     TopLevelDestination(GotMindRoute.Games, Icons.Default.Games, R.string.nav_games),
-    TopLevelDestination(GotMindRoute.Leaderboard, Icons.Default.EmojiEvents, R.string.nav_leaderboard),
+    TopLevelDestination(GotMindRoute.Calm, Icons.Default.SelfImprovement, R.string.nav_calm),
     TopLevelDestination(GotMindRoute.Settings, Icons.Default.Settings, R.string.nav_settings)
 )
 
@@ -129,6 +134,23 @@ class MainActivity : ComponentActivity() {
                                             onEvent = {},
                                             navTo = navigateTo
                                         )
+                                        GotMindRoute.Calm -> com.zoewave.probase.gotmind.features.calm.ui.CalmScreen(
+                                            navTo = navigateTo
+                                        )
+                                        GotMindRoute.CalmBreathing -> {
+                                            val viewModel: BreathingViewModel = hiltViewModel()
+                                            BreathingScreen(
+                                                viewModel = viewModel,
+                                                navTo = navigateTo
+                                            )
+                                        }
+                                        GotMindRoute.CalmPlayer -> {
+                                            val viewModel: CalmPlayerViewModel = hiltViewModel()
+                                            CalmPlayerScreen(
+                                                viewModel = viewModel,
+                                                navTo = navigateTo
+                                            )
+                                        }
                                         GotMindRoute.Leaderboard -> {
                                             val memBloxVm: MemBloxViewModel = hiltViewModel()
                                             val mindWaveVm: MindWaveViewModel = hiltViewModel()
