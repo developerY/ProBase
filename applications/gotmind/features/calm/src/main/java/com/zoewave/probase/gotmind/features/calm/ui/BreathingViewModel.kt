@@ -3,6 +3,7 @@ package com.zoewave.probase.gotmind.features.calm.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.zoewave.probase.gotmind.data.repository.AppSettingsRepository
+import com.zoewave.probase.gotmind.features.calm.audio.ZenAudioEngine
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -30,7 +31,8 @@ data class BreathingState(
 
 @HiltViewModel
 class BreathingViewModel @Inject constructor(
-    private val appSettingsRepository: AppSettingsRepository
+    private val appSettingsRepository: AppSettingsRepository,
+    private val audioEngine: ZenAudioEngine
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(BreathingState())
@@ -59,6 +61,12 @@ class BreathingViewModel @Inject constructor(
                     if (!_uiState.value.isActive) break
 
                     _uiState.update { it.copy(currentPhase = phase, targetScale = phase.targetScale) }
+
+                    if (phase == BreathingPhase.INHALE) {
+                        audioEngine.playBreathCue(isInhale = true)
+                    } else if (phase == BreathingPhase.EXHALE) {
+                        audioEngine.playBreathCue(isInhale = false)
+                    }
 
                     // Simple progress reporting for the UI if needed
                     val steps = 20

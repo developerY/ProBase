@@ -3,6 +3,7 @@ package com.zoewave.probase.gotmind.features.calm.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.zoewave.probase.gotmind.data.repository.AppSettingsRepository
+import com.zoewave.probase.gotmind.features.calm.audio.ZenAudioEngine
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -23,7 +24,8 @@ data class CalmPlayerState(
 
 @HiltViewModel
 class CalmPlayerViewModel @Inject constructor(
-    private val appSettingsRepository: AppSettingsRepository
+    private val appSettingsRepository: AppSettingsRepository,
+    private val audioEngine: ZenAudioEngine
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(CalmPlayerState())
@@ -36,6 +38,13 @@ class CalmPlayerViewModel @Inject constructor(
 
         val newIsPlaying = !_uiState.value.isPlaying
         _uiState.update { it.copy(isPlaying = newIsPlaying) }
+
+        // Use the audio engine for ambient pads
+        audioEngine.updateAmbientMix(
+            sounds = emptySet(), // No specific nature sounds selected for the default guided session
+            meditationActive = true,
+            playing = newIsPlaying
+        )
 
         if (newIsPlaying) {
             playbackJob = viewModelScope.launch {
@@ -52,6 +61,9 @@ class CalmPlayerViewModel @Inject constructor(
 
     private fun finishSession() {
         playbackJob?.cancel()
+        audioEngine.playSingingBowlBell()
+        audioEngine.updateAmbientMix(emptySet(), false, false)
+
         _uiState.update { it.copy(isPlaying = false, isFinished = true) }
 
         // Log minutes completed
@@ -65,6 +77,7 @@ class CalmPlayerViewModel @Inject constructor(
 
     fun closePlayer() {
         playbackJob?.cancel()
+        audioEngine.updateAmbientMix(emptySet(), false, false)
         // Record partial if closed early
         viewModelScope.launch {
             val minutes = _uiState.value.progressSeconds / 60
