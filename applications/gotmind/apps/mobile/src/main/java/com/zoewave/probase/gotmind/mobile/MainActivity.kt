@@ -32,10 +32,13 @@ import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDe
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
-import com.zoewave.probase.gotmind.features.calm.ui.BreathingScreen
-import com.zoewave.probase.gotmind.features.calm.ui.BreathingViewModel
-import com.zoewave.probase.gotmind.features.calm.ui.CalmPlayerScreen
-import com.zoewave.probase.gotmind.features.calm.ui.CalmPlayerViewModel
+import com.zoewave.probase.gotmind.features.calm.ui.CalmBreathingScreen
+import com.zoewave.probase.gotmind.features.calm.ui.CalmGuidedMeditationScreen
+import com.zoewave.probase.gotmind.features.calm.ui.CalmMindfulnessScreen
+import com.zoewave.probase.gotmind.features.calm.ui.CalmProgressScreen
+import com.zoewave.probase.gotmind.features.calm.ui.CalmQuietTimeScreen
+import com.zoewave.probase.gotmind.features.calm.ui.CalmSharedViewModel
+import com.zoewave.probase.gotmind.features.calm.ui.CalmSoundscapesScreen
 import com.zoewave.probase.gotmind.features.games.GamesScreen
 import com.zoewave.probase.gotmind.features.leaderboard.ui.LeaderboardScreen
 import com.zoewave.probase.gotmind.features.memblox.MemBloxEvent
@@ -134,21 +137,119 @@ class MainActivity : ComponentActivity() {
                                             onEvent = {},
                                             navTo = navigateTo
                                         )
-                                        GotMindRoute.Calm -> com.zoewave.probase.gotmind.features.calm.ui.CalmScreen(
-                                            navTo = navigateTo
-                                        )
-                                        GotMindRoute.CalmBreathing -> {
-                                            val viewModel: BreathingViewModel = hiltViewModel()
-                                            BreathingScreen(
-                                                viewModel = viewModel,
-                                                navTo = navigateTo
+                                        GotMindRoute.Calm -> {
+                                            val viewModel: CalmSharedViewModel = hiltViewModel()
+                                            val mindIntention by viewModel.mindIntention.collectAsState()
+                                            val mindPromptIndex by viewModel.mindPromptIndex.collectAsState()
+                                            com.zoewave.probase.gotmind.features.calm.ui.CalmScreen(
+                                                mode = com.zoewave.probase.gotmind.model.calm.GotMindMode.ZEN,
+                                                mindIntention = mindIntention,
+                                                mindPromptIndex = mindPromptIndex,
+                                                onMindIntentionChange = viewModel::updateMindIntention,
+                                                onCycleMindPrompt = viewModel::cycleMindPrompt,
+                                                onSaveMindReflection = viewModel::saveMindReflection,
+                                                onQuickBreathReset = {
+                                                    viewModel.startQuickBreathReset()
+                                                    navigateTo(GotMindRoute.CalmBreathing)
+                                                },
+                                                onBeginMomentOfCalm = {
+                                                    val session = com.zoewave.probase.gotmind.data.catalog.ZenCatalog.featuredMeditation
+                                                    viewModel.selectMeditationSession(session)
+                                                    navigateTo(GotMindRoute.CalmGuidedMeditation)
+                                                },
+                                                onOpenBreathing = { navigateTo(GotMindRoute.CalmBreathing) },
+                                                onOpenMeditations = { navigateTo(GotMindRoute.CalmGuidedMeditation) },
+                                                onOpenSoundscapes = { navigateTo(GotMindRoute.CalmSoundscapes) },
+                                                onOpenQuietTime = { navigateTo(GotMindRoute.CalmQuietTime) },
+                                                onOpenMindfulness = { navigateTo(GotMindRoute.CalmMindfulness) }
                                             )
                                         }
-                                        GotMindRoute.CalmPlayer -> {
-                                            val viewModel: CalmPlayerViewModel = hiltViewModel()
-                                            CalmPlayerScreen(
-                                                viewModel = viewModel,
-                                                navTo = navigateTo
+                                        GotMindRoute.CalmBreathing -> {
+                                            val viewModel: CalmSharedViewModel = hiltViewModel()
+                                            val state by viewModel.breathingState.collectAsState()
+                                            val prefs by viewModel.preferences.collectAsState()
+                                            CalmBreathingScreen(
+                                                state = state,
+                                                audioEnabled = prefs.breathingAudioEnabled,
+                                                onBackClick = { navigateTo(GotMindRoute.Back) },
+                                                onToggleAudio = viewModel::toggleBreathingAudio,
+                                                onSelectTechnique = viewModel::selectBreathingTechnique,
+                                                onUpdateCustom = viewModel::updateCustomBreathing,
+                                                onSelectDuration = viewModel::setBreathingDuration,
+                                                onTogglePause = viewModel::toggleBreathingPause,
+                                                onStop = {
+                                                    viewModel.stopBreathing()
+                                                    navigateTo(GotMindRoute.Back)
+                                                }
+                                            )
+                                        }
+                                        GotMindRoute.CalmGuidedMeditation -> {
+                                            val viewModel: CalmSharedViewModel = hiltViewModel()
+                                            val playerState by viewModel.meditationState.collectAsState()
+                                            val progressState by viewModel.progressState.collectAsState()
+                                            CalmGuidedMeditationScreen(
+                                                playerState = playerState,
+                                                favoriteIds = progressState.favoriteExercises.map { it.id }.toSet(),
+                                                onBackClick = { navigateTo(GotMindRoute.Back) },
+                                                onSelectSession = { viewModel.selectMeditationSession(it) },
+                                                onTogglePlay = viewModel::toggleMeditationPlay,
+                                                onCompleteNow = viewModel::completeCurrentMeditationNow,
+                                                onToggleFavorite = { session ->
+                                                    viewModel.toggleFavoriteExercise(session.id, session.title, "meditation")
+                                                }
+                                            )
+                                        }
+                                        GotMindRoute.CalmSoundscapes -> {
+                                            val viewModel: CalmSharedViewModel = hiltViewModel()
+                                            val state by viewModel.soundscapesState.collectAsState()
+                                            val savedMixes by viewModel.savedSoundMixes.collectAsState()
+                                            CalmSoundscapesScreen(
+                                                state = state,
+                                                savedMixes = savedMixes,
+                                                onBackClick = { navigateTo(GotMindRoute.Back) },
+                                                onToggleSound = viewModel::toggleSoundscape,
+                                                onToggleMixPlay = viewModel::toggleSoundMixPlay,
+                                                onToggleSaveMix = viewModel::toggleSaveCurrentMix,
+                                                onLoadSavedMix = viewModel::loadSavedMix,
+                                                onToggleFavoritesView = viewModel::toggleShowFavoritesOnly
+                                            )
+                                        }
+                                        GotMindRoute.CalmMindfulness -> {
+                                            val viewModel: CalmSharedViewModel = hiltViewModel()
+                                            val state by viewModel.mindfulnessState.collectAsState()
+                                            CalmMindfulnessScreen(
+                                                state = state,
+                                                onBackClick = { navigateTo(GotMindRoute.Back) },
+                                                onSelectExercise = viewModel::selectMindfulnessExercise,
+                                                onNextStep = viewModel::nextMindfulnessStep,
+                                                onPrevStep = viewModel::prevMindfulnessStep
+                                            )
+                                        }
+                                        GotMindRoute.CalmQuietTime -> {
+                                            val viewModel: CalmSharedViewModel = hiltViewModel()
+                                            val state by viewModel.quietTimeState.collectAsState()
+                                            val prefs by viewModel.preferences.collectAsState()
+                                            CalmQuietTimeScreen(
+                                                state = state,
+                                                preferences = prefs,
+                                                onBackClick = { navigateTo(GotMindRoute.Back) },
+                                                onPickMinutes = viewModel::pickQuietMinutes,
+                                                onToggleTimer = viewModel::toggleQuietTimer,
+                                                onResetTimer = viewModel::resetQuietTimer,
+                                                onToggleStartingBell = viewModel::setQuietStartingBell,
+                                                onToggleEndingBell = viewModel::setQuietEndingBell,
+                                                onCycleBackgroundSound = viewModel::cycleQuietBackgroundSound,
+                                                onToggleSilentMode = viewModel::setQuietSilentMode,
+                                                onToggleScreenDimming = viewModel::setQuietScreenDimming
+                                            )
+                                        }
+                                        GotMindRoute.CalmProgress -> {
+                                            val viewModel: CalmSharedViewModel = hiltViewModel()
+                                            val state by viewModel.progressState.collectAsState()
+                                            CalmProgressScreen(
+                                                state = state,
+                                                onToggleDailyReminder = viewModel::toggleDailyReminder,
+                                                onCycleWeeklyGoal = viewModel::cycleWeeklyGoalTarget
                                             )
                                         }
                                         GotMindRoute.Leaderboard -> {

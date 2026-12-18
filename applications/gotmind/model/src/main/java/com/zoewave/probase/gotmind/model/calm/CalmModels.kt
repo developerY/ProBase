@@ -1,5 +1,9 @@
 package com.zoewave.probase.gotmind.model.calm
 
+enum class GotMindMode {
+    MIND, ZEN
+}
+
 enum class BreathingTechniqueId(
     val title: String,
     val defaultInhaleSec: Int,

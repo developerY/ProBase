@@ -41,6 +41,23 @@ interface AppSettingsRepository {
     
     val zenStatsFlow: Flow<com.zoewave.probase.gotmind.model.ZenStats>
     suspend fun addMindfulMinutes(minutes: Int)
+    
+    // Zen Quiet Time & Progress preferences
+    val quietStartingBellFlow: Flow<Boolean>
+    val quietEndingBellFlow: Flow<Boolean>
+    val quietBackgroundSoundFlow: Flow<String>
+    val quietSilentModeFlow: Flow<Boolean>
+    val quietScreenDimmingFlow: Flow<Boolean>
+    val weeklyGoalTargetFlow: Flow<Int>
+    val dailyReminderEnabledFlow: Flow<Boolean>
+
+    suspend fun setQuietStartingBell(enabled: Boolean)
+    suspend fun setQuietEndingBell(enabled: Boolean)
+    suspend fun setQuietBackgroundSound(sound: String)
+    suspend fun setQuietSilentMode(enabled: Boolean)
+    suspend fun setQuietScreenDimming(enabled: Boolean)
+    suspend fun setWeeklyGoalTarget(target: Int)
+    suspend fun setDailyReminder(enabled: Boolean)
 }
 
 @Singleton
@@ -195,4 +212,28 @@ class AppSettingsRepositoryImpl @Inject constructor(
             preferences[ZEN_LAST_SESSION_KEY] = now
         }
     }
+
+    private val QUIET_START_BELL = booleanPreferencesKey("quiet_start_bell")
+    private val QUIET_END_BELL = booleanPreferencesKey("quiet_end_bell")
+    private val QUIET_BG_SOUND = stringPreferencesKey("quiet_bg_sound")
+    private val QUIET_SILENT_MODE = booleanPreferencesKey("quiet_silent_mode")
+    private val QUIET_DIMMING = booleanPreferencesKey("quiet_dimming")
+    private val WEEKLY_GOAL = intPreferencesKey("zen_weekly_goal")
+    private val DAILY_REMINDER = booleanPreferencesKey("zen_daily_reminder")
+
+    override val quietStartingBellFlow: Flow<Boolean> = dataStore.data.map { it[QUIET_START_BELL] ?: true }
+    override val quietEndingBellFlow: Flow<Boolean> = dataStore.data.map { it[QUIET_END_BELL] ?: true }
+    override val quietBackgroundSoundFlow: Flow<String> = dataStore.data.map { it[QUIET_BG_SOUND] ?: "None" }
+    override val quietSilentModeFlow: Flow<Boolean> = dataStore.data.map { it[QUIET_SILENT_MODE] ?: false }
+    override val quietScreenDimmingFlow: Flow<Boolean> = dataStore.data.map { it[QUIET_DIMMING] ?: false }
+    override val weeklyGoalTargetFlow: Flow<Int> = dataStore.data.map { it[WEEKLY_GOAL] ?: 3 }
+    override val dailyReminderEnabledFlow: Flow<Boolean> = dataStore.data.map { it[DAILY_REMINDER] ?: true }
+
+    override suspend fun setQuietStartingBell(enabled: Boolean) { dataStore.edit { it[QUIET_START_BELL] = enabled } }
+    override suspend fun setQuietEndingBell(enabled: Boolean) { dataStore.edit { it[QUIET_END_BELL] = enabled } }
+    override suspend fun setQuietBackgroundSound(sound: String) { dataStore.edit { it[QUIET_BG_SOUND] = sound } }
+    override suspend fun setQuietSilentMode(enabled: Boolean) { dataStore.edit { it[QUIET_SILENT_MODE] = enabled } }
+    override suspend fun setQuietScreenDimming(enabled: Boolean) { dataStore.edit { it[QUIET_DIMMING] = enabled } }
+    override suspend fun setWeeklyGoalTarget(target: Int) { dataStore.edit { it[WEEKLY_GOAL] = target } }
+    override suspend fun setDailyReminder(enabled: Boolean) { dataStore.edit { it[DAILY_REMINDER] = enabled } }
 }

@@ -39,4 +39,7 @@ object DatabaseModule {
     @Singleton
     fun provideMindWaveScoreDao(db: GotMindDatabase): MindWaveScoreDao =
         db.mindwaveScoreDao()
+    @Provides
+    @Singleton
+    fun provideCalmDao(database: GotMindDatabase) = database.calmDao()
 }
