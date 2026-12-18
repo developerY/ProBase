@@ -125,7 +125,7 @@
       </SelectionState>
       <SelectionState runConfigName="GotMind">
         <option name="selectionMode" value="DROPDOWN" />
-        <DropdownSelection timestamp="2026-12-18T21:00:30.841461Z">
+        <DropdownSelection timestamp="2026-12-18T21:36:49.583853Z">
           <Target type="DEFAULT_BOOT">
             <handle>
               <DeviceId pluginId="LocalEmulator" identifier="path=/Users/developer/.android/avd/Pixel_10a.avd" />
