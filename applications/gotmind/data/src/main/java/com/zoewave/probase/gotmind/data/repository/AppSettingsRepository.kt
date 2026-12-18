@@ -38,6 +38,9 @@ interface AppSettingsRepository {
     suspend fun saveMindWaveNodeShape(shape: NodeShape)
     suspend fun saveInstrumentType(type: InstrumentType)
     suspend fun saveSongMasterEnabled(enabled: Boolean)
+    
+    val zenStatsFlow: Flow<com.zoewave.probase.gotmind.model.ZenStats>
+    suspend fun addMindfulMinutes(minutes: Int)
 }
 
 @Singleton
@@ -150,6 +153,46 @@ class AppSettingsRepositoryImpl @Inject constructor(
     override suspend fun saveSongMasterEnabled(enabled: Boolean) {
         dataStore.edit { preferences ->
             preferences[MW_SONG_MASTER_KEY] = enabled
+        }
+    }
+
+    private val ZEN_MINUTES_KEY = intPreferencesKey("zen_total_minutes")
+    private val ZEN_STREAK_KEY = intPreferencesKey("zen_current_streak")
+    private val ZEN_LAST_SESSION_KEY = androidx.datastore.preferences.core.longPreferencesKey("zen_last_session")
+
+    override val zenStatsFlow: Flow<com.zoewave.probase.gotmind.model.ZenStats> = dataStore.data.map { preferences ->
+        com.zoewave.probase.gotmind.model.ZenStats(
+            totalMindfulMinutes = preferences[ZEN_MINUTES_KEY] ?: 0,
+            currentStreak = preferences[ZEN_STREAK_KEY] ?: 0,
+            lastSessionTimestamp = preferences[ZEN_LAST_SESSION_KEY] ?: 0L
+        )
+    }
+
+    override suspend fun addMindfulMinutes(minutes: Int) {
+        dataStore.edit { preferences ->
+            val currentTotal = preferences[ZEN_MINUTES_KEY] ?: 0
+            preferences[ZEN_MINUTES_KEY] = currentTotal + minutes
+
+            val lastSession = preferences[ZEN_LAST_SESSION_KEY] ?: 0L
+            val currentStreak = preferences[ZEN_STREAK_KEY] ?: 0
+            val now = System.currentTimeMillis()
+
+            // Calculate streak (simple 24-hour based logic for this example)
+            val dayInMillis = 24 * 60 * 60 * 1000L
+            val timeSinceLastSession = now - lastSession
+
+            if (timeSinceLastSession > dayInMillis * 2) {
+                // Streak broken
+                preferences[ZEN_STREAK_KEY] = 1
+            } else if (timeSinceLastSession > dayInMillis) {
+                // Streak continues
+                preferences[ZEN_STREAK_KEY] = currentStreak + 1
+            } else if (lastSession == 0L) {
+                // First session
+                preferences[ZEN_STREAK_KEY] = 1
+            }
+            
+            preferences[ZEN_LAST_SESSION_KEY] = now
         }
     }
 }

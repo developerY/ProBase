@@ -64,7 +64,7 @@ fun CalmScreen(
         Surface(
             shape = RoundedCornerShape(16.dp),
             color = Color(0xFFE2EBE5),
-            modifier = Modifier.clickable { /* TODO: Launch 1-min breath */ }
+            modifier = Modifier.clickable { navTo(GotMindRoute.CalmBreathing) }
         ) {
             Row(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
@@ -172,7 +172,7 @@ fun CalmScreen(
                     }
 
                     Button(
-                        onClick = { /* TODO */ },
+                        onClick = { navTo(GotMindRoute.CalmPlayer) },
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Color(0xFF1E4839)
                         ),
@@ -224,7 +224,8 @@ fun CalmScreen(
                 iconBgColor = Color(0xFFD4DFDA),
                 iconColor = Color(0xFF1E4839),
                 title = "Breathing",
-                subtitle = "Relax and reset"
+                subtitle = "Relax and reset",
+                onClick = { navTo(GotMindRoute.CalmBreathing) }
             )
             ExploreCard(
                 modifier = Modifier.weight(1f),
@@ -232,7 +233,8 @@ fun CalmScreen(
                 iconBgColor = Color(0xFFF3AB7D),
                 iconColor = Color(0xFF8B471C),
                 title = "Meditations",
-                subtitle = "Guided mindfulness"
+                subtitle = "Guided mindfulness",
+                onClick = { navTo(GotMindRoute.CalmPlayer) }
             )
         }
 
@@ -248,7 +250,8 @@ fun CalmScreen(
                 iconBgColor = Color(0xFFE2E2E2),
                 iconColor = Color(0xFF1E4839),
                 title = "Soundscapes",
-                subtitle = "Relaxing sounds"
+                subtitle = "Relaxing sounds",
+                onClick = { navTo(GotMindRoute.CalmPlayer) }
             )
             ExploreCard(
                 modifier = Modifier.weight(1f),
@@ -256,7 +259,8 @@ fun CalmScreen(
                 iconBgColor = Color(0xFFE8E5E1),
                 iconColor = Color(0xFF8B471C),
                 title = "Quiet Time",
-                subtitle = "Meditate your way"
+                subtitle = "Meditate your way",
+                onClick = { navTo(GotMindRoute.CalmPlayer) }
             )
         }
 
@@ -271,14 +275,15 @@ fun ExploreCard(
     iconBgColor: Color,
     iconColor: Color,
     title: String,
-    subtitle: String
+    subtitle: String,
+    onClick: () -> Unit
 ) {
     Card(
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
         ),
-        modifier = modifier.height(160.dp).clickable { /* TODO */ }
+        modifier = modifier.height(160.dp).clickable { onClick() }
     ) {
         Column(
             modifier = Modifier

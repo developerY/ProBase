@@ -16,6 +16,9 @@ sealed interface GotMindRoute {
     @Serializable data object MemBlox : GotMindRoute
     @Serializable data object SoundMind : GotMindRoute
 
+    @Serializable data object CalmBreathing : GotMindRoute
+    @Serializable data object CalmPlayer : GotMindRoute
+
     @Serializable data object Back : GotMindRoute
 }
 
