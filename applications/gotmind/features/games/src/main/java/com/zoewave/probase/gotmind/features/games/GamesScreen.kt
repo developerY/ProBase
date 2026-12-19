@@ -41,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -137,8 +138,8 @@ fun GamesScreen(
                                 .background(
                                     Brush.linearGradient(
                                         colors = listOf(
-                                            MaterialTheme.colorScheme.primaryContainer,
-                                            MaterialTheme.colorScheme.secondaryContainer
+                                            Color(0xFFFFB74D),
+                                            Color(0xFFFF8A65)
                                         )
                                     )
                                 ),
@@ -148,13 +149,13 @@ fun GamesScreen(
                                 modifier = Modifier
                                     .size(56.dp)
                                     .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.5f)),
+                                    .background(Color.White.copy(alpha = 0.35f)),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     imageVector = Icons.Outlined.Psychology,
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
+                                    tint = Color(0xFF6E3B00),
                                     modifier = Modifier.size(34.dp)
                                 )
                             }
@@ -206,8 +207,8 @@ fun GamesScreen(
                             onClick = { navTo(GotMindRoute.MemBlox) },
                             shape = CircleShape,
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.primary,
-                                contentColor = MaterialTheme.colorScheme.onPrimary
+                                containerColor = Color(0xFFE65100),
+                                contentColor = Color.White
                             ),
                             contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
                             modifier = Modifier
@@ -262,8 +263,8 @@ fun GamesScreen(
                     title = stringResource(R.string.applications_gotmind_features_games_memblox),
                     subtitle = stringResource(R.string.applications_gotmind_features_games_card_memblox_sub),
                     icon = Icons.Outlined.Psychology,
-                    iconBg = MaterialTheme.colorScheme.surfaceVariant,
-                    iconTint = MaterialTheme.colorScheme.primary,
+                    iconBg = Color(0xFFFFF3E0),
+                    iconTint = Color(0xFFE65100),
                     testTag = "explore_card_memblox",
                     onClick = { navTo(GotMindRoute.MemBlox) },
                     modifier = Modifier
@@ -274,8 +275,8 @@ fun GamesScreen(
                     title = stringResource(R.string.applications_gotmind_features_games_soundmind),
                     subtitle = stringResource(R.string.applications_gotmind_features_games_card_soundmind_sub),
                     icon = Icons.Outlined.GraphicEq,
-                    iconBg = MaterialTheme.colorScheme.secondaryContainer,
-                    iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
+                    iconBg = Color(0xFFFEF3C7),
+                    iconTint = Color(0xFFB45309),
                     testTag = "explore_card_soundmind",
                     onClick = { navTo(GotMindRoute.SoundMind) },
                     modifier = Modifier
@@ -308,8 +309,8 @@ fun GamesScreen(
                     title = "Hall of Fame",
                     subtitle = stringResource(R.string.applications_gotmind_features_games_card_fame_sub),
                     icon = Icons.Outlined.EmojiEvents,
-                    iconBg = MaterialTheme.colorScheme.surfaceContainer,
-                    iconTint = MaterialTheme.colorScheme.secondary,
+                    iconBg = Color(0xFFFFF7ED),
+                    iconTint = Color(0xFFC2410C),
                     testTag = "explore_card_fame",
                     onClick = { navTo(GotMindRoute.Leaderboard) },
                     modifier = Modifier
