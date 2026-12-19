@@ -2,8 +2,10 @@
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="sharedpref" path="FirebaseAppHeartBeat.xml"/>
+        <exclude domain="database" path="gotmind.db"/>
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="FirebaseAppHeartBeat.xml"/>
+        <exclude domain="database" path="gotmind.db"/>
     </device-transfer>
 </data-extraction-rules>
