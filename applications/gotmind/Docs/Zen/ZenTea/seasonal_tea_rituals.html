@@ -1,0 +1,283 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Seasonal Tea Rituals — GotMind Zen</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#D98A5F',
+        'light-primary': '#134235',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#2D5A4C',
+        'light-on-primary-container': '#A0CFBE',
+        'light-secondary': '#8E4D27',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FFAA7D',
+        'light-on-secondary-container': '#793C18',
+        'light-tertiary': '#5A2F29',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#75453F',
+        'light-on-tertiary-container': '#F7B6AD',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F8FAF8',
+        'light-on-background': '#191C1B',
+        'light-surface': '#F8FAF8',
+        'light-surface-dim': '#D8DAD9',
+        'light-surface-bright': '#F8FAF8',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F2F4F2',
+        'light-surface-container': '#ECEEEC',
+        'light-surface-container-high': '#E6E9E7',
+        'light-surface-container-highest': '#E1E3E1',
+        'light-on-surface': '#191C1B',
+        'light-surface-variant': '#DCE4DF',
+        'light-on-surface-variant': '#404945',
+        'light-outline': '#717975',
+        'light-outline-variant': '#C0C8C3',
+        'light-inverse-surface': '#2E3130',
+        'light-inverse-on-surface': '#EFF1EF',
+        'light-inverse-primary': '#A1D1BF',
+        'light-shadow': '#000000',
+        'light-scrim': '#000000',
+        'dark-primary': '#A1D1BF',
+        'dark-on-primary': '#04382B',
+        'dark-primary-container': '#2D5A4C',
+        'dark-on-primary-container': '#A0CFBE',
+        'dark-secondary': '#FFB690',
+        'dark-on-secondary': '#542100',
+        'dark-secondary-container': '#713612',
+        'dark-on-secondary-container': '#F5A174',
+        'dark-tertiary': '#F8B7AE',
+        'dark-on-tertiary': '#4D2520',
+        'dark-tertiary-container': '#75453F',
+        'dark-on-tertiary-container': '#F7B6AD',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#111413',
+        'dark-on-background': '#E1E3E1',
+        'dark-surface': '#111413',
+        'dark-surface-dim': '#111413',
+        'dark-surface-bright': '#363A39',
+        'dark-surface-container-lowest': '#0B0F0E',
+        'dark-surface-container-low': '#191C1B',
+        'dark-surface-container': '#1D201F',
+        'dark-surface-container-high': '#272B2A',
+        'dark-surface-container-highest': '#323534',
+        'dark-on-surface': '#E1E3E1',
+        'dark-surface-variant': '#404945',
+        'dark-on-surface-variant': '#C0C8C3',
+        'dark-outline': '#8A938E',
+        'dark-outline-variant': '#404945',
+        'dark-inverse-surface': '#E1E3E1',
+        'dark-inverse-on-surface': '#2E3130',
+        'dark-inverse-primary': '#3A6758',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '16px',
+        'md': '20px',
+        'lg': '24px',
+        'xl': '32px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '32px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Fraunces"', 'sans-serif'],
+        'headline': ['"Fraunces"', 'sans-serif'],
+        'title': ['"Commissioner"', 'sans-serif'],
+        'body': ['"Commissioner"', 'sans-serif'],
+        'label': ['"Commissioner"', 'sans-serif'],
+        'mono': ['"Fragment Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '46px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '500' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '300ms',
+        'breath-cycle': '4000ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'breath-cycle': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'breath-cycle': 'cubic-bezier(0.45, 0, 0.55, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fragment+Mono&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-md mx-auto bg-light-surface flex flex-col justify-between" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Contextual Task Flow Header -->
+    <header class="px-page-margin pt-gutter-lg pb-gutter-sm flex items-center justify-between gap-gutter-sm">
+      <a href="../tea-ceremony/TeaCeremony.html" aria-label="Back to Tea Ceremony" class="inline-flex items-center justify-center rounded-full bg-light-surface-container-lowest text-light-on-surface w-11 h-11 transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">arrow_back</span>
+      </a>
+
+      <h1 class="font-headline text-title-lg text-light-on-surface" data-design-text-token="title-lg">Seasonal Rituals</h1>
+
+      <span class="w-11 h-11" aria-hidden="true"></span>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 px-page-margin pt-gutter-sm pb-gutter-xl flex flex-col gap-gutter-lg">
+      <!-- Hero Artwork -->
+      <section class="rounded-lg bg-light-surface-container-lowest p-gutter-md flex flex-col gap-gutter-md">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrDNxlM10Cd-dyNRm6ABwPh1OuwC--SHhm-DQdBqcN9lyKxV77XwlxfVslo0dAgm1-TFsvB_tMJ-kbnL-8zXh4Ze1llNh5BRA6Zd6wIPuZIcCYEf_qjaiv502zCPACAii1BFRZUkGa2PHGAQo7Mo5c7ziPB54rY021qPuHBkV2jU3h1xK4j6cFAy7Pd195ryo_2j5HBrmK-0oVppvrAzRJP3_7ksorMvoKGjWnHDWDKwxOakmctPA8ynDl7wA6byRA" alt="Tea bowl beside a window with sage leaves and a warm autumn maple leaf" class="w-full h-44 rounded object-cover">
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="font-body text-label-md text-light-primary uppercase tracking-wider" data-design-text-token="label-md">Kisetsu · In Tune with Time</span>
+          <h2 class="font-headline text-headline-lg text-light-on-surface text-balance" data-design-text-token="headline-lg">Tea Across the Seasons</h2>
+          <p class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">
+            Chado shifts subtly with the weather—from airy summer bowls to thick winter ceramics held close for warmth.
+          </p>
+        </div>
+      </section>
+
+      <!-- Four Seasons Selector -->
+      <section class="flex flex-col gap-gutter-sm" aria-label="Choose a season">
+        <!-- Spring -->
+        <button type="button" onclick="selectSeason(&#39;Spring · Haru&#39;, &#39;Cherry Mist &amp; Fresh Leaves&#39;, &#39;10 min&#39;, &#39;Light, uplifting usucha whisked in a pale bowl as morning light lengthens.&#39;, this)" class="season-card w-full rounded-lg bg-light-surface-variant p-gutter-md flex items-start justify-between gap-gutter-md text-left transition-colors duration-state-change">
+          <div class="flex items-start gap-gutter-md">
+            <div class="w-10 h-10 rounded-full bg-light-primary text-light-on-primary flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">local_florist</span>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-body text-title-md text-light-on-surface" data-design-text-token="title-md">Spring · Haru</span>
+              <span class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Cherry Mist &amp; Fresh Leaves</span>
+            </div>
+          </div>
+          <span class="font-mono text-mono-md text-light-primary tabular-nums shrink-0" data-design-text-token="mono-md">10 min</span>
+        </button>
+
+        <!-- Summer -->
+        <button type="button" onclick="selectSeason(&#39;Summer · Natsu&#39;, &#39;Cool Shallow Bowl&#39;, &#39;12 min&#39;, &#39;A wide, shallow hirajawan lets heat dissipate gently on warm afternoons.&#39;, this)" class="season-card w-full rounded-lg bg-light-surface-container-lowest p-gutter-md flex items-start justify-between gap-gutter-md text-left transition-colors duration-state-change hover:bg-light-surface-container-low">
+          <div class="flex items-start gap-gutter-md">
+            <div class="w-10 h-10 rounded-full bg-light-surface-container text-light-primary flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">wb_sunny</span>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-body text-title-md text-light-on-surface" data-design-text-token="title-md">Summer · Natsu</span>
+              <span class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Cool Shallow Bowl</span>
+            </div>
+          </div>
+          <span class="font-mono text-mono-md text-light-on-surface-variant tabular-nums shrink-0" data-design-text-token="mono-md">12 min</span>
+        </button>
+
+        <!-- Autumn -->
+        <button type="button" onclick="selectSeason(&#39;Autumn · Aki&#39;, &#39;Harvest Moon &amp; Earth&#39;, &#39;15 min&#39;, &#39;Unhurried evening preparation celebrating stillness as the days grow shorter.&#39;, this)" class="season-card w-full rounded-lg bg-light-surface-container-lowest p-gutter-md flex items-start justify-between gap-gutter-md text-left transition-colors duration-state-change hover:bg-light-surface-container-low">
+          <div class="flex items-start gap-gutter-md">
+            <div class="w-10 h-10 rounded-full bg-light-secondary-container text-light-on-secondary-container flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">eco</span>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-body text-title-md text-light-on-surface" data-design-text-token="title-md">Autumn · Aki</span>
+              <span class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Harvest Moon &amp; Earth</span>
+            </div>
+          </div>
+          <span class="font-mono text-mono-md text-light-on-surface-variant tabular-nums shrink-0" data-design-text-token="mono-md">15 min</span>
+        </button>
+
+        <!-- Winter -->
+        <button type="button" onclick="selectSeason(&#39;Winter · Fuyu&#39;, &#39;Hearth &amp; First Snow&#39;, &#39;15 min&#39;, &#39;A deep, thick-walled bowl cradled in both palms for quiet winter warmth.&#39;, this)" class="season-card w-full rounded-lg bg-light-surface-container-lowest p-gutter-md flex items-start justify-between gap-gutter-md text-left transition-colors duration-state-change hover:bg-light-surface-container-low">
+          <div class="flex items-start gap-gutter-md">
+            <div class="w-10 h-10 rounded-full bg-light-surface-container text-light-secondary flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">ac_unit</span>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-body text-title-md text-light-on-surface" data-design-text-token="title-md">Winter · Fuyu</span>
+              <span class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Hearth &amp; First Snow</span>
+            </div>
+          </div>
+          <span class="font-mono text-mono-md text-light-on-surface-variant tabular-nums shrink-0" data-design-text-token="mono-md">15 min</span>
+        </button>
+      </section>
+
+      <!-- Selected Season Preview & Launch -->
+      <section class="rounded-lg bg-light-primary text-light-on-primary p-gutter-md flex flex-col gap-gutter-md" aria-live="polite">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <span id="season-name" class="font-body text-label-md text-light-on-primary-container" data-design-text-token="label-md">Spring · Haru</span>
+          <span id="season-time" class="font-mono text-mono-md text-light-on-primary tabular-nums" data-design-text-token="mono-md">10 min</span>
+        </div>
+        <h3 id="season-subtitle" class="font-headline text-headline-md text-light-on-primary" data-design-text-token="headline-md">Cherry Mist &amp; Fresh Leaves</h3>
+        <p id="season-desc" class="font-body text-body-md text-light-on-primary opacity-90 text-pretty" data-design-text-token="body-md">
+          Light, uplifting usucha whisked in a pale bowl as morning light lengthens.
+        </p>
+        <a href="../tea-ritual-session/TeaRitualSession.html" class="w-full inline-flex items-center justify-center gap-gutter-xs rounded-full bg-light-surface-container-lowest text-light-primary px-gutter-lg py-gutter-sm min-h-[44px] font-body text-label-lg">
+          <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">play_arrow</span>
+          <span data-design-text-token="label-lg">Begin seasonal ritual</span>
+        </a>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    function selectSeason(name, subtitle, time, desc, btn) {
+      document.getElementById('season-name').textContent = name;
+      document.getElementById('season-subtitle').textContent = subtitle;
+      document.getElementById('season-time').textContent = time;
+      document.getElementById('season-desc').textContent = desc;
+      document.querySelectorAll('.season-card').forEach(function (el) {
+        el.className = 'season-card w-full rounded-lg bg-light-surface-container-lowest p-gutter-md flex items-start justify-between gap-gutter-md text-left transition-colors duration-state-change hover:bg-light-surface-container-low';
+      });
+      btn.className = 'season-card w-full rounded-lg bg-light-surface-variant p-gutter-md flex items-start justify-between gap-gutter-md text-left transition-colors duration-state-change';
+    }
+  </script>
+
+
+</body></html>
