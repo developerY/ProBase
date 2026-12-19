@@ -1,0 +1,345 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Zen Tea Ceremony — GotMind Zen</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#D98A5F',
+        'light-primary': '#134235',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#2D5A4C',
+        'light-on-primary-container': '#A0CFBE',
+        'light-secondary': '#8E4D27',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FFAA7D',
+        'light-on-secondary-container': '#793C18',
+        'light-tertiary': '#5A2F29',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#75453F',
+        'light-on-tertiary-container': '#F7B6AD',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F8FAF8',
+        'light-on-background': '#191C1B',
+        'light-surface': '#F8FAF8',
+        'light-surface-dim': '#D8DAD9',
+        'light-surface-bright': '#F8FAF8',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F2F4F2',
+        'light-surface-container': '#ECEEEC',
+        'light-surface-container-high': '#E6E9E7',
+        'light-surface-container-highest': '#E1E3E1',
+        'light-on-surface': '#191C1B',
+        'light-surface-variant': '#DCE4DF',
+        'light-on-surface-variant': '#404945',
+        'light-outline': '#717975',
+        'light-outline-variant': '#C0C8C3',
+        'light-inverse-surface': '#2E3130',
+        'light-inverse-on-surface': '#EFF1EF',
+        'light-inverse-primary': '#A1D1BF',
+        'light-shadow': '#000000',
+        'light-scrim': '#000000',
+        'dark-primary': '#A1D1BF',
+        'dark-on-primary': '#04382B',
+        'dark-primary-container': '#2D5A4C',
+        'dark-on-primary-container': '#A0CFBE',
+        'dark-secondary': '#FFB690',
+        'dark-on-secondary': '#542100',
+        'dark-secondary-container': '#713612',
+        'dark-on-secondary-container': '#F5A174',
+        'dark-tertiary': '#F8B7AE',
+        'dark-on-tertiary': '#4D2520',
+        'dark-tertiary-container': '#75453F',
+        'dark-on-tertiary-container': '#F7B6AD',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#111413',
+        'dark-on-background': '#E1E3E1',
+        'dark-surface': '#111413',
+        'dark-surface-dim': '#111413',
+        'dark-surface-bright': '#363A39',
+        'dark-surface-container-lowest': '#0B0F0E',
+        'dark-surface-container-low': '#191C1B',
+        'dark-surface-container': '#1D201F',
+        'dark-surface-container-high': '#272B2A',
+        'dark-surface-container-highest': '#323534',
+        'dark-on-surface': '#E1E3E1',
+        'dark-surface-variant': '#404945',
+        'dark-on-surface-variant': '#C0C8C3',
+        'dark-outline': '#8A938E',
+        'dark-outline-variant': '#404945',
+        'dark-inverse-surface': '#E1E3E1',
+        'dark-inverse-on-surface': '#2E3130',
+        'dark-inverse-primary': '#3A6758',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '16px',
+        'md': '20px',
+        'lg': '24px',
+        'xl': '32px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '32px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Fraunces"', 'sans-serif'],
+        'headline': ['"Fraunces"', 'sans-serif'],
+        'title': ['"Commissioner"', 'sans-serif'],
+        'body': ['"Commissioner"', 'sans-serif'],
+        'label': ['"Commissioner"', 'sans-serif'],
+        'mono': ['"Fragment Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '46px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '500' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '300ms',
+        'breath-cycle': '4000ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'breath-cycle': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'breath-cycle': 'cubic-bezier(0.45, 0, 0.55, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fragment+Mono&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-md mx-auto bg-light-surface flex flex-col justify-between" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Contextual Task Flow Header -->
+    <header class="px-page-margin pt-gutter-lg pb-gutter-sm flex items-center justify-between gap-gutter-sm">
+      <a href="../zen-home/ZenHome.html" aria-label="Back to Zen Home" class="inline-flex items-center justify-center rounded-full bg-light-surface-container-lowest text-light-on-surface w-11 h-11 transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">arrow_back</span>
+      </a>
+
+      <h1 class="font-headline text-title-lg text-light-on-surface" data-design-text-token="title-lg">Tea Ceremony</h1>
+
+      <button id="tea-audio-btn" type="button" aria-pressed="true" aria-label="Toggle ambient kettle sound" onclick="toggleKettleSound()" class="inline-flex items-center justify-center rounded-full bg-light-surface-variant text-light-primary w-11 h-11 transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+        <span id="tea-audio-icon" class="material-symbols-outlined text-title-lg" aria-hidden="true">volume_up</span>
+      </button>
+    </header>
+
+    <!-- Main Tea Ceremony Experience -->
+    <main class="flex-1 px-page-margin pt-gutter-sm pb-gutter-xl flex flex-col gap-gutter-lg">
+      <!-- Hero Artwork & Chado Title -->
+      <section class="rounded-lg bg-light-surface-container-lowest p-gutter-md flex flex-col gap-gutter-md">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrCOkqXt31bpxTPy8LCxmiEGrX8MDSweowBE2XgSc6vmyxG6qPayBQ0OLNTwaqOGYD6LuCWPGQij85CFLFqlG1HnxyrS1S0qG6RhVs5uQyXC-2eC2cEOxMxBzDkgCu1sIepFvcted0dGTt4AE7ogHvZAtXoaLy_hu9FmV7GoIc1UTVYf0oZx_f9m9H9c5c0WCvOmjGZPdHDP7Aqx8Q5BBuryrL-7tR0CLoo-tcBpmmQG3tbAB1AUGhHDhnM" alt="Handcrafted sage-stone ceramic matcha bowl and bamboo whisk in soft morning light" class="w-full h-44 rounded object-cover">
+        <div class="flex flex-col gap-gutter-xs">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <span class="font-body text-label-md text-light-primary uppercase tracking-wider" data-design-text-token="label-md">Wa · Kei · Sei · Jaku</span>
+            <span class="font-mono text-mono-md text-light-on-surface-variant tabular-nums" data-design-text-token="mono-md">12 min</span>
+          </div>
+          <h2 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="display-lg-mobile" class="font-headline text-display-lg-mobile text-light-on-surface text-balance">The Quiet Bowl</h2>
+          <p class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">
+            A slow, four-stage matcha ritual inspired by Japanese Chado—turning everyday preparation into stillness.
+          </p>
+        </div>
+      </section>
+
+      <!-- Active Ritual Stage Card -->
+      <section aria-live="polite" class="rounded-lg bg-light-primary text-light-on-primary p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <span id="stage-badge" class="rounded-full bg-light-primary-container text-light-on-primary px-gutter-md py-gutter-xs font-mono text-mono-md tabular-nums" data-design-text-token="mono-md">Stage 1 of 4 · Sei</span>
+          <span id="stage-duration" class="font-mono text-mono-md text-light-on-primary-container tabular-nums" data-design-text-token="mono-md">2 min</span>
+        </div>
+
+        <h3 id="stage-title" class="font-headline text-headline-md text-light-on-primary text-balance" data-design-text-token="headline-md">Purify &amp; Settle</h3>
+        <p id="stage-desc" class="font-body text-body-md text-light-on-primary opacity-90 text-pretty" data-design-text-token="body-md">
+          Wipe the tea caddy and scoop with calm, unhurried attention. Leave the rush of the day at the threshold.
+        </p>
+
+        <div class="flex items-center justify-between gap-gutter-sm pt-gutter-xs">
+          <button type="button" onclick="prevStage()" class="inline-flex items-center justify-center rounded-full bg-light-primary-container text-light-on-primary px-gutter-md py-gutter-xs min-h-[40px] font-body text-label-md transition-opacity duration-state-change hover:opacity-90">
+            <span data-design-text-token="label-md">Previous</span>
+          </button>
+          <button type="button" onclick="nextStage()" class="inline-flex items-center justify-center gap-gutter-xs rounded-full bg-light-surface-container-lowest text-light-primary px-gutter-lg py-gutter-xs min-h-[40px] font-body text-label-md transition-colors duration-state-change hover:bg-light-surface-container-low">
+            <span id="stage-next-label" data-design-text-token="label-md">Next stage</span>
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Four Stages Quick Selector -->
+      <section class="flex flex-col gap-gutter-sm" aria-label="Ritual stages">
+        <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Ritual Stages</h2>
+        <div class="grid grid-cols-2 gap-gutter-sm">
+          <button type="button" onclick="goToStage(0)" class="stage-btn rounded-lg bg-light-surface-variant p-gutter-md flex flex-col items-start gap-gutter-xs text-left transition-colors duration-state-change">
+            <span class="font-mono text-mono-md text-light-primary tabular-nums" data-design-text-token="mono-md">01 · Sei</span>
+            <span class="font-body text-title-md text-light-on-surface" data-design-text-token="title-md">Purify &amp; Settle</span>
+          </button>
+          <button type="button" onclick="goToStage(1)" class="stage-btn rounded-lg bg-light-surface-container-lowest p-gutter-md flex flex-col items-start gap-gutter-xs text-left transition-colors duration-state-change hover:bg-light-surface-container-low">
+            <span class="font-mono text-mono-md text-light-on-surface-variant tabular-nums" data-design-text-token="mono-md">02 · Kei</span>
+            <span class="font-body text-title-md text-light-on-surface" data-design-text-token="title-md">Warm the Bowl</span>
+          </button>
+          <button type="button" onclick="goToStage(2)" class="stage-btn rounded-lg bg-light-surface-container-lowest p-gutter-md flex flex-col items-start gap-gutter-xs text-left transition-colors duration-state-change hover:bg-light-surface-container-low">
+            <span class="font-mono text-mono-md text-light-on-surface-variant tabular-nums" data-design-text-token="mono-md">03 · Wa</span>
+            <span class="font-body text-title-md text-light-on-surface" data-design-text-token="title-md">Whisk Matcha</span>
+          </button>
+          <button type="button" onclick="goToStage(3)" class="stage-btn rounded-lg bg-light-surface-container-lowest p-gutter-md flex flex-col items-start gap-gutter-xs text-left transition-colors duration-state-change hover:bg-light-surface-container-low">
+            <span class="font-mono text-mono-md text-light-on-surface-variant tabular-nums" data-design-text-token="mono-md">04 · Jaku</span>
+            <span class="font-body text-title-md text-light-on-surface" data-design-text-token="title-md">Savor Silence</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Primary Action & Companion Guides -->
+      <section class="flex flex-col gap-gutter-sm" aria-label="Tea ceremony flow">
+        <a href="../tea-ritual-session/TeaRitualSession.html" class="w-full inline-flex items-center justify-center gap-gutter-xs rounded-full bg-light-primary text-light-on-primary px-gutter-lg py-gutter-sm min-h-[48px] font-body text-label-lg transition-colors duration-state-change hover:bg-light-primary-container">
+          <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">play_arrow</span>
+          <span data-design-text-token="label-lg">Follow step-by-step ritual</span>
+        </a>
+
+        <div class="grid grid-cols-2 gap-gutter-sm">
+          <a href="../tea-utensils-guide/TeaUtensilsGuide.html" class="rounded-lg bg-light-surface-container-lowest p-gutter-md flex flex-col gap-gutter-xs transition-colors duration-state-change hover:bg-light-surface-container-low">
+            <span class="material-symbols-outlined text-title-lg text-light-primary" aria-hidden="true">coffee</span>
+            <span class="font-body text-title-md text-light-on-surface" data-design-text-token="title-md">Tea &amp; Utensils</span>
+            <span class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Tools &amp; ratios</span>
+          </a>
+
+          <a href="../tea-seasonal-rituals/TeaSeasonalRituals.html" class="rounded-lg bg-light-surface-container-lowest p-gutter-md flex flex-col gap-gutter-xs transition-colors duration-state-change hover:bg-light-surface-container-low">
+            <span class="material-symbols-outlined text-title-lg text-light-secondary" aria-hidden="true">eco</span>
+            <span class="font-body text-title-md text-light-on-surface" data-design-text-token="title-md">Seasonal Rituals</span>
+            <span class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Spring to winter</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- Preparation Tools -->
+      <section class="flex flex-col gap-gutter-sm" aria-label="What you need">
+        <span class="font-body text-label-md text-light-on-surface-variant uppercase tracking-wider" data-design-text-token="label-md">What to gather</span>
+        <div class="flex flex-wrap gap-gutter-sm">
+          <span class="rounded-full bg-light-surface-container-low px-gutter-md py-gutter-xs font-body text-label-md text-light-on-surface" data-design-text-token="label-md">Chawan bowl</span>
+          <span class="rounded-full bg-light-surface-container-low px-gutter-md py-gutter-xs font-body text-label-md text-light-on-surface" data-design-text-token="label-md">Bamboo whisk</span>
+          <span class="rounded-full bg-light-surface-container-low px-gutter-md py-gutter-xs font-body text-label-md text-light-on-surface" data-design-text-token="label-md">Matcha</span>
+          <span class="rounded-full bg-light-surface-container-low px-gutter-md py-gutter-xs font-mono text-mono-md text-light-on-surface-variant tabular-nums" data-design-text-token="mono-md">80°C water</span>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    var stages = [
+      {
+        badge: 'Stage 1 of 4 · Sei',
+        duration: '2 min',
+        title: 'Purify & Settle',
+        desc: 'Wipe the tea caddy and scoop with calm, unhurried attention. Leave the rush of the day at the threshold.'
+      },
+      {
+        badge: 'Stage 2 of 4 · Kei',
+        duration: '2 min',
+        title: 'Warm the Bowl',
+        desc: 'Pour hot water into the ceramic chawan. Feel its warmth through your palms as you slow your breath.'
+      },
+      {
+        badge: 'Stage 3 of 4 · Wa',
+        duration: '3 min',
+        title: 'Whisk the Matcha',
+        desc: 'Draw gentle W-shaped strokes with the bamboo whisk until a fine jade foam rises on the surface.'
+      },
+      {
+        badge: 'Stage 4 of 4 · Jaku',
+        duration: '5 min',
+        title: 'Savor in Silence',
+        desc: 'Turn the bowl twice in respect. Drink slowly, noticing warmth, earthiness, and stillness.'
+      }
+    ];
+    var currentStage = 0;
+    var kettleOn = true;
+
+    function renderStage() {
+      var s = stages[currentStage];
+      document.getElementById('stage-badge').textContent = s.badge;
+      document.getElementById('stage-duration').textContent = s.duration;
+      document.getElementById('stage-title').textContent = s.title;
+      document.getElementById('stage-desc').textContent = s.desc;
+      document.getElementById('stage-next-label').textContent = currentStage === stages.length - 1 ? 'Restart' : 'Next stage';
+      document.querySelectorAll('.stage-btn').forEach(function (el, idx) {
+        el.className = idx === currentStage
+          ? 'stage-btn rounded-lg bg-light-surface-variant p-gutter-md flex flex-col items-start gap-gutter-xs text-left transition-colors duration-state-change'
+          : 'stage-btn rounded-lg bg-light-surface-container-lowest p-gutter-md flex flex-col items-start gap-gutter-xs text-left transition-colors duration-state-change hover:bg-light-surface-container-low';
+      });
+    }
+
+    function goToStage(idx) {
+      currentStage = idx;
+      renderStage();
+    }
+
+    function nextStage() {
+      currentStage = (currentStage + 1) % stages.length;
+      renderStage();
+    }
+
+    function prevStage() {
+      currentStage = (currentStage - 1 + stages.length) % stages.length;
+      renderStage();
+    }
+
+    function toggleKettleSound() {
+      kettleOn = !kettleOn;
+      document.getElementById('tea-audio-icon').textContent = kettleOn ? 'volume_up' : 'volume_off';
+      document.getElementById('tea-audio-btn').setAttribute('aria-pressed', String(kettleOn));
+    }
+  </script>
+
+
+</body></html>

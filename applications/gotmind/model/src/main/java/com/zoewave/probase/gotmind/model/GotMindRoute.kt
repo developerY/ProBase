@@ -8,9 +8,15 @@ sealed interface GotMindRoute {
     // Top Level Destinations & Home Hub
     @Serializable data object Home : GotMindRoute
     @Serializable data object Games : GotMindRoute
+    @Serializable data object Learn : GotMindRoute
     @Serializable data object Calm : GotMindRoute
     @Serializable data object Leaderboard : GotMindRoute
     @Serializable data object Settings : GotMindRoute
+
+    // Per-Pillar Settings Screens
+    @Serializable data object GamesSettings : GotMindRoute
+    @Serializable data object LearnSettings : GotMindRoute
+    @Serializable data object ZenSettings : GotMindRoute
 
     // Fullscreen Game Screens
     @Serializable data object GotMindClassic : GotMindRoute
@@ -23,6 +29,12 @@ sealed interface GotMindRoute {
     @Serializable data object CalmQuietTime : GotMindRoute
     @Serializable data object CalmMindfulness : GotMindRoute
     @Serializable data object CalmProgress : GotMindRoute
+
+    // Tea Ritual Screens
+    @Serializable data object TeaCeremony : GotMindRoute
+    @Serializable data object SeasonalRituals : GotMindRoute
+    @Serializable data class TeaRitualSession(val ritualId: String) : GotMindRoute
+    @Serializable data object TeaUtensilsGuide : GotMindRoute
 
     @Serializable data object Back : GotMindRoute
 }

@@ -11,7 +11,8 @@ class ZenAudioEngineTest {
 
     @Before
     fun setup() {
-        audioEngine = ZenAudioEngine()
+        val coordinator = org.mockito.Mockito.mock(com.zoewave.probase.gotmind.data.audio.GotMindAudioCoordinator::class.java)
+        audioEngine = ZenAudioEngine(coordinator)
     }
 
     @After

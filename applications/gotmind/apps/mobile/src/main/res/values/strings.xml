@@ -2,23 +2,28 @@
     <string name="app_name">GotMind</string>
     <string name="nav_home">Home</string>
     <string name="nav_games">Games</string>
-    <string name="nav_calm">Calm</string>
+    <string name="nav_learn">Learn</string>
+    <string name="nav_calm">Zen</string>
     <string name="nav_leaderboard">Hall of Fame</string>
     <string name="nav_settings">Settings</string>
 
-    <string name="front_page_tagline">Challenge Your Mind. Find Your Calm.</string>
+    <string name="front_page_tagline">Challenge Your Mind. Expand Your World. Find Your Calm.</string>
     <string name="front_page_games_title">GAMES</string>
-    <string name="front_page_games_subtitle">Cognitive\nstimulation</string>
+    <string name="front_page_games_subtitle">Exercise your mind · Cognitive stimulation</string>
+    <string name="front_page_learn_title">LEARN</string>
+    <string name="front_page_learn_subtitle">Expand your mind · Curiosity &amp; discovery</string>
     <string name="front_page_zen_title">ZEN</string>
-    <string name="front_page_zen_subtitle">Mindfulness and\nrelaxation</string>
-    <string name="front_page_overview_eyebrow">TWO COMPLEMENTARY WAYS</string>
+    <string name="front_page_zen_subtitle">Nourish your mind · Mindfulness &amp; calm</string>
+    <string name="front_page_overview_eyebrow">THREE WAYS TO GROW</string>
     <string name="front_page_overview_heading">Maintaining mental fitness throughout life</string>
     <string name="front_page_item_games_title">Games</string>
-    <string name="front_page_item_games_desc">Challenge the brain through memory, logic, attention, reasoning and problem-solving.</string>
+    <string name="front_page_item_games_desc">Challenge memory, logic, attention, reasoning and problem-solving.</string>
+    <string name="front_page_item_learn_title">Learn</string>
+    <string name="front_page_item_learn_desc">Discover new knowledge, explore ideas and stay curious every day.</string>
     <string name="front_page_item_zen_title">Zen</string>
-    <string name="front_page_item_zen_desc">Encourages mindfulness, attention, relaxation and stress management.</string>
-    <string name="front_page_footer_line1">Two complementary ways to support mental wellbeing</string>
-    <string name="front_page_footer_line2">Free · Ad-free · At your own pace</string>
+    <string name="front_page_item_zen_desc">Meditate, breathe, find calm and experience mindfulness.</string>
+    <string name="front_page_footer_line1">Three complementary ways to support mental wellbeing</string>
+    <string name="front_page_footer_line2">Free forever · Ad-free forever</string>
 
     <string name="classic_game_over">Game Over!</string>
     <string name="classic_score_label">Score: %1$d</string>

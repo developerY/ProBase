@@ -1,0 +1,395 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tea Ritual — Step-by-Step — GotMind Zen</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#D98A5F',
+        'light-primary': '#134235',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#2D5A4C',
+        'light-on-primary-container': '#A0CFBE',
+        'light-secondary': '#8E4D27',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FFAA7D',
+        'light-on-secondary-container': '#793C18',
+        'light-tertiary': '#5A2F29',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#75453F',
+        'light-on-tertiary-container': '#F7B6AD',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F8FAF8',
+        'light-on-background': '#191C1B',
+        'light-surface': '#F8FAF8',
+        'light-surface-dim': '#D8DAD9',
+        'light-surface-bright': '#F8FAF8',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F2F4F2',
+        'light-surface-container': '#ECEEEC',
+        'light-surface-container-high': '#E6E9E7',
+        'light-surface-container-highest': '#E1E3E1',
+        'light-on-surface': '#191C1B',
+        'light-surface-variant': '#DCE4DF',
+        'light-on-surface-variant': '#404945',
+        'light-outline': '#717975',
+        'light-outline-variant': '#C0C8C3',
+        'light-inverse-surface': '#2E3130',
+        'light-inverse-on-surface': '#EFF1EF',
+        'light-inverse-primary': '#A1D1BF',
+        'light-shadow': '#000000',
+        'light-scrim': '#000000',
+        'dark-primary': '#A1D1BF',
+        'dark-on-primary': '#04382B',
+        'dark-primary-container': '#2D5A4C',
+        'dark-on-primary-container': '#A0CFBE',
+        'dark-secondary': '#FFB690',
+        'dark-on-secondary': '#542100',
+        'dark-secondary-container': '#713612',
+        'dark-on-secondary-container': '#F5A174',
+        'dark-tertiary': '#F8B7AE',
+        'dark-on-tertiary': '#4D2520',
+        'dark-tertiary-container': '#75453F',
+        'dark-on-tertiary-container': '#F7B6AD',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#111413',
+        'dark-on-background': '#E1E3E1',
+        'dark-surface': '#111413',
+        'dark-surface-dim': '#111413',
+        'dark-surface-bright': '#363A39',
+        'dark-surface-container-lowest': '#0B0F0E',
+        'dark-surface-container-low': '#191C1B',
+        'dark-surface-container': '#1D201F',
+        'dark-surface-container-high': '#272B2A',
+        'dark-surface-container-highest': '#323534',
+        'dark-on-surface': '#E1E3E1',
+        'dark-surface-variant': '#404945',
+        'dark-on-surface-variant': '#C0C8C3',
+        'dark-outline': '#8A938E',
+        'dark-outline-variant': '#404945',
+        'dark-inverse-surface': '#E1E3E1',
+        'dark-inverse-on-surface': '#2E3130',
+        'dark-inverse-primary': '#3A6758',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '16px',
+        'md': '20px',
+        'lg': '24px',
+        'xl': '32px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '32px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Fraunces"', 'sans-serif'],
+        'headline': ['"Fraunces"', 'sans-serif'],
+        'title': ['"Commissioner"', 'sans-serif'],
+        'body': ['"Commissioner"', 'sans-serif'],
+        'label': ['"Commissioner"', 'sans-serif'],
+        'mono': ['"Fragment Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '46px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '500' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '300ms',
+        'breath-cycle': '4000ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'breath-cycle': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'breath-cycle': 'cubic-bezier(0.45, 0, 0.55, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fragment+Mono&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-md mx-auto bg-light-surface flex flex-col justify-between" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Contextual Task Flow Header -->
+    <header class="px-page-margin pt-gutter-lg pb-gutter-sm flex items-center justify-between gap-gutter-sm">
+      <a href="../tea-ceremony/TeaCeremony.html" aria-label="Back to Tea Ceremony" class="inline-flex items-center justify-center rounded-full bg-light-surface-container-lowest text-light-on-surface w-11 h-11 transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">arrow_back</span>
+      </a>
+
+      <div class="flex flex-col items-center">
+        <span class="font-body text-label-sm text-light-on-surface-variant uppercase tracking-wider" data-design-text-token="label-sm">The Quiet Bowl</span>
+        <span id="header-progress" class="font-mono text-mono-md text-light-primary tabular-nums" data-design-text-token="mono-md">Step 1 of 4</span>
+      </div>
+
+      <button id="chime-btn" type="button" aria-pressed="true" aria-label="Toggle stage chime" onclick="toggleChime()" class="inline-flex items-center justify-center rounded-full bg-light-surface-variant text-light-primary w-11 h-11 transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+        <span id="chime-icon" class="material-symbols-outlined text-title-lg" aria-hidden="true">notifications_active</span>
+      </button>
+    </header>
+
+    <!-- Main Guided Ritual -->
+    <main class="flex-1 px-page-margin pt-gutter-sm pb-gutter-xl flex flex-col justify-between gap-gutter-lg">
+      <!-- 4-Segment Progress Bar -->
+      <div class="grid grid-cols-4 gap-gutter-xs" aria-hidden="true">
+        <div class="prog-seg h-1.5 rounded-full bg-light-primary"></div>
+        <div class="prog-seg h-1.5 rounded-full bg-light-surface-container-high"></div>
+        <div class="prog-seg h-1.5 rounded-full bg-light-surface-container-high"></div>
+        <div class="prog-seg h-1.5 rounded-full bg-light-surface-container-high"></div>
+      </div>
+
+      <!-- Active Stage Card -->
+      <section id="ritual-active-view" class="flex flex-col gap-gutter-lg" aria-live="polite">
+        <div class="flex flex-col gap-gutter-xs">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <span id="ritual-principle" class="rounded-full bg-light-surface-variant text-light-primary px-gutter-md py-gutter-xs font-mono text-mono-md tabular-nums" data-design-text-token="mono-md">01 · Sei (Purity)</span>
+            <span id="ritual-timer" class="font-mono text-title-lg text-light-primary tabular-nums" data-design-text-token="title-lg">02:00</span>
+          </div>
+          <h1 id="ritual-title" class="font-headline text-display-lg-mobile text-light-on-surface text-balance" data-design-text-token="display-lg-mobile">Purify &amp; Settle</h1>
+          <p id="ritual-lead" class="font-body text-body-lg text-light-on-surface-variant text-pretty" data-design-text-token="body-lg">
+            Clear a small space before you and bring your full attention to the utensils.
+          </p>
+        </div>
+
+        <!-- Detailed Micro-Actions -->
+        <article class="rounded-lg bg-light-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-md">
+          <h2 class="font-body text-label-md text-light-primary uppercase tracking-wider" data-design-text-token="label-md">Follow step by step</h2>
+          <ol id="ritual-steps-list" class="flex flex-col gap-gutter-md">
+            <li class="flex items-start gap-gutter-sm">
+              <span class="w-6 h-6 rounded-full bg-light-surface-variant text-light-primary font-mono text-mono-md flex items-center justify-center shrink-0 tabular-nums" data-design-text-token="mono-md">1</span>
+              <p class="font-body text-body-md text-light-on-surface text-pretty" data-design-text-token="body-md">Sit comfortably and take three slow, unhurried breaths before touching anything.</p>
+            </li>
+            <li class="flex items-start gap-gutter-sm">
+              <span class="w-6 h-6 rounded-full bg-light-surface-variant text-light-primary font-mono text-mono-md flex items-center justify-center shrink-0 tabular-nums" data-design-text-token="mono-md">2</span>
+              <p class="font-body text-body-md text-light-on-surface text-pretty" data-design-text-token="body-md">Fold a clean cloth and gently wipe the tea caddy and bamboo scoop as a quiet threshold.</p>
+            </li>
+            <li class="flex items-start gap-gutter-sm">
+              <span class="w-6 h-6 rounded-full bg-light-surface-variant text-light-primary font-mono text-mono-md flex items-center justify-center shrink-0 tabular-nums" data-design-text-token="mono-md">3</span>
+              <p class="font-body text-body-md text-light-on-surface text-pretty" data-design-text-token="body-md">Notice the weight and grain of each object without rushing to the next movement.</p>
+            </li>
+          </ol>
+        </article>
+
+        <!-- Breathing & Posture Cue -->
+        <aside class="rounded-lg bg-light-surface-container-low p-gutter-md flex items-center gap-gutter-md">
+          <div class="w-10 h-10 rounded-full bg-light-surface-container-lowest text-light-secondary flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">air</span>
+          </div>
+          <p id="ritual-cue" class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">
+            Breath cue: Soften your shoulders as you exhale.
+          </p>
+        </aside>
+      </section>
+
+      <!-- Completion View (hidden until Stage 4 finishes) -->
+      <section id="ritual-complete-view" hidden class="rounded-lg bg-light-primary text-light-on-primary p-gutter-xl flex flex-col items-center text-center gap-gutter-md">
+        <div class="w-14 h-14 rounded-full bg-light-primary-container text-light-on-primary flex items-center justify-center">
+          <span class="material-symbols-outlined text-headline-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">spa</span>
+        </div>
+        <h2 class="font-headline text-headline-lg text-light-on-primary text-balance" data-design-text-token="headline-lg">Ritual Complete</h2>
+        <p class="font-body text-body-md text-light-on-primary opacity-90 text-pretty" data-design-text-token="body-md">
+          Carry this unhurried stillness with you into the rest of your day.
+        </p>
+        <div class="flex flex-col w-full gap-gutter-sm pt-gutter-sm">
+          <a href="../personal-zen-progress/PersonalZenProgress.html" class="w-full inline-flex items-center justify-center rounded-full bg-light-surface-container-lowest text-light-primary px-gutter-lg py-gutter-sm min-h-[44px] font-body text-label-lg">
+            <span data-design-text-token="label-lg">View Zen Journey</span>
+          </a>
+          <button type="button" onclick="restartRitual()" class="w-full inline-flex items-center justify-center rounded-full bg-light-primary-container text-light-on-primary px-gutter-lg py-gutter-sm min-h-[44px] font-body text-label-lg">
+            <span data-design-text-token="label-lg">Repeat ritual</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Bottom Step Controls -->
+      <footer id="ritual-controls" class="grid grid-cols-2 gap-gutter-md pt-gutter-xs">
+        <button id="prev-btn" type="button" onclick="prevRitualStep()" class="inline-flex items-center justify-center gap-gutter-xs rounded-full bg-light-surface-container-high text-light-on-surface px-gutter-lg py-gutter-sm min-h-[48px] font-body text-label-lg transition-colors duration-state-change hover:bg-light-surface-variant">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_back</span>
+          <span data-design-text-token="label-lg">Previous</span>
+        </button>
+
+        <button id="next-btn" type="button" onclick="nextRitualStep()" class="inline-flex items-center justify-center gap-gutter-xs rounded-full bg-light-primary text-light-on-primary px-gutter-lg py-gutter-sm min-h-[48px] font-body text-label-lg transition-colors duration-state-change hover:bg-light-primary-container">
+          <span id="next-btn-label" data-design-text-token="label-lg">Next step</span>
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+        </button>
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    var ritualStages = [
+      {
+        principle: '01 · Sei (Purity)',
+        timer: '02:00',
+        title: 'Purify & Settle',
+        lead: 'Clear a small space before you and bring your full attention to the utensils.',
+        cue: 'Breath cue: Soften your shoulders as you exhale.',
+        steps: [
+          'Sit comfortably and take three slow, unhurried breaths before touching anything.',
+          'Fold a clean cloth and gently wipe the tea caddy and bamboo scoop as a quiet threshold.',
+          'Notice the weight and grain of each object without rushing to the next movement.'
+        ]
+      },
+      {
+        principle: '02 · Kei (Respect)',
+        timer: '02:00',
+        title: 'Warm the Bowl',
+        lead: 'Pour 80°C water into the ceramic chawan to awaken the vessel and soften the whisk.',
+        cue: 'Breath cue: Feel the rising warmth against your palms.',
+        steps: [
+          'Pour a small ladle of hot water into the empty bowl and swirl it gently.',
+          'Dip the bamboo whisk tines briefly in the warm water to supple the prongs.',
+          'Discard the warming water and dry the bowl interior with a clean linen cloth.'
+        ]
+      },
+      {
+        principle: '03 · Wa (Harmony)',
+        timer: '03:00',
+        title: 'Whisk the Matcha',
+        lead: 'Combine sifted matcha and water with steady, rhythmic wrist movement.',
+        cue: 'Breath cue: Keep your jaw relaxed as your wrist moves briskly.',
+        steps: [
+          'Scoop two gentle portions (~2g) of ceremonial matcha into the warmed bowl.',
+          'Pour 70ml of 80°C water softly over the powder.',
+          'Whisk back and forth in brisk W-strokes until a fine jade micro-foam forms, finishing with a slow spiral.'
+        ]
+      },
+      {
+        principle: '04 · Jaku (Tranquility)',
+        timer: '05:00',
+        title: 'Savor in Silence',
+        lead: 'Hold the bowl with both hands and receive the warmth without distraction.',
+        cue: 'Breath cue: Rest in silence for a few breaths after your final sip.',
+        steps: [
+          'Lift the bowl with both hands and turn it clockwise twice so the front faces away in respect.',
+          'Take three slow sips, noticing the warmth, earthiness, and quiet aftertaste.',
+          'Set the bowl down gently and sit in stillness for one final minute.'
+        ]
+      }
+    ];
+
+    var stepIndex = 0;
+    var chimeOn = true;
+
+    function renderRitualStep() {
+      var activeView = document.getElementById('ritual-active-view');
+      var completeView = document.getElementById('ritual-complete-view');
+      var controls = document.getElementById('ritual-controls');
+
+      if (stepIndex >= ritualStages.length) {
+        activeView.hidden = true;
+        controls.hidden = true;
+        completeView.hidden = false;
+        document.getElementById('header-progress').textContent = 'Complete';
+        return;
+      }
+
+      activeView.hidden = false;
+      controls.hidden = false;
+      completeView.hidden = true;
+
+      var s = ritualStages[stepIndex];
+      document.getElementById('header-progress').textContent = 'Step ' + (stepIndex + 1) + ' of 4';
+      document.getElementById('ritual-principle').textContent = s.principle;
+      document.getElementById('ritual-timer').textContent = s.timer;
+      document.getElementById('ritual-title').textContent = s.title;
+      document.getElementById('ritual-lead').textContent = s.lead;
+      document.getElementById('ritual-cue').textContent = s.cue;
+      document.getElementById('next-btn-label').textContent = stepIndex === ritualStages.length - 1 ? 'Finish ritual' : 'Next step';
+
+      var list = document.getElementById('ritual-steps-list');
+      list.innerHTML = '';
+      s.steps.forEach(function (text, i) {
+        var li = document.createElement('li');
+        li.className = 'flex items-start gap-gutter-sm';
+        li.innerHTML = '<span class="w-6 h-6 rounded-full bg-light-surface-variant text-light-primary font-mono text-mono-md flex items-center justify-center shrink-0 tabular-nums" data-design-text-token="mono-md">' + (i + 1) + '</span>' +
+          '<p class="font-body text-body-md text-light-on-surface text-pretty" data-design-text-token="body-md">' + text + '</p>';
+        list.appendChild(li);
+      });
+
+      document.querySelectorAll('.prog-seg').forEach(function (seg, idx) {
+        seg.className = idx <= stepIndex
+          ? 'prog-seg h-1.5 rounded-full bg-light-primary'
+          : 'prog-seg h-1.5 rounded-full bg-light-surface-container-high';
+      });
+    }
+
+    function nextRitualStep() {
+      if (stepIndex < ritualStages.length) {
+        stepIndex++;
+        renderRitualStep();
+      }
+    }
+
+    function prevRitualStep() {
+      if (stepIndex > 0) {
+        stepIndex--;
+        renderRitualStep();
+      }
+    }
+
+    function restartRitual() {
+      stepIndex = 0;
+      renderRitualStep();
+    }
+
+    function toggleChime() {
+      chimeOn = !chimeOn;
+      document.getElementById('chime-icon').textContent = chimeOn ? 'notifications_active' : 'notifications_off';
+      document.getElementById('chime-btn').setAttribute('aria-pressed', String(chimeOn));
+    }
+  </script>
+
+
+</body></html>
