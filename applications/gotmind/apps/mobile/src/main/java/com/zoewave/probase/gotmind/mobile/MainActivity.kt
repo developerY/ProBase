@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -17,6 +18,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -380,23 +382,49 @@ fun GotMindBottomBar(
     currentRoute: GotMindRoute,
     onNavigate: (GotMindRoute) -> Unit
 ) {
-    // Map sub-routes back to their parent tabs for highlighting
+    val isDark = isSystemInDarkTheme()
     val selectedRoute = when (currentRoute) {
         GotMindRoute.MemBlox, GotMindRoute.GotMindClassic, GotMindRoute.SoundMind -> GotMindRoute.Games
+        GotMindRoute.CalmBreathing, GotMindRoute.CalmGuidedMeditation, GotMindRoute.CalmSoundscapes,
+        GotMindRoute.CalmQuietTime, GotMindRoute.CalmMindfulness, GotMindRoute.CalmProgress -> GotMindRoute.Calm
         else -> currentRoute
     }
 
     NavigationBar(
-        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.9f), // Glassmorphism look
-        contentColor = androidx.compose.ui.graphics.Color.White,
+        containerColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.95f),
+        contentColor = MaterialTheme.colorScheme.onSurface,
         tonalElevation = 8.dp
     ) {
         topLevelDestinations.forEach { dest ->
+            val isSelected = selectedRoute == dest.route
+            val (iconColor, indicatorColor) = when (dest.route) {
+                GotMindRoute.Games -> {
+                    val iconC = if (isDark) Color(0xFFFFB74D) else Color(0xFFE65100)
+                    val indC = if (isDark) Color(0xFF5C3420) else Color(0xFFFFE0B2)
+                    iconC to indC
+                }
+                GotMindRoute.Calm -> {
+                    val iconC = if (isDark) Color(0xFFA5B4FC) else Color(0xFF4338CA)
+                    val indC = if (isDark) Color(0xFF312E81) else Color(0xFFC7D2FE)
+                    iconC to indC
+                }
+                else -> {
+                    MaterialTheme.colorScheme.primary to MaterialTheme.colorScheme.primaryContainer
+                }
+            }
+
             NavigationBarItem(
-                selected = selectedRoute == dest.route,
+                selected = isSelected,
                 onClick = { onNavigate(dest.route) },
                 icon = { Icon(dest.icon, contentDescription = stringResource(dest.labelResId)) },
-                label = { Text(stringResource(dest.labelResId)) }
+                label = { Text(stringResource(dest.labelResId)) },
+                colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = iconColor,
+                    selectedTextColor = iconColor,
+                    indicatorColor = indicatorColor,
+                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                )
             )
         }
     }

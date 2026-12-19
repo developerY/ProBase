@@ -71,8 +71,8 @@ private fun getHomeColors(): GotMindHomeColors {
     return if (isDark) {
         GotMindHomeColors(
             canvasBg = MaterialTheme.colorScheme.background,
-            brandCircleBg = Color(0xFF3730A3),
-            brandCircleIcon = Color(0xFFEEF2FF),
+            brandCircleBg = Color(0xFF15803D),
+            brandCircleIcon = Color(0xFFE8F5E9),
             gamesCardBg = Color(0xFF2A1B0E),
             gamesCardBorder = Color(0xFF4A2A0C),
             gamesIconBg = Color(0xFF6E3B00),
@@ -89,8 +89,8 @@ private fun getHomeColors(): GotMindHomeColors {
         )
     } else {
         GotMindHomeColors(
-            canvasBg = Color(0xFFF8F9FF),
-            brandCircleBg = Color(0xFF4F46E5),
+            canvasBg = Color(0xFFF8FAF7),
+            brandCircleBg = Color(0xFF16A34A),
             brandCircleIcon = Color.White,
             gamesCardBg = Color(0xFFFFF8F2),
             gamesCardBorder = Color(0xFFFFE0B2),
@@ -102,7 +102,7 @@ private fun getHomeColors(): GotMindHomeColors {
             zenIconBg = Color(0xFF6366F1),
             zenIconTint = Color.White,
             zenSubtitleText = Color(0xFF4338CA),
-            infoCardBg = Color(0xFFF0F2FD),
+            infoCardBg = Color(0xFFF0F4F1),
             primaryInk = Color(0xFF111827),
             secondaryText = Color(0xFF4B5563)
         )
@@ -371,7 +371,7 @@ fun GotMindFrontPageScreen(
                         Icon(
                             imageVector = Icons.Rounded.SelfImprovement,
                             contentDescription = null,
-                            tint = colors.brandCircleBg,
+                            tint = colors.zenSubtitleText,
                             modifier = Modifier
                                 .padding(top = 2.dp)
                                 .size(20.dp)
