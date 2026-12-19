@@ -6,4 +6,21 @@
     <string name="applications_gotmind_features_games_placeholder_2">NeuroLogic</string>
     <string name="applications_gotmind_features_games_placeholder_3">PulseCheck</string>
     <string name="applications_gotmind_features_games_coming_soon">COMING SOON</string>
+
+    <string name="applications_gotmind_features_games_home_headline">Challenge Your Mind.</string>
+    <string name="applications_gotmind_features_games_home_subhead">Exercise memory, logic and attention.</string>
+    <string name="applications_gotmind_features_games_quick_warmup">1-minute quick warmup</string>
+    <string name="applications_gotmind_features_games_todays_suggestion">TODAY\'S SUGGESTION</string>
+    <string name="applications_gotmind_features_games_suggestion_title">MemBlox Gravity Challenge</string>
+    <string name="applications_gotmind_features_games_suggestion_subtitle">A high-octane memory descent to test your recall speed.</string>
+    <string name="applications_gotmind_features_games_suggestion_duration">3 stages</string>
+    <string name="applications_gotmind_features_games_suggestion_play">Play</string>
+    <string name="applications_gotmind_features_games_explore_title">Explore Games</string>
+    <string name="applications_gotmind_features_games_explore_tag">Free • Pure Play</string>
+    <string name="applications_gotmind_features_games_card_memblox_sub">Gravity block memory</string>
+    <string name="applications_gotmind_features_games_card_soundmind_sub">Melodic audio patterns</string>
+    <string name="applications_gotmind_features_games_card_classic_sub">Classic memory matrix</string>
+    <string name="applications_gotmind_features_games_card_fame_sub">Leaderboards &amp; Medals</string>
+    <string name="applications_gotmind_features_games_mastery_title">Cognitive Mastery</string>
+    <string name="applications_gotmind_features_games_mastery_desc">Track high scores, streak combos, and earn merit medals</string>
 </resources>
