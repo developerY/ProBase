@@ -15,7 +15,7 @@ import com.zoewave.probase.gotmind.database.dao.ScoreDao
         FavoriteExerciseEntity::class,
         SessionRecordEntity::class
     ], 
-    version = 2, 
+    version = 1, 
     exportSchema = true
 )
 abstract class GotMindDatabase : RoomDatabase() {
