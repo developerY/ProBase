@@ -266,6 +266,7 @@ MODULE_DIRS=(
   "${GOTMIND_DIR}/features/mindwave"
   "${GOTMIND_DIR}/features/calm"
   "${GOTMIND_DIR}/features/tea"
+  "${GOTMIND_DIR}/features/learn"
   "${GOTMIND_DIR}/features/leaderboard"
   "${GOTMIND_DIR}/features/settings"
   "${GOTMIND_DIR}/model"
@@ -419,6 +420,10 @@ for test_spec in \
   "TeaViewModel|ZenTeaViewModel|Zen Tea ViewModel Unit Tests" \
   "TeaAudioEngine|ZenTeaAudioEngine|Zen Tea Audio Engine Unit Tests" \
   "TeaPreferencesRepository|ZenSessionHistoryRepository|Zen Tea Preferences / Session Logging Unit Tests" \
+  "LearnViewModel|Learn ViewModel Unit Tests" \
+  "LearnCatalog|SampleCatalog|Learn Catalog Unit Tests" \
+  "LearnAmbientAudio|LearnAmbientAudioController|Learn Ambient Audio Unit Tests" \
+  "LearnPreferencesRepository|UserPreferencesStore|Learn Preferences Repository Unit Tests" \
   "GotMindDatabase|ScoreRepository|Leaderboard|Database / Score Repository Unit Tests"; do
   IFS='|' read -r p1 p2 p3 p4 <<< "$test_spec"
   if [[ -n "$p4" ]]; then
@@ -1010,6 +1015,16 @@ if [[ -f "$MAPPING_FILE" ]]; then
     pass "Zen Tea ViewModel, AudioEngine & Repository classes verified in release R8 mapping.txt"
   else
     fail "Zen Tea class(es) missing from release R8 mapping.txt:${TEA_MISSING}"
+  fi
+
+  LEARN_MISSING=""
+  grep -Eq "LearnViewModel" "$MAPPING_FILE" 2>/dev/null || LEARN_MISSING="${LEARN_MISSING} LearnViewModel"
+  grep -Eq "LearnCatalog|SampleCatalog" "$MAPPING_FILE" 2>/dev/null || LEARN_MISSING="${LEARN_MISSING} LearnCatalog"
+  grep -Eq "LearnPreferencesRepository|UserPreferencesStore" "$MAPPING_FILE" 2>/dev/null || LEARN_MISSING="${LEARN_MISSING} LearnPreferencesRepository"
+  if [[ -z "$LEARN_MISSING" ]]; then
+    pass "Learn ViewModel, Catalog & Repository classes verified in release R8 mapping.txt"
+  else
+    fail "Learn class(es) missing from release R8 mapping.txt:${LEARN_MISSING}"
   fi
 
   if [[ -z "$CALM_MISSING" ]]; then

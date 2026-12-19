@@ -200,6 +200,7 @@ include(":applications:gotmind:features:memblox")
 include(":applications:gotmind:features:mindwave")
 include(":applications:gotmind:features:calm")
 include(":applications:gotmind:features:tea")
+include(":applications:gotmind:features:learn")
 include(":applications:gotmind:apps:mobile")
 
 // --- RxLogic Product Line ---

@@ -55,6 +55,7 @@ dependencies {
     implementation(project(":applications:gotmind:features:mindwave"))
     implementation(project(":applications:gotmind:features:calm"))
     implementation(project(":applications:gotmind:features:tea"))
+    implementation(project(":applications:gotmind:features:learn"))
 
     implementation(libs.androidx.navigation3.runtime)
     implementation(libs.androidx.navigation3.ui)

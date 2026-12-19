@@ -15,6 +15,10 @@
     <init>(...);
 }
 
+# Keep GotMind Catalog Singletons
+-keep class com.zoewave.probase.gotmind.data.catalog.LearnCatalog { *; }
+-keep class com.zoewave.probase.gotmind.data.catalog.ZenCatalog { *; }
+
 # SQLCipher / SQLite JNI Rules
 -keep class net.sqlcipher.** { *; }
 -keep class net.sqlcipher.database.** { *; }
