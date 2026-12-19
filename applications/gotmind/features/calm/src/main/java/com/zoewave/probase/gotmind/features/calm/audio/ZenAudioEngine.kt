@@ -16,12 +16,20 @@ import kotlin.math.exp
 import kotlin.math.sin
 import kotlin.random.Random
 
+import javax.inject.Inject
+import javax.inject.Singleton
+import com.zoewave.probase.gotmind.data.audio.GotMindAudioCoordinator
+import com.zoewave.probase.gotmind.data.audio.AudioEngineType
+
 /**
  * Real-time procedural PCM audio engine for GotMind Zen.
  * Synthesizes layered nature soundscapes, soft meditation pads, breathing phase cues,
  * and singing-bowl bells locally without external audio dependencies.
  */
-class ZenAudioEngine {
+@Singleton
+class ZenAudioEngine @Inject constructor(
+    private val coordinator: GotMindAudioCoordinator
+) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var ambientJob: Job? = null
     private var chimeJob: Job? = null
@@ -30,14 +38,22 @@ class ZenAudioEngine {
     @Volatile private var isEngineRunning: Boolean = false
     private val sampleRate = 22050
 
+    init {
+        coordinator.registerZenEngine {
+            stopAmbientStream()
+        }
+    }
+
     fun updateAmbientMix(sounds: Set<SoundscapeId>, meditationActive: Boolean, playing: Boolean) {
         activeSounds = sounds
         meditationPadActive = meditationActive
         val shouldRun = playing && (sounds.isNotEmpty() || meditationActive)
         if (shouldRun && !isEngineRunning) {
+            coordinator.notifyZenEngineStarted()
             startAmbientStream()
         } else if (!shouldRun && isEngineRunning) {
             stopAmbientStream()
+            coordinator.notifyEngineStopped(AudioEngineType.ZEN)
         }
     }
 

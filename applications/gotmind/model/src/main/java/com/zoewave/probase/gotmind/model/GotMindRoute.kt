@@ -24,6 +24,12 @@ sealed interface GotMindRoute {
     @Serializable data object CalmMindfulness : GotMindRoute
     @Serializable data object CalmProgress : GotMindRoute
 
+    // Tea Ritual Screens
+    @Serializable data object TeaCeremony : GotMindRoute
+    @Serializable data object SeasonalRituals : GotMindRoute
+    @Serializable data class TeaRitualSession(val ritualId: String) : GotMindRoute
+    @Serializable data object TeaUtensilsGuide : GotMindRoute
+
     @Serializable data object Back : GotMindRoute
 }
 

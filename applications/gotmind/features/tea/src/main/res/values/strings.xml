@@ -1,0 +1,81 @@
+<resources>
+    <string name="tea_app_name">Quiet Bowl</string>
+
+    <!-- Common navigation & accessibility -->
+    <string name="tea_cd_back">Back</string>
+    <string name="tea_cd_kettle_sound_on">Mute ambient kettle sound</string>
+    <string name="tea_cd_kettle_sound_off">Enable ambient kettle sound</string>
+    <string name="tea_cd_chime_on">Mute stage chime</string>
+    <string name="tea_cd_chime_off">Enable stage chime</string>
+    <string name="tea_cd_tea_ceremony_hero">Handcrafted sage-stone ceramic matcha bowl and bamboo whisk in soft morning light</string>
+    <string name="tea_cd_seasonal_hero">Tea bowl beside a window with sage leaves and a warm autumn maple leaf</string>
+    <string name="tea_cd_utensils_hero">Ceramic chawan bowl, bamboo chasen whisk, curved chashaku scoop, and wooden tea caddy on linen</string>
+    <string name="tea_cd_timer_pause">Pause timer</string>
+    <string name="tea_cd_timer_resume">Start timer</string>
+    <string name="tea_cd_timer_reset">Reset timer</string>
+    <string name="tea_cd_completed_icon">Ritual complete lotus emblem</string>
+    <string name="tea_cd_breath_cue">Breath cue</string>
+    <string name="tea_cd_utensils_icon">Tea and utensils guide</string>
+    <string name="tea_cd_seasonal_icon">Seasonal rituals guide</string>
+
+    <!-- Screen 1: Tea Ceremony -->
+    <string name="tea_screen_title_tea_ceremony">Tea Ceremony</string>
+    <string name="tea_hero_eyebrow_chado">Wa · Kei · Sei · Jaku</string>
+    <string name="tea_hero_duration_default">12 min</string>
+    <string name="tea_hero_title_quiet_bowl">The Quiet Bowl</string>
+    <string name="tea_hero_desc_quiet_bowl">A slow, four-stage matcha ritual inspired by Japanese Chado—turning everyday preparation into stillness.</string>
+    <string name="tea_action_previous">Previous</string>
+    <string name="tea_action_next_stage">Next stage</string>
+    <string name="tea_action_restart">Restart</string>
+    <string name="tea_section_ritual_stages">Ritual Stages</string>
+    <string name="tea_action_follow_step_by_step">Follow step-by-step ritual</string>
+    <string name="tea_card_tea_utensils_title">Tea &amp; Utensils</string>
+    <string name="tea_card_tea_utensils_subtitle">Tools &amp; ratios</string>
+    <string name="tea_card_seasonal_title">Seasonal Rituals</string>
+    <string name="tea_card_seasonal_subtitle">Spring to winter</string>
+    <string name="tea_section_what_to_gather">What to gather</string>
+    <string name="tea_gather_chawan">Chawan bowl</string>
+    <string name="tea_gather_whisk">Bamboo whisk</string>
+    <string name="tea_gather_matcha">Matcha</string>
+    <string name="tea_gather_water">80°C water</string>
+    <string name="tea_kettle_status_on">Kettle sound on</string>
+    <string name="tea_kettle_status_off">Kettle sound muted</string>
+    <string name="tea_rituals_completed_badge">%1$d completed</string>
+
+    <!-- Screen 2: Seasonal Rituals -->
+    <string name="tea_screen_title_seasonal">Seasonal Rituals</string>
+    <string name="tea_seasonal_eyebrow">Kisetsu · In Tune with Time</string>
+    <string name="tea_seasonal_hero_title">Tea Across the Seasons</string>
+    <string name="tea_seasonal_hero_desc">Chado shifts subtly with the weather—from airy summer bowls to thick winter ceramics held close for warmth.</string>
+    <string name="tea_action_begin_seasonal">Begin seasonal ritual</string>
+
+    <!-- Screen 3: Step-by-Step Ritual Session -->
+    <string name="tea_step_progress_format">Step %1$d of %2$d</string>
+    <string name="tea_step_progress_complete">Complete</string>
+    <string name="tea_section_follow_step_by_step">Follow step by step</string>
+    <string name="tea_action_next_step">Next step</string>
+    <string name="tea_action_finish_ritual">Finish ritual</string>
+    <string name="tea_action_tap_to_start">Tap timer to start</string>
+    <string name="tea_action_tap_to_pause">Tap timer to pause</string>
+    <string name="tea_ritual_complete_title">Ritual Complete</string>
+    <string name="tea_ritual_complete_desc">Carry this unhurried stillness with you into the rest of your day.</string>
+    <string name="tea_ritual_complete_total_format">%1$s · %2$d rituals logged</string>
+    <string name="tea_action_return_home">Back to Tea Ceremony</string>
+    <string name="tea_action_repeat_ritual">Repeat ritual</string>
+
+    <!-- Screen 4: Tea & Utensils Guide -->
+    <string name="tea_screen_title_utensils">Tea &amp; Utensils</string>
+    <string name="tea_utensils_hero_title">Dōgu · The Way of Tools</string>
+    <string name="tea_utensils_hero_desc">Each vessel is chosen for balance, texture, and warmth. You can also improvise gently with any wide mug and whisk at home.</string>
+    <string name="tea_ratio_matcha_value">2g</string>
+    <string name="tea_ratio_matcha_label">Matcha</string>
+    <string name="tea_ratio_water_value">70ml</string>
+    <string name="tea_ratio_water_label">Soft water</string>
+    <string name="tea_ratio_heat_value">80°C</string>
+    <string name="tea_ratio_heat_label">Gentle heat</string>
+    <string name="tea_section_essential_vessels">Essential Vessels &amp; Tools</string>
+    <string name="tea_utensil_care_label">Care note</string>
+    <string name="tea_action_begin_twelve_min">Begin 12-min ritual</string>
+    <string name="tea_action_serving_one">1 bowl</string>
+    <string name="tea_action_serving_two">2 bowls</string>
+</resources>

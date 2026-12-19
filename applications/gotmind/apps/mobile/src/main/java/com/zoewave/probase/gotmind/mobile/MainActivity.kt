@@ -46,6 +46,11 @@ import com.zoewave.probase.gotmind.features.calm.ui.CalmProgressScreen
 import com.zoewave.probase.gotmind.features.calm.ui.CalmQuietTimeScreen
 import com.zoewave.probase.gotmind.features.calm.ui.CalmSharedViewModel
 import com.zoewave.probase.gotmind.features.calm.ui.CalmSoundscapesScreen
+import com.zoewave.probase.gotmind.features.tea.ui.SeasonalRitualsScreen
+import com.zoewave.probase.gotmind.features.tea.ui.TeaCeremonyScreen
+import com.zoewave.probase.gotmind.features.tea.ui.TeaRitualSessionScreen
+import com.zoewave.probase.gotmind.features.tea.ui.TeaUtensilsGuideScreen
+import com.zoewave.probase.gotmind.features.tea.ui.TeaViewModel
 import com.zoewave.probase.gotmind.features.games.GamesScreen
 import com.zoewave.probase.gotmind.features.leaderboard.ui.LeaderboardScreen
 import com.zoewave.probase.gotmind.features.memblox.MemBloxEvent
@@ -192,7 +197,8 @@ class MainActivity : ComponentActivity() {
                                                 onOpenMeditations = { navigateTo(GotMindRoute.CalmGuidedMeditation) },
                                                 onOpenSoundscapes = { navigateTo(GotMindRoute.CalmSoundscapes) },
                                                 onOpenQuietTime = { navigateTo(GotMindRoute.CalmQuietTime) },
-                                                onOpenMindfulness = { navigateTo(GotMindRoute.CalmMindfulness) }
+                                                onOpenMindfulness = { navigateTo(GotMindRoute.CalmMindfulness) },
+                                                onZenTeaClick = { navigateTo(GotMindRoute.TeaCeremony) }
                                             )
                                         }
                                         GotMindRoute.CalmBreathing -> {
@@ -281,6 +287,63 @@ class MainActivity : ComponentActivity() {
                                                 state = state,
                                                 onToggleDailyReminder = viewModel::toggleDailyReminder,
                                                 onCycleWeeklyGoal = viewModel::cycleWeeklyGoalTarget
+                                            )
+                                        }
+                                        GotMindRoute.TeaCeremony -> {
+                                            val viewModel: TeaViewModel = hiltViewModel()
+                                            val state by viewModel.uiState.collectAsState()
+                                            TeaCeremonyScreen(
+                                                uiState = state,
+                                                onToggleKettleSound = viewModel::toggleKettleSound,
+                                                onSelectStage = viewModel::selectOverviewStage,
+                                                onPrevStage = viewModel::prevOverviewStage,
+                                                onNextStage = viewModel::nextOverviewStage,
+                                                onStartRitual = { backStack.add(GotMindRoute.TeaRitualSession("spring")) },
+                                                onOpenUtensilsGuide = { backStack.add(GotMindRoute.TeaUtensilsGuide) },
+                                                onOpenSeasonalRituals = { backStack.add(GotMindRoute.SeasonalRituals) }
+                                            )
+                                        }
+                                        GotMindRoute.SeasonalRituals -> {
+                                            val viewModel: TeaViewModel = hiltViewModel()
+                                            val state by viewModel.uiState.collectAsState()
+                                            SeasonalRitualsScreen(
+                                                uiState = state,
+                                                onSelectSeason = viewModel::selectSeason,
+                                                onBeginSeasonalRitual = { seasonId ->
+                                                    backStack.add(GotMindRoute.TeaRitualSession(seasonId))
+                                                },
+                                                onBackClick = { backStack.removeAt(backStack.lastIndex) }
+                                            )
+                                        }
+                                        is GotMindRoute.TeaRitualSession -> {
+                                            val viewModel: TeaViewModel = hiltViewModel()
+                                            val state by viewModel.uiState.collectAsState()
+                                            val route = currentRoute as GotMindRoute.TeaRitualSession
+                                            if (state.activeSessionSeasonId != route.ritualId) {
+                                                viewModel.startSession(route.ritualId)
+                                            }
+                                            TeaRitualSessionScreen(
+                                                uiState = state,
+                                                onToggleTimer = viewModel::toggleTimer,
+                                                onResetTimer = viewModel::resetCurrentStepTimer,
+                                                onNextStep = viewModel::nextSessionStep,
+                                                onPrevStep = viewModel::prevSessionStep,
+                                                onRepeatRitual = viewModel::restartSession,
+                                                onToggleMicroStep = viewModel::toggleMicroStep,
+                                                onToggleChime = viewModel::toggleChime,
+                                                onReturnHome = { backStack.clear(); backStack.add(GotMindRoute.Home) },
+                                                onBackClick = { backStack.removeAt(backStack.lastIndex) }
+                                            )
+                                        }
+                                        GotMindRoute.TeaUtensilsGuide -> {
+                                            val viewModel: TeaViewModel = hiltViewModel()
+                                            val state by viewModel.uiState.collectAsState()
+                                            TeaUtensilsGuideScreen(
+                                                uiState = state,
+                                                onSetServings = viewModel::setUtensilServings,
+                                                onToggleUtensil = viewModel::toggleUtensilExpanded,
+                                                onBeginRitual = { backStack.add(GotMindRoute.TeaCeremony) },
+                                                onBackClick = { backStack.removeAt(backStack.lastIndex) }
                                             )
                                         }
                                         GotMindRoute.Leaderboard -> {

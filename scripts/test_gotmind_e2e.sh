@@ -265,6 +265,7 @@ MODULE_DIRS=(
   "${GOTMIND_DIR}/features/memblox"
   "${GOTMIND_DIR}/features/mindwave"
   "${GOTMIND_DIR}/features/calm"
+  "${GOTMIND_DIR}/features/tea"
   "${GOTMIND_DIR}/features/leaderboard"
   "${GOTMIND_DIR}/features/settings"
   "${GOTMIND_DIR}/model"
@@ -415,6 +416,9 @@ for test_spec in \
   "ZenCatalog|CalmCatalog|Meditation Catalog Unit Tests" \
   "CalmRepository|ZenRepository|ZenPreferencesRepository|Meditation Repository / Preferences Unit Tests" \
   "AppSettingsRepository|SettingsRepository|DataStore Settings Repository Unit Tests" \
+  "TeaViewModel|ZenTeaViewModel|Zen Tea ViewModel Unit Tests" \
+  "TeaAudioEngine|ZenTeaAudioEngine|Zen Tea Audio Engine Unit Tests" \
+  "TeaPreferencesRepository|ZenSessionHistoryRepository|Zen Tea Preferences / Session Logging Unit Tests" \
   "GotMindDatabase|ScoreRepository|Leaderboard|Database / Score Repository Unit Tests"; do
   IFS='|' read -r p1 p2 p3 p4 <<< "$test_spec"
   if [[ -n "$p4" ]]; then
@@ -998,6 +1002,16 @@ if [[ -f "$MAPPING_FILE" ]]; then
   grep -Eq "CalmSharedViewModel|ZenViewModel" "$MAPPING_FILE" 2>/dev/null || CALM_MISSING="${CALM_MISSING} ViewModel"
   grep -Eq "ZenAudioEngine|CalmAudioEngine" "$MAPPING_FILE" 2>/dev/null || CALM_MISSING="${CALM_MISSING} AudioEngine"
   grep -Eq "CalmRepository|ZenRepository" "$MAPPING_FILE" 2>/dev/null || CALM_MISSING="${CALM_MISSING} Repository"
+  TEA_MISSING=""
+  grep -Eq "TeaViewModel|ZenTeaViewModel" "$MAPPING_FILE" 2>/dev/null || TEA_MISSING="${TEA_MISSING} TeaViewModel"
+  grep -Eq "TeaAudioEngine|ZenTeaAudioEngine" "$MAPPING_FILE" 2>/dev/null || TEA_MISSING="${TEA_MISSING} TeaAudioEngine"
+  grep -Eq "TeaPreferencesRepository|ZenSessionHistoryRepository" "$MAPPING_FILE" 2>/dev/null || TEA_MISSING="${TEA_MISSING} TeaPreferencesRepository"
+  if [[ -z "$TEA_MISSING" ]]; then
+    pass "Zen Tea ViewModel, AudioEngine & Repository classes verified in release R8 mapping.txt"
+  else
+    fail "Zen Tea class(es) missing from release R8 mapping.txt:${TEA_MISSING}"
+  fi
+
   if [[ -z "$CALM_MISSING" ]]; then
     pass "Meditation / Calm ViewModel, AudioEngine & Repository classes verified in release R8 mapping.txt"
   else

@@ -13,7 +13,7 @@ object CalmModule {
 
     @Provides
     @Singleton
-    fun provideZenAudioEngine(): ZenAudioEngine {
-        return ZenAudioEngine()
+    fun provideZenAudioEngine(coordinator: com.zoewave.probase.gotmind.data.audio.GotMindAudioCoordinator): ZenAudioEngine {
+        return ZenAudioEngine(coordinator)
     }
 }

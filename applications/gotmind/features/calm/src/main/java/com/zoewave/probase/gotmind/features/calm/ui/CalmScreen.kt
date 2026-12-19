@@ -58,6 +58,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.zoewave.probase.gotmind.data.catalog.ZenCatalog
 import com.zoewave.probase.gotmind.model.GotMindRoute
@@ -78,6 +79,7 @@ fun CalmScreen(
     onOpenSoundscapes: () -> Unit,
     onOpenQuietTime: () -> Unit,
     onOpenMindfulness: () -> Unit,
+    onZenTeaClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var mindSavedFeedback by remember { mutableStateOf(false) }
@@ -411,6 +413,57 @@ fun CalmScreen(
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                         contentDescription = "Open Mindfulness Exercises",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+            }
+            
+            // Zen Tea Feature Row
+            Surface(
+                onClick = onZenTeaClick,
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("explore_row_tea")
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFFE0F2FE)), // Light Blue
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "🍵",
+                            fontSize = 18.sp
+                        )
+                    }
+                    Column(
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(
+                            text = "Zen Tea Rituals",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "Seasonal tea ceremonies for quiet focus",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(22.dp)
                     )
