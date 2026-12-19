@@ -13,6 +13,11 @@ sealed interface GotMindRoute {
     @Serializable data object Leaderboard : GotMindRoute
     @Serializable data object Settings : GotMindRoute
 
+    // Per-Pillar Settings Screens
+    @Serializable data object GamesSettings : GotMindRoute
+    @Serializable data object LearnSettings : GotMindRoute
+    @Serializable data object ZenSettings : GotMindRoute
+
     // Fullscreen Game Screens
     @Serializable data object GotMindClassic : GotMindRoute
     @Serializable data object MemBlox : GotMindRoute

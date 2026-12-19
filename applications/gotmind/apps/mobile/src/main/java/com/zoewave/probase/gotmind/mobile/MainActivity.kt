@@ -60,8 +60,11 @@ import com.zoewave.probase.gotmind.features.memblox.ui.MemBloxScreen
 import com.zoewave.probase.gotmind.features.mindwave.MindWaveEvent
 import com.zoewave.probase.gotmind.features.mindwave.MindWaveViewModel
 import com.zoewave.probase.gotmind.features.mindwave.ui.MindWaveScreen
+import com.zoewave.probase.gotmind.features.settings.ui.GamesSettingsScreen
+import com.zoewave.probase.gotmind.features.settings.ui.LearnSettingsScreen
 import com.zoewave.probase.gotmind.features.settings.ui.SettingsScreen
 import com.zoewave.probase.gotmind.features.settings.ui.SettingsViewModel
+import com.zoewave.probase.gotmind.features.settings.ui.ZenSettingsScreen
 import com.zoewave.probase.gotmind.mobile.ui.GameViewModel
 import com.zoewave.probase.gotmind.mobile.ui.components.GameScreen
 import com.zoewave.probase.gotmind.mobile.ui.components.GotMindFrontPageScreen
@@ -398,6 +401,35 @@ class MainActivity : ComponentActivity() {
                                                     when (event) {
                                                         is com.zoewave.probase.gotmind.features.settings.ui.SettingsScreenEvent.Settings -> settingsVm.handleEvent(event.event)
                                                         is com.zoewave.probase.gotmind.features.settings.ui.SettingsScreenEvent.MemBlox -> memBloxVm.handleEvent(event.event)
+                                                    }
+                                                },
+                                                navTo = navigateTo
+                                            )
+                                        }
+                                        GotMindRoute.GamesSettings -> {
+                                            val memBloxVm: MemBloxViewModel = hiltViewModel()
+                                            GamesSettingsScreen(
+                                                gameSettings = gameSettings,
+                                                onEvent = { event ->
+                                                    when (event) {
+                                                        is com.zoewave.probase.gotmind.features.settings.ui.SettingsScreenEvent.Settings -> settingsVm.handleEvent(event.event)
+                                                        is com.zoewave.probase.gotmind.features.settings.ui.SettingsScreenEvent.MemBlox -> memBloxVm.handleEvent(event.event)
+                                                    }
+                                                },
+                                                navTo = navigateTo
+                                            )
+                                        }
+                                        GotMindRoute.LearnSettings -> {
+                                            LearnSettingsScreen(
+                                                navTo = navigateTo
+                                            )
+                                        }
+                                        GotMindRoute.ZenSettings -> {
+                                            ZenSettingsScreen(
+                                                onEvent = { event ->
+                                                    when (event) {
+                                                        is com.zoewave.probase.gotmind.features.settings.ui.SettingsScreenEvent.Settings -> settingsVm.handleEvent(event.event)
+                                                        else -> {}
                                                     }
                                                 },
                                                 navTo = navigateTo
