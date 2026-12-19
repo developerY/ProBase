@@ -9,22 +9,29 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Games
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.SelfImprovement
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -51,6 +58,7 @@ import com.zoewave.probase.gotmind.features.settings.ui.SettingsScreen
 import com.zoewave.probase.gotmind.features.settings.ui.SettingsViewModel
 import com.zoewave.probase.gotmind.mobile.ui.GameViewModel
 import com.zoewave.probase.gotmind.mobile.ui.components.GameScreen
+import com.zoewave.probase.gotmind.mobile.ui.components.GotMindFrontPageScreen
 import com.zoewave.probase.gotmind.mobile.ui.theme.GotMindTheme
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.serialization.Serializable
@@ -66,6 +74,7 @@ val topLevelDestinations = listOf(
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+    @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -79,23 +88,43 @@ class MainActivity : ComponentActivity() {
                 appTheme = themeSettings.theme,
                 palette = themeSettings.palette
             ) {
-                val backStack = remember { mutableStateListOf<GotMindRoute>(GotMindRoute.Games) }
-                val currentRoute = backStack.lastOrNull() ?: GotMindRoute.Games
+                val backStack = remember { mutableStateListOf<GotMindRoute>(GotMindRoute.Home) }
+                val currentRoute = backStack.lastOrNull() ?: GotMindRoute.Home
                 
-                // Keep tabs visible for games to maintain consistent app structure
-                val shouldShowBottomBar = currentRoute in topLevelDestinations.map { it.route } || 
-                                        currentRoute == GotMindRoute.MemBlox || 
-                                        currentRoute == GotMindRoute.GotMindClassic ||
-                                        currentRoute == GotMindRoute.SoundMind
+                val shouldShowBottomBar = true
 
                 Scaffold(
+                    topBar = {
+                        if (currentRoute != GotMindRoute.Home) {
+                            TopAppBar(
+                                title = {},
+                                navigationIcon = {
+                                    IconButton(
+                                        onClick = {
+                                            backStack.clear()
+                                            backStack.add(GotMindRoute.Home)
+                                        },
+                                        modifier = Modifier.testTag("nav_home_button")
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Home,
+                                            contentDescription = stringResource(R.string.nav_home),
+                                            tint = MaterialTheme.colorScheme.onSurface
+                                        )
+                                    }
+                                },
+                                colors = TopAppBarDefaults.topAppBarColors(
+                                    containerColor = Color.Transparent
+                                )
+                            )
+                        }
+                    },
                     bottomBar = {
                         if (shouldShowBottomBar) {
                             GotMindBottomBar(
                                 currentRoute = currentRoute,
                                 onNavigate = { route ->
                                     if (route != currentRoute) {
-                                        // Clear stack when switching main tabs to avoid state leaks
                                         backStack.clear()
                                         backStack.add(route)
                                     }
@@ -110,7 +139,7 @@ class MainActivity : ComponentActivity() {
                     ) {
                         NavDisplay(
                             backStack = backStack,
-                            modifier = Modifier.padding(if (shouldShowBottomBar) innerPadding else androidx.compose.foundation.layout.PaddingValues(0.dp)),
+                            modifier = Modifier.padding(innerPadding),
                             onBack = { if (backStack.size > 1) backStack.removeLastOrNull() },
                             entryDecorators = listOf(
                                 rememberSaveableStateHolderNavEntryDecorator(),
@@ -122,7 +151,7 @@ class MainActivity : ComponentActivity() {
                                         if (backStack.size > 1) backStack.removeLastOrNull()
                                     } else {
                                         if (dest != route) {
-                                            if (dest in topLevelDestinations.map { it.route }) {
+                                            if (dest in topLevelDestinations.map { it.route } || dest == GotMindRoute.Home) {
                                                 backStack.clear()
                                             }
                                             backStack.add(dest)
@@ -132,6 +161,10 @@ class MainActivity : ComponentActivity() {
 
                                 NavEntry(route) {
                                     when (route) {
+                                        GotMindRoute.Home -> GotMindFrontPageScreen(
+                                            onGamesClick = { navigateTo(GotMindRoute.Games) },
+                                            onZenClick = { navigateTo(GotMindRoute.Calm) }
+                                        )
                                         GotMindRoute.Games -> GamesScreen(
                                             uiState = com.zoewave.probase.gotmind.features.games.GamesUiState,
                                             onEvent = {},

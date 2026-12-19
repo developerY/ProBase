@@ -5,7 +5,8 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 sealed interface GotMindRoute {
-    // Top Level Tabs
+    // Top Level Destinations & Home Hub
+    @Serializable data object Home : GotMindRoute
     @Serializable data object Games : GotMindRoute
     @Serializable data object Calm : GotMindRoute
     @Serializable data object Leaderboard : GotMindRoute
