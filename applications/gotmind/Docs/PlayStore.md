@@ -7,15 +7,24 @@
 A high-performance memory arcade featuring gravity-based falling blocks and audio-visual patterns.
 
 ## Full Description
-**Master your memory with gravity in MemBlox and audio patterns in SoundMind!**
+**Master your memory with gravity in MemBlox, audio patterns in SoundMind, and find your calm with Mental Wellness & Meditation!**
 
-GotMind presents **MemBlox**, a high-octane reimagining of the classic concentration game, and **SoundMind (MindWave)**, an immersive audio-visual pattern mastery experience.
+GotMind presents **MemBlox**, a high-octane reimagining of the classic concentration game, **SoundMind (MindWave)**, an immersive audio-visual pattern mastery experience, and **Mental Wellness (Zen)**, a complete local-first mindfulness and relaxation toolkit.
 
 ### 🎮 DYNAMIC GAMEPLAY IN MEMBLOX
 Forget static grids. In MemBlox, blocks descend smoothly into the arena, giving you a fleeting window to memorize their identity before they flip and hide. Master the flow of "Zen Descent" or test your reflexes in high-speed modes.
 
 ### 🎵 MELODIC PATTERNS IN SOUNDMIND
 Train your auditory and visual memory with SoundMind. Listen to sequence tones and watch the light patterns across different dynamic grid shapes. Reproduce the sequences to earn points and progress to more complex melodies.
+
+### 🧘 MENTAL WELLNESS & MEDITATION (ZEN)
+Give your mind a break with six dedicated wellness modules:
+*   **🧘 Guided Meditation:** Curated sessions for Calm, Focus, Mindfulness, Gratitude, and Sleep Wind-Down.
+*   **🫁 Breathing Exercises:** Interactive pace guide for Relaxing, Slow, Equal-Length, and Box Breathing.
+*   **🌿 Mindfulness Exercises:** Short, 100% offline sensory grounding activities including 5-4-3-2-1 and Body Scans.
+*   **🌊 Soundscapes:** Procedurally synthesized Ocean Waves, Rain, Forest, Water Stream, and Night Ambience.
+*   **⏱️ Quiet Time:** Custom open-ended meditation timer with optional bells, soundscapes, and screen dimming.
+*   **📊 Personal Zen Progress:** Non-competitive session summary, total mindful minutes, and streak tracking.
 
 ### ⚡ OVERCLOCKED FRENZY
 Chain together perfect matches to trigger **FRENZY MODE**. Watch as the arena pulses with neon energy, spawning speed hits overdrive, and every point you earn is **DOUBLED**. Can you handle the heat?

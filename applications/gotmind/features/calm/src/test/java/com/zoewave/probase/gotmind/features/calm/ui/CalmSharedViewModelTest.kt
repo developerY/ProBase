@@ -91,4 +91,69 @@ class CalmSharedViewModelTest {
         val newIndex = viewModel.mindPromptIndex.value
         assertTrue(newIndex != initialIndex)
     }
+
+    @Test
+    fun `breathing technique selection and duration update`() = runTest {
+        viewModel.selectBreathingTechnique(BreathingTechniqueId.BOX)
+        assertEquals(BreathingTechniqueId.BOX, viewModel.breathingState.value.technique)
+
+        viewModel.setBreathingDuration(5)
+        assertEquals(5, viewModel.breathingState.value.durationMinutes)
+    }
+
+    @Test
+    fun `meditation session selection and play toggle`() = runTest {
+        val session = com.zoewave.probase.gotmind.data.catalog.ZenCatalog.featuredMeditation
+        viewModel.selectMeditationSession(session, autoPlay = false)
+        assertEquals(session, viewModel.meditationState.value.currentSession)
+        assertFalse(viewModel.meditationState.value.isPlaying)
+
+        viewModel.toggleMeditationPlay()
+        assertTrue(viewModel.meditationState.value.isPlaying)
+
+        viewModel.toggleMeditationPlay()
+        assertFalse(viewModel.meditationState.value.isPlaying)
+    }
+
+    @Test
+    fun `soundscape toggling updates active sounds`() = runTest {
+        val sound = com.zoewave.probase.gotmind.model.calm.SoundscapeId.OCEAN_WAVES
+        // Initial state has OCEAN_WAVES and GENTLE_RAINFALL
+        assertTrue(viewModel.soundscapesState.value.activeSounds.contains(sound))
+
+        // Toggle off OCEAN_WAVES
+        viewModel.toggleSoundscape(sound)
+        assertFalse(viewModel.soundscapesState.value.activeSounds.contains(sound))
+
+        // Toggle off GENTLE_RAINFALL
+        val rain = com.zoewave.probase.gotmind.model.calm.SoundscapeId.GENTLE_RAINFALL
+        viewModel.toggleSoundscape(rain)
+        assertTrue(viewModel.soundscapesState.value.activeSounds.isEmpty())
+        assertFalse(viewModel.soundscapesState.value.isPlaying)
+    }
+
+    @Test
+    fun `quiet time minutes selection and timer toggle`() = runTest {
+        viewModel.pickQuietMinutes(10)
+        assertEquals(10, viewModel.quietTimeState.value.selectedMinutes)
+        assertEquals(600, viewModel.quietTimeState.value.remainingSeconds)
+
+        viewModel.toggleQuietTimer()
+        assertTrue(viewModel.quietTimeState.value.isRunning)
+
+        viewModel.toggleQuietTimer()
+        assertFalse(viewModel.quietTimeState.value.isRunning)
+    }
+
+    @Test
+    fun `mindfulness exercise step navigation`() = runTest {
+        viewModel.selectMindfulnessExercise("sense_54321")
+        assertEquals(0, viewModel.mindfulnessState.value.currentStepIndex)
+
+        viewModel.nextMindfulnessStep()
+        assertEquals(1, viewModel.mindfulnessState.value.currentStepIndex)
+
+        viewModel.prevMindfulnessStep()
+        assertEquals(0, viewModel.mindfulnessState.value.currentStepIndex)
+    }
 }

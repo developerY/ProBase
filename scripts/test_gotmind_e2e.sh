@@ -254,6 +254,7 @@ MODULE_DIRS=(
   "${GOTMIND_DIR}/features/games"
   "${GOTMIND_DIR}/features/memblox"
   "${GOTMIND_DIR}/features/mindwave"
+  "${GOTMIND_DIR}/features/calm"
   "${GOTMIND_DIR}/features/leaderboard"
   "${GOTMIND_DIR}/features/settings"
   "${GOTMIND_DIR}/model"
@@ -400,6 +401,9 @@ for test_spec in \
   "MindWaveEngine|BaseMindWaveEngine|MindWave / SoundMind Engine Unit Tests" \
   "MemBloxViewModel|MemBloxVm|MemBlox ViewModel Unit Tests" \
   "MindWaveViewModel|MindWaveVm|MindWave ViewModel Unit Tests" \
+  "CalmSharedViewModel|ZenViewModel|Meditation / Zen ViewModel Unit Tests" \
+  "ZenAudioEngine|ZenCatalog|Meditation Audio / Catalog Unit Tests" \
+  "CalmRepository|ZenPreferencesRepository|Meditation Repository / Preferences Unit Tests" \
   "AppSettingsRepository|SettingsRepository|DataStore Settings Repository Unit Tests" \
   "GotMindDatabase|ScoreRepository|Leaderboard|Database / Score Repository Unit Tests"; do
   IFS='|' read -r p1 p2 p3 p4 <<< "$test_spec"
@@ -742,14 +746,15 @@ fi
 [[ -n "$DELETION_DOC" && -f "$DELETION_DOC" ]] && pass "Data deletion instructions found: $DELETION_DOC" || warn "Data_Deletion_Instructions.md not found"
 [[ -n "$RELEASE_DOC" && -f "$RELEASE_DOC" ]] && pass "Release documentation found: $RELEASE_DOC" || warn "Release.md not found"
 
-# Verify PlayStore.md covers both MemBlox and SoundMind / MindWave
+# Verify PlayStore.md covers MemBlox, SoundMind / MindWave, AND Meditation / Zen
 if [[ -n "$PLAYSTORE_DOC" && -f "$PLAYSTORE_DOC" ]]; then
   HAS_MEMBLOX=$(src_search_i "MemBlox" "$PLAYSTORE_DOC" || true)
   HAS_SOUNDMIND=$(src_search_i "SoundMind|MindWave" "$PLAYSTORE_DOC" || true)
-  if [[ -n "$HAS_MEMBLOX" && -n "$HAS_SOUNDMIND" ]]; then
-    pass "PlayStore.md describes both MemBlox and SoundMind/MindWave"
+  HAS_MEDITATION=$(src_search_i "Meditation|Mental Wellness|Zen" "$PLAYSTORE_DOC" || true)
+  if [[ -n "$HAS_MEMBLOX" && -n "$HAS_SOUNDMIND" && -n "$HAS_MEDITATION" ]]; then
+    pass "PlayStore.md describes MemBlox, SoundMind/MindWave, and Meditation/Zen"
   else
-    fail "PlayStore.md out of sync with shipped app (MemBlox=$([[ -n "$HAS_MEMBLOX" ]] && echo yes || echo no), SoundMind/MindWave=$([[ -n "$HAS_SOUNDMIND" ]] && echo yes || echo no))"
+    fail "PlayStore.md out of sync with shipped app (MemBlox=$([[ -n "$HAS_MEMBLOX" ]] && echo yes || echo no), SoundMind/MindWave=$([[ -n "$HAS_SOUNDMIND" ]] && echo yes || echo no), Meditation=$([[ -n "$HAS_MEDITATION" ]] && echo yes || echo no))"
   fi
 else
   warn "PlayStore.md not found under $GOTMIND_DIR"
@@ -941,7 +946,7 @@ if [[ -f "$MAPPING_FILE" ]]; then
     warn "Could not find 'GotMindRoute' in R8 seeds.txt/mapping.txt — verify Navigation 3 keep rules"
   fi
 
-  CORE_R8_HITS=$(grep -E "BaseMemBloxEngine|BaseMindWaveEngine|AppSettingsRepository|GotMindDatabase|FirebaseAnalyticsHelper" "$MAPPING_FILE" 2>/dev/null | head -n 10 || true)
+  CORE_R8_HITS=$(grep -E "BaseMemBloxEngine|BaseMindWaveEngine|AppSettingsRepository|GotMindDatabase|FirebaseAnalyticsHelper|CalmSharedViewModel|ZenAudioEngine|CalmRepository" "$MAPPING_FILE" 2>/dev/null | head -n 10 || true)
   if [[ -n "$CORE_R8_HITS" ]]; then
     pass "Core GotMind engines, Room DB, DataStore & Analytics classes compiled into release AAB"
   else
@@ -1049,8 +1054,8 @@ section "11. REMAINING HUMAN-ONLY SIGN-OFFS"
 manual "Android Studio Signing: sign release AAB with GotMind.jks and re-run with --signed-aab <path> to verify signature"
 manual "Version Code: confirm versionCode ($M_VC) is strictly higher than every previous track upload (see Docs/PlayStore/Release/Release.md)"
 manual "Play Console Data Safety: confirm local-first storage, AD_ID removed, Analytics/Crashlytics disclosed, and hosted Privacy Policy + Data Deletion URLs live"
-manual "Play Store Assets: verify Docs/PlayStore.md listing copy and all 8 screenshots match both shipped games (MemBlox + SoundMind) and disabled placeholders"
-manual "Signed Release AAB Device Smoke Test: verify MemBlox + SoundMind gameplay, Leaderboard persistence across app restarts, Light/Dark theme switch, Settings > About version + Privacy Policy link + Firebase ID, and large-screen adaptive navigation"
+manual "Play Store Assets: verify Docs/PlayStore.md listing copy and screenshots match MemBlox, SoundMind, and Mental Wellness / Meditation"
+manual "Signed Release AAB Device Smoke Test: verify MemBlox + SoundMind gameplay, Mental Wellness / Meditation screens (all 7 sub-screens), audio synthesis start/stop, Leaderboard & session persistence across app restarts, Light/Dark theme switch, Settings > About version + Privacy Policy link + Firebase ID, and large-screen adaptive navigation"
 
 section "FINAL END-TO-END SCOREBOARD"
 printf "${GREEN}PASS${NC}   : %d\n" "$PASS"

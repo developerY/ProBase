@@ -1,3 +1,12 @@
+# GotMind Release Documentation
+
+## Release v0.0.8 (versionCode 8)
+- **Feature Additions:** Integrated Mental Wellness / Meditation (Zen) module into GotMind. Includes Guided Meditation, Breathing Exercises, Mindfulness Grounding, Soundscape Audio Engine, Quiet Time Timer, and Personal Zen Progress tracking.
+- **Architecture:** Local-first storage using Room 3 database and DataStore preferences. Audio playback powered by procedural `ZenAudioEngine` with zero extra permissions (`minSdk=34`, `targetSdk=37`).
+- **Signing:** Manually signed using Android Studio with `GotMind.jks` (alias `gotmind`).
+
+---
+
 Based on the Google Play Console screenshot in `image_26d940.png`, you are running into two closely related errors preventing you from rolling out to Open Testing.
 
 Here is exactly what is happening and how to fix it:
