@@ -2,7 +2,7 @@
 
 **Effective Date:** December 9, 2026
 
-This Privacy Policy describes how information is handled when you use **GotMind Games** (including MemBlox and SoundMind / MindWave, collectively the "App"), developed and published by **ZoeWave**. We are committed to a "Local-First" and privacy-centric approach to mobile gaming.
+This Privacy Policy describes how information is handled when you use **GotMind Games & Mental Wellness** (including MemBlox, SoundMind / MindWave, and Mental Wellness / Meditation, collectively the "App"), developed and published by **ZoeWave**. We are committed to a "Local-First" and privacy-centric approach to mobile gaming and wellness. All mental wellness features (guided meditations, breathing exercises, mindfulness exercises, soundscapes, quiet time, and personal progress) are non-medical, local-first experiences.
 
 ## 1. Core Principles
 - **Free Forever:** The App is provided at no cost.

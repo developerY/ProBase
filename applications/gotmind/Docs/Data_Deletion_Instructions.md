@@ -9,10 +9,10 @@ At ZoeWave, we prioritize your privacy through a "Local-First" architecture. We 
 
 ## 1. How to Delete Your Data
 
-### Local Game Data (Progress, Scores, Settings)
-All gameplay data is stored locally on your device.
+### Local Game & Wellness Data (Progress, Scores, Meditation History, Settings)
+All gameplay, meditation history, custom soundscapes, favorite exercises, and quiet time preferences are stored locally on your device.
 - **Action:** To permanently delete all local data, **uninstall GotMind Games** or clear the app's storage in your Android system settings.
-- **Result:** This immediately removes all local records from your device. Because we do not host gameplay data on any server, it cannot be recovered by ZoeWave. *(Note: If Android Auto Backup is enabled on your device, manage or delete device backups through your Google Account settings.)*
+- **Result:** This immediately removes all local records from your device. Because we do not host gameplay or wellness data on any server, it cannot be recovered by ZoeWave. *(Note: If Android Auto Backup is enabled on your device, manage or delete device backups through your Google Account settings.)*
 
 ### Analytics and Stability Data (Firebase)
 The app uses Google Firebase to monitor stability (Firebase Crashlytics) and aggregated usage trends (Google Analytics for Firebase). This data is not tied to a personal account, but it is associated with an installation identifier.
