@@ -22,29 +22,36 @@ class GotMindFrontPageScreenTest {
         composeTestRule.setContent {
             GotMindFrontPageScreen(
                 onGamesClick = {},
+                onLearnClick = {},
                 onZenClick = {}
             )
         }
 
         composeTestRule.onNodeWithTag("front_page_title").assertIsDisplayed()
         composeTestRule.onNodeWithTag("front_page_games_card").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("front_page_learn_card").assertIsDisplayed()
         composeTestRule.onNodeWithTag("front_page_zen_card").assertIsDisplayed()
     }
 
     @Test
     fun frontPageScreen_cardClickTriggersCallback() {
         var gamesClicked = false
+        var learnClicked = false
         var zenClicked = false
 
         composeTestRule.setContent {
             GotMindFrontPageScreen(
                 onGamesClick = { gamesClicked = true },
+                onLearnClick = { learnClicked = true },
                 onZenClick = { zenClicked = true }
             )
         }
 
         composeTestRule.onNodeWithTag("front_page_games_card").performClick()
         assertTrue(gamesClicked)
+
+        composeTestRule.onNodeWithTag("front_page_learn_card").performClick()
+        assertTrue(learnClicked)
 
         composeTestRule.onNodeWithTag("front_page_zen_card").performClick()
         assertTrue(zenClicked)

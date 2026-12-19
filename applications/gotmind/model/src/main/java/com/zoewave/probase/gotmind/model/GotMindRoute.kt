@@ -8,6 +8,7 @@ sealed interface GotMindRoute {
     // Top Level Destinations & Home Hub
     @Serializable data object Home : GotMindRoute
     @Serializable data object Games : GotMindRoute
+    @Serializable data object Learn : GotMindRoute
     @Serializable data object Calm : GotMindRoute
     @Serializable data object Leaderboard : GotMindRoute
     @Serializable data object Settings : GotMindRoute

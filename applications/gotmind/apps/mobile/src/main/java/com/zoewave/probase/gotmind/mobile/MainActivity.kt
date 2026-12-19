@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Games
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.SelfImprovement
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -64,6 +65,7 @@ import com.zoewave.probase.gotmind.features.settings.ui.SettingsViewModel
 import com.zoewave.probase.gotmind.mobile.ui.GameViewModel
 import com.zoewave.probase.gotmind.mobile.ui.components.GameScreen
 import com.zoewave.probase.gotmind.mobile.ui.components.GotMindFrontPageScreen
+import com.zoewave.probase.gotmind.mobile.ui.components.LearnScreen
 import com.zoewave.probase.gotmind.mobile.ui.theme.GotMindTheme
 import com.zoewave.probase.gotmind.model.GotMindRoute
 import com.zoewave.probase.gotmind.model.TopLevelDestination
@@ -71,8 +73,8 @@ import dagger.hilt.android.AndroidEntryPoint
 
 val topLevelDestinations = listOf(
     TopLevelDestination(GotMindRoute.Games, Icons.Default.Games, R.string.nav_games),
-    TopLevelDestination(GotMindRoute.Calm, Icons.Default.SelfImprovement, R.string.nav_calm),
-    TopLevelDestination(GotMindRoute.Settings, Icons.Default.Settings, R.string.nav_settings)
+    TopLevelDestination(GotMindRoute.Learn, Icons.Default.MenuBook, R.string.nav_learn),
+    TopLevelDestination(GotMindRoute.Calm, Icons.Default.SelfImprovement, R.string.nav_calm)
 )
 
 @AndroidEntryPoint
@@ -93,8 +95,8 @@ class MainActivity : ComponentActivity() {
             ) {
                 val backStack = remember { mutableStateListOf<GotMindRoute>(GotMindRoute.Home) }
                 val currentRoute = backStack.lastOrNull() ?: GotMindRoute.Home
-                val mainPages = setOf(GotMindRoute.Games, GotMindRoute.Calm, GotMindRoute.Settings)
-                val shouldShowBottomBar = true
+                val mainPages = setOf(GotMindRoute.Home, GotMindRoute.Games, GotMindRoute.Learn, GotMindRoute.Calm)
+                val shouldShowBottomBar = currentRoute in mainPages
 
                 Scaffold(
                     topBar = {
@@ -102,17 +104,31 @@ class MainActivity : ComponentActivity() {
                             TopAppBar(
                                 title = {},
                                 navigationIcon = {
+                                    if (currentRoute != GotMindRoute.Home) {
+                                        IconButton(
+                                            onClick = {
+                                                backStack.clear()
+                                                backStack.add(GotMindRoute.Home)
+                                            },
+                                            modifier = Modifier.testTag("nav_home_button")
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Home,
+                                                contentDescription = stringResource(R.string.nav_home),
+                                                tint = MaterialTheme.colorScheme.onSurface
+                                            )
+                                        }
+                                    }
+                                },
+                                actions = {
                                     IconButton(
-                                        onClick = {
-                                            backStack.clear()
-                                            backStack.add(GotMindRoute.Home)
-                                        },
-                                        modifier = Modifier.testTag("nav_home_button")
+                                        onClick = { backStack.add(GotMindRoute.Settings) },
+                                        modifier = Modifier.testTag("nav_settings_button")
                                     ) {
                                         Icon(
-                                            imageVector = Icons.Default.Home,
-                                            contentDescription = stringResource(R.string.nav_home),
-                                            tint = MaterialTheme.colorScheme.onSurface
+                                            imageVector = Icons.Default.Settings,
+                                            contentDescription = stringResource(R.string.nav_settings),
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
                                 },
@@ -166,11 +182,15 @@ class MainActivity : ComponentActivity() {
                                     when (route) {
                                         GotMindRoute.Home -> GotMindFrontPageScreen(
                                             onGamesClick = { navigateTo(GotMindRoute.Games) },
+                                            onLearnClick = { navigateTo(GotMindRoute.Learn) },
                                             onZenClick = { navigateTo(GotMindRoute.Calm) }
                                         )
                                         GotMindRoute.Games -> GamesScreen(
                                             uiState = com.zoewave.probase.gotmind.features.games.GamesUiState,
                                             onEvent = {},
+                                            navTo = navigateTo
+                                        )
+                                        GotMindRoute.Learn -> LearnScreen(
                                             navTo = navigateTo
                                         )
                                         GotMindRoute.Calm -> {
@@ -449,7 +469,8 @@ fun GotMindBottomBar(
     val selectedRoute = when (currentRoute) {
         GotMindRoute.MemBlox, GotMindRoute.GotMindClassic, GotMindRoute.SoundMind -> GotMindRoute.Games
         GotMindRoute.CalmBreathing, GotMindRoute.CalmGuidedMeditation, GotMindRoute.CalmSoundscapes,
-        GotMindRoute.CalmQuietTime, GotMindRoute.CalmMindfulness, GotMindRoute.CalmProgress -> GotMindRoute.Calm
+        GotMindRoute.CalmQuietTime, GotMindRoute.CalmMindfulness, GotMindRoute.CalmProgress,
+        GotMindRoute.TeaCeremony, GotMindRoute.SeasonalRituals, GotMindRoute.TeaUtensilsGuide -> GotMindRoute.Calm
         else -> currentRoute
     }
 
@@ -466,9 +487,14 @@ fun GotMindBottomBar(
                     val indC = if (isDark) Color(0xFF5C3420) else Color(0xFFFFE0B2)
                     iconC to indC
                 }
+                GotMindRoute.Learn -> {
+                    val iconC = if (isDark) Color(0xFF34D399) else Color(0xFF059669)
+                    val indC = if (isDark) Color(0xFF064E3B) else Color(0xFFD1FAE5)
+                    iconC to indC
+                }
                 GotMindRoute.Calm -> {
-                    val iconC = if (isDark) Color(0xFFA5B4FC) else Color(0xFF4338CA)
-                    val indC = if (isDark) Color(0xFF312E81) else Color(0xFFC7D2FE)
+                    val iconC = if (isDark) Color(0xFF4ADE80) else Color(0xFF16A34A)
+                    val indC = if (isDark) Color(0xFF15803D) else Color(0xFFDCFCE7)
                     iconC to indC
                 }
                 else -> {
