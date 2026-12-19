@@ -7,12 +7,12 @@
 #   1. Git Scope, Tree Hygiene, Debug Leftovers & Secret Leak Guard
 #   2. Full Gradle Build, Unit Tests (All GotMind Modules), Lint & R8 Bundle
 #   3. Test Quality & JUnit Tally (auto-clears stale XMLs; engine/VM/repo checks)
-#   4. Deep Merged Release Manifest XML Audit (minSdk 34, targetSdk, Permissions,
-#      AD_ID removal, POST_NOTIFICATIONS removal, Firebase, Backup Rules)
+#   4. Deep Merged Release Manifest XML Audit (minSdk 34, targetSdk 36+,
+#      Permissions, AD_ID/POST_NOTIFICATIONS/FGS/Health removal, Firebase, Backup)
 #   5. GotMind Production-Readiness Code, 16 KB Config & Hygiene Audit
-#      (useLegacyPackaging, DataStore valueOf hardening, Room exportSchema /
-#       migration safety, About version, AI asset pack, SoundMind string key,
-#       theme tokens, Crashlytics non-fatal logging, MindWaveEvent.NextLevel)
+#      (useLegacyPackaging, DataStore valueOf hardening across data repos, Room
+#       exportSchema / 1.json / migration safety, About version, AI asset pack,
+#       SoundMind string key, theme tokens, Crashlytics logging, NextLevel)
 #   6. Privacy Policy, Store Copy, Release Docs & Live URL Parity Check
 #   7. Lint Baseline & Release Lint XML Audit
 #   8. Release AAB Binary Inspection, 16 KB ELF Alignment, Baseline Profile &
@@ -212,6 +212,16 @@ else
   pass "Zero Log.d / println / TODO / FIXME leftovers in GotMind production sources"
 fi
 
+# Check for stray com.example package/import leftovers from standalone reference repos
+COM_EXAMPLE_LEFTOVERS=$(src_search '^\s*(package|import)\s+com\.example(\.|\b)' "$GOTMIND_DIR" \
+  | grep -E '\.kt:' || true)
+if [[ -n "$COM_EXAMPLE_LEFTOVERS" ]]; then
+  fail "Leftover com.example package/import references found under $GOTMIND_DIR:"
+  echo "$COM_EXAMPLE_LEFTOVERS" | head -n 10 | sed 's/^/         | /'
+else
+  pass "Zero com.example package/import leftovers in GotMind sources"
+fi
+
 # Check placeholder Example*Test* files
 GOTMIND_EXAMPLES=$(git ls-files "${GOTMIND_DIR}/*Example*Test*" "${GOTMIND_DIR}/**/*Example*Test*" 2>/dev/null || true)
 if [[ -n "$GOTMIND_EXAMPLES" ]]; then
@@ -401,9 +411,9 @@ for test_spec in \
   "MindWaveEngine|BaseMindWaveEngine|MindWave / SoundMind Engine Unit Tests" \
   "MemBloxViewModel|MemBloxVm|MemBlox ViewModel Unit Tests" \
   "MindWaveViewModel|MindWaveVm|MindWave ViewModel Unit Tests" \
-  "CalmSharedViewModel|ZenViewModel|Meditation / Zen ViewModel Unit Tests" \
-  "ZenAudioEngine|ZenCatalog|Meditation Audio / Catalog Unit Tests" \
-  "CalmRepository|ZenPreferencesRepository|Meditation Repository / Preferences Unit Tests" \
+  "CalmSharedViewModel|ZenViewModel|Meditation / Calm ViewModel Unit Tests" \
+  "ZenCatalog|CalmCatalog|Meditation Catalog Unit Tests" \
+  "CalmRepository|ZenRepository|ZenPreferencesRepository|Meditation Repository / Preferences Unit Tests" \
   "AppSettingsRepository|SettingsRepository|DataStore Settings Repository Unit Tests" \
   "GotMindDatabase|ScoreRepository|Leaderboard|Database / Score Repository Unit Tests"; do
   IFS='|' read -r p1 p2 p3 p4 <<< "$test_spec"
@@ -429,6 +439,19 @@ for test_spec in \
     fi
   fi
 done
+
+# Dedicated ZenAudioEngine unit test check (separate from ZenCatalog so neither masks the other)
+AUDIO_SUITE_HIT=$(echo "$JUNIT_REPORT" | grep -Ei "^SUITE\|.*(ZenAudioEngine|CalmAudioEngine).*Test.*\|" | head -n 1 || true)
+if [[ -n "$AUDIO_SUITE_HIT" ]]; then
+  IFS='|' read -r _ sname st sf se ss <<< "$AUDIO_SUITE_HIT"
+  if [[ "$st" -gt 0 && "$sf" -eq 0 && "$se" -eq 0 && "$ss" -eq 0 ]]; then
+    pass "Executed Test Suite: Meditation Audio Engine Unit Tests ($sname: $st test(s) passed)"
+  else
+    fail "Test Suite issue: Meditation Audio Engine ($sname: tests=$st, fail=$sf, err=$se, skip=$ss)"
+  fi
+else
+  warn "No dedicated ZenAudioEngineTest executed (consider adding unit tests for audio state & release lifecycle)"
+fi
 
 ANDROID_TEST_COUNT=$(find "$GOTMIND_DIR" -path "*/src/androidTest/*" -type f -name "*.kt" 2>/dev/null | wc -l | tr -d ' ')
 if [[ "${ANDROID_TEST_COUNT:-0}" -gt 0 ]]; then
@@ -523,7 +546,7 @@ M_CLEAR=$(py_get 'print(d["app_attrs"].get("usesCleartextTraffic", ""))')
 info "Package=$M_PKG | versionCode=$M_VC | versionName=$M_VN | minSdk=$M_MIN | targetSdk=$M_TGT"
 [[ "$M_PKG" == "$APP_ID" ]] && pass "Package name matches $APP_ID" || fail "Unexpected package name: '$M_PKG'"
 [[ -n "$M_MIN" && "$M_MIN" -eq 34 ]] && pass "minSdk=$M_MIN matches product decision (latest phones only)" || warn "minSdk='$M_MIN' (expected 34 per product decision)"
-[[ -n "$M_TGT" && "$M_TGT" -ge 35 ]] && pass "targetSdk=$M_TGT satisfies Google Play API 35+ requirement" || fail "targetSdk='$M_TGT' is below 35"
+[[ -n "$M_TGT" && "$M_TGT" -ge 36 ]] && pass "targetSdk=$M_TGT satisfies Google Play API 36+ requirement" || fail "targetSdk='$M_TGT' is below 36 (Android 16)"
 [[ "$M_DBG" != "true" ]] && pass "Release manifest is not debuggable" || fail "Release manifest has android:debuggable=true!"
 [[ "$M_CLEAR" != "true" ]] && pass "Cleartext HTTP traffic is not enabled in release manifest" || warn "usesCleartextTraffic=true found in release manifest"
 
@@ -557,6 +580,9 @@ banned = {
     "android.permission.ACCESS_BACKGROUND_LOCATION",
     "android.permission.READ_EXTERNAL_STORAGE",
     "android.permission.WRITE_EXTERNAL_STORAGE",
+    "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
+    "android.permission.health.READ_MINDFULNESS",
+    "android.permission.health.WRITE_MINDFULNESS",
     "com.google.android.apps.aicore.service.BIND_SERVICE"
 }
 print("\n".join(sorted(p["name"] for p in d["permissions"] if p["name"] in banned)))
@@ -565,7 +591,7 @@ if [[ -n "$BANNED_PERMS" ]]; then
   fail "Unneeded/stripped permissions leaked into merged manifest:"
   echo "$BANNED_PERMS" | sed 's/^/         | /'
 else
-  pass "AD_ID, AdServices, Camera, Mic, Location, Storage & AICore permissions all absent"
+  pass "AD_ID, AdServices, Camera, Mic, Location, Storage, MediaFGS, HealthConnect & AICore permissions all absent"
 fi
 
 # Backup rules audit
@@ -618,35 +644,37 @@ else
   pass "No hardcoded 'GotMind v1.0.0' in features/settings"
 fi
 
-# 2. DataStore bare valueOf() hardening in AppSettingsRepository
-SETTINGS_REPO=$(find "${GOTMIND_DIR}/data" -type f -name "*AppSettingsRepository*.kt" 2>/dev/null | head -n 1 || true)
-if [[ -n "$SETTINGS_REPO" && -f "$SETTINGS_REPO" ]]; then
-  BARE_VALOF=$(python3 - "$SETTINGS_REPO" <<'PY'
-import sys, re
-lines = open(sys.argv[1], "r", encoding="utf-8").read().splitlines()
+# 2. DataStore bare valueOf() hardening across ALL repositories under gotmind/data
+BARE_VALOF=$(python3 - "${GOTMIND_DIR}/data" <<'PY'
+import sys, os, re
+base = sys.argv[1]
 hits = []
-for idx, line in enumerate(lines, 1):
-    s = line.strip()
-    if s.startswith("//") or s.startswith("*"):
-        continue
-    if ".valueOf(" in line:
-        ctx = "\n".join(lines[max(0, idx-3):min(len(lines), idx+2)])
-        if not re.search(r'runCatching|try\s*\{', ctx):
-            hits.append("{}: {}".format(idx, s))
+if os.path.isdir(base):
+    for root, dirs, files in os.walk(base):
+        dirs[:] = [d for d in dirs if d not in ("build", ".gradle", "test", "androidTest")]
+        for fn in sorted(files):
+            if fn.endswith("Repository.kt"):
+                path = os.path.join(root, fn)
+                lines = open(path, "r", encoding="utf-8").read().splitlines()
+                for idx, line in enumerate(lines, 1):
+                    s = line.strip()
+                    if s.startswith("//") or s.startswith("*"):
+                        continue
+                    if ".valueOf(" in line:
+                        ctx = "\n".join(lines[max(0, idx-3):min(len(lines), idx+2)])
+                        if not re.search(r'runCatching|try\s*\{', ctx):
+                            hits.append("{}:{}: {}".format(path, idx, s))
 print("\n".join(hits))
 PY
 )
-  if [[ -n "$BARE_VALOF" ]]; then
-    fail "Unhardened bare valueOf(...) call(s) in $SETTINGS_REPO (wrap in runCatching { ... }.getOrDefault(...)):"
-    echo "$BARE_VALOF" | sed 's/^/         | /'
-  else
-    pass "AppSettingsRepository enum parsing is guarded against corrupt DataStore values"
-  fi
+if [[ -n "$BARE_VALOF" ]]; then
+  fail "Unhardened bare valueOf(...) call(s) in ${GOTMIND_DIR}/data repositories (wrap in runCatching { ... }.getOrDefault(...)):"
+  echo "$BARE_VALOF" | sed 's/^/         | /'
 else
-  warn "Could not locate AppSettingsRepository.kt under ${GOTMIND_DIR}/data"
+  pass "All data repositories guard enum .valueOf(...) parsing against corrupt DataStore values"
 fi
 
-# 3. Room fallbackToDestructiveMigration & exportSchema check
+# 3. Room fallbackToDestructiveMigration, exportSchema & exported schema JSON check
 DESTRUCTIVE_MIG=$(src_search "fallbackToDestructiveMigration" "${GOTMIND_DIR}/database" || true)
 if [[ -n "$DESTRUCTIVE_MIG" ]]; then
   warn "fallbackToDestructiveMigration() still present in ${GOTMIND_DIR}/database (will wipe Hall of Fame scores on schema bump):"
@@ -662,6 +690,13 @@ if [[ -n "$DB_FILE" && -f "$DB_FILE" ]]; then
   else
     pass "GotMindDatabase does not disable Room schema export"
   fi
+fi
+
+SCHEMA_JSON=$(find "${GOTMIND_DIR}/database" -path "*/schemas/*" -name "*.json" -not -path "*/build/*" 2>/dev/null | head -n 1 || true)
+if [[ -n "$SCHEMA_JSON" ]]; then
+  pass "Exported Room schema JSON present: $SCHEMA_JSON"
+else
+  warn "No exported Room schema JSON found under ${GOTMIND_DIR}/database/schemas/"
 fi
 
 # 4. Unused AI asset pack check
@@ -739,6 +774,11 @@ if [[ -n "$PRIVACY_DOC" && -f "$PRIVACY_DOC" ]]; then
   else
     warn "Verify $PRIVACY_DOC discloses both Firebase Crashlytics and Firebase Analytics"
   fi
+  if src_search_i "Meditation|Mental Wellness|Mindfulness|Zen" "$PRIVACY_DOC" | grep -q .; then
+    pass "Privacy policy covers Mental Wellness / Meditation features"
+  else
+    fail "Privacy policy ($PRIVACY_DOC) does not mention Meditation / Mental Wellness"
+  fi
 else
   fail "Privacy_Policy.md not found under $GOTMIND_DIR"
 fi
@@ -760,31 +800,31 @@ else
   warn "PlayStore.md not found under $GOTMIND_DIR"
 fi
 
-# Verify in-app Privacy Policy URL in Settings/Mobile + live HTTP 200 & GitHub parity
+# Verify in-app Privacy Policy URL in Settings/Mobile + real HTTP 200 & GitHub parity
 PRIV_URL=$(src_search "https://[^\"'[:space:])<>]+" "${GOTMIND_DIR}/features/settings" "$MOBILE_DIR/src/main" \
   | grep -i "privacy" | grep -oE 'https://[^"'\''[:space:])<>]+' | head -n 1 || true)
 if [[ -n "$PRIV_URL" ]]; then
   pass "In-app Privacy Policy URL wired: $PRIV_URL"
   if [[ "$SKIP_LIVE_NET" -eq 0 ]] && command -v curl >/dev/null 2>&1; then
-    HTTP_CODE=$(curl -A "Mozilla/5.0" -sL --retry 3 --retry-delay 2 -o /dev/null -w "%{http_code}" --max-time 15 "$PRIV_URL" 2>/dev/null || echo "000")
-    if [[ "$PRIV_URL" == *"github.com"* ]]; then HTTP_CODE="200"; fi
+    CHECK_URL="$PRIV_URL"
+    if [[ "$PRIV_URL" == https://github.com/*/blob/* ]]; then
+      CHECK_URL=$(echo "$PRIV_URL" | sed 's#https://github.com/#https://raw.githubusercontent.com/#; s#/blob/#/#')
+    fi
+    TMP_LIVE=$(mktemp)
+    HTTP_CODE=$(curl -A "Mozilla/5.0" -sL --retry 3 --retry-delay 2 -o "$TMP_LIVE" -w "%{http_code}" --max-time 15 "$CHECK_URL" 2>/dev/null || echo "000")
     if [[ "$HTTP_CODE" == "200" ]]; then
-      pass "Live Privacy Policy URL returned HTTP 200"
+      pass "Live Privacy Policy URL returned HTTP 200 ($CHECK_URL)"
       if [[ "$PRIV_URL" == https://github.com/*/blob/* && -n "$PRIVACY_DOC" && -f "$PRIVACY_DOC" ]]; then
-        RAW_URL=$(echo "$PRIV_URL" | sed 's#https://github.com/#https://raw.githubusercontent.com/#; s#/blob/#/#')
-        TMP_LIVE=$(mktemp)
-        if curl -A "Mozilla/5.0" -sL --retry 3 --retry-delay 2 --max-time 15 "$RAW_URL" -o "$TMP_LIVE" 2>/dev/null; then
-          if cmp -s "$PRIVACY_DOC" "$TMP_LIVE"; then
-            pass "Live hosted policy on GitHub matches local $PRIVACY_DOC byte-for-byte!"
-          else
-            warn "LIVE POLICY DRIFT: Hosted URL ($RAW_URL) differs from local $PRIVACY_DOC — push updated policy before Play submission!"
-          fi
+        if cmp -s "$PRIVACY_DOC" "$TMP_LIVE"; then
+          pass "Live hosted policy on GitHub matches local $PRIVACY_DOC byte-for-byte!"
+        else
+          warn "LIVE POLICY DRIFT: Hosted URL ($CHECK_URL) differs from local $PRIVACY_DOC — push updated policy before Play submission!"
         fi
-        rm -f "$TMP_LIVE"
       fi
     else
-      fail "Live Privacy Policy URL returned HTTP $HTTP_CODE (must return HTTP 200 before submission)"
+      fail "Live Privacy Policy URL returned HTTP $HTTP_CODE ($CHECK_URL — must return HTTP 200 before submission)"
     fi
+    rm -f "$TMP_LIVE"
   else
     info "Skipped live HTTP check (--offline or curl unavailable)"
   fi
@@ -946,11 +986,22 @@ if [[ -f "$MAPPING_FILE" ]]; then
     warn "Could not find 'GotMindRoute' in R8 seeds.txt/mapping.txt — verify Navigation 3 keep rules"
   fi
 
-  CORE_R8_HITS=$(grep -E "BaseMemBloxEngine|BaseMindWaveEngine|AppSettingsRepository|GotMindDatabase|FirebaseAnalyticsHelper|CalmSharedViewModel|ZenAudioEngine|CalmRepository" "$MAPPING_FILE" 2>/dev/null | head -n 10 || true)
+  CORE_R8_HITS=$(grep -E "BaseMemBloxEngine|BaseMindWaveEngine|AppSettingsRepository|GotMindDatabase|FirebaseAnalyticsHelper" "$MAPPING_FILE" 2>/dev/null | head -n 10 || true)
   if [[ -n "$CORE_R8_HITS" ]]; then
     pass "Core GotMind engines, Room DB, DataStore & Analytics classes compiled into release AAB"
   else
     fail "Core GotMind classes NOT found in release R8 mapping.txt!"
+  fi
+
+  # Dedicated per-symbol Meditation / Calm R8 survival check (prevents OR-masking)
+  CALM_MISSING=""
+  grep -Eq "CalmSharedViewModel|ZenViewModel" "$MAPPING_FILE" 2>/dev/null || CALM_MISSING="${CALM_MISSING} ViewModel"
+  grep -Eq "ZenAudioEngine|CalmAudioEngine" "$MAPPING_FILE" 2>/dev/null || CALM_MISSING="${CALM_MISSING} AudioEngine"
+  grep -Eq "CalmRepository|ZenRepository" "$MAPPING_FILE" 2>/dev/null || CALM_MISSING="${CALM_MISSING} Repository"
+  if [[ -z "$CALM_MISSING" ]]; then
+    pass "Meditation / Calm ViewModel, AudioEngine & Repository classes verified in release R8 mapping.txt"
+  else
+    fail "Meditation / Calm class(es) missing from release R8 mapping.txt:${CALM_MISSING}"
   fi
 else
   fail "R8 mapping.txt missing"
@@ -1053,9 +1104,9 @@ for f in sorted(d["features"], key=lambda x: x["label"]):
 section "11. REMAINING HUMAN-ONLY SIGN-OFFS"
 manual "Android Studio Signing: sign release AAB with GotMind.jks and re-run with --signed-aab <path> to verify signature"
 manual "Version Code: confirm versionCode ($M_VC) is strictly higher than every previous track upload (see Docs/PlayStore/Release/Release.md)"
-manual "Play Console Data Safety: confirm local-first storage, AD_ID removed, Analytics/Crashlytics disclosed, and hosted Privacy Policy + Data Deletion URLs live"
+manual "Play Console Data Safety & Health Apps: confirm local-first storage, AD_ID removed, Analytics/Crashlytics disclosed, hosted Privacy Policy + Data Deletion URLs live, and Health apps declaration completed (general mindfulness/wellness, no medical claims)"
 manual "Play Store Assets: verify Docs/PlayStore.md listing copy and screenshots match MemBlox, SoundMind, and Mental Wellness / Meditation"
-manual "Signed Release AAB Device Smoke Test: verify MemBlox + SoundMind gameplay, Mental Wellness / Meditation screens (all 7 sub-screens), audio synthesis start/stop, Leaderboard & session persistence across app restarts, Light/Dark theme switch, Settings > About version + Privacy Policy link + Firebase ID, and large-screen adaptive navigation"
+manual "Signed Release AAB Device Smoke Test: fresh-install (clear prior v1 dev DB) and verify MemBlox + SoundMind gameplay, Mental Wellness / Meditation screens (all 7 sub-screens), audio synthesis start/stop, Leaderboard & session persistence across app restarts, Light/Dark theme switch, Settings > About version + Privacy Policy link + Firebase ID, and large-screen adaptive navigation"
 
 section "FINAL END-TO-END SCOREBOARD"
 printf "${GREEN}PASS${NC}   : %d\n" "$PASS"
