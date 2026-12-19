@@ -71,40 +71,40 @@ private fun getHomeColors(): GotMindHomeColors {
     return if (isDark) {
         GotMindHomeColors(
             canvasBg = MaterialTheme.colorScheme.background,
-            brandCircleBg = Color(0xFF235A43),
-            brandCircleIcon = Color(0xFFE8F3EC),
-            gamesCardBg = MaterialTheme.colorScheme.surfaceContainerHigh,
-            gamesCardBorder = Color(0xFF383838),
-            gamesIconBg = Color(0xFF5C3420),
-            gamesIconTint = Color(0xFFFFB997),
-            gamesSubtitleText = Color(0xFFF4A982),
-            zenCardBg = Color(0xFF1C2E26),
-            zenCardBorder = Color(0xFF2D473B),
-            zenIconBg = Color(0xFF235A43),
-            zenIconTint = Color(0xFFE8F3EC),
-            zenSubtitleText = Color(0xFF9FD0B7),
+            brandCircleBg = Color(0xFF15803D),
+            brandCircleIcon = Color(0xFFE8F5E9),
+            gamesCardBg = Color(0xFF2A1B0E),
+            gamesCardBorder = Color(0xFF4A2A0C),
+            gamesIconBg = Color(0xFF6E3B00),
+            gamesIconTint = Color(0xFFFFE082),
+            gamesSubtitleText = Color(0xFFFFB74D),
+            zenCardBg = Color(0xFF1E1B4B),
+            zenCardBorder = Color(0xFF312E81),
+            zenIconBg = Color(0xFF4338CA),
+            zenIconTint = Color(0xFFE0E7FF),
+            zenSubtitleText = Color(0xFFA5B4FC),
             infoCardBg = MaterialTheme.colorScheme.surfaceContainer,
             primaryInk = MaterialTheme.colorScheme.onSurface,
             secondaryText = MaterialTheme.colorScheme.onSurfaceVariant
         )
     } else {
         GotMindHomeColors(
-            canvasBg = Color(0xFFF8F8F6),
-            brandCircleBg = Color(0xFF184231),
+            canvasBg = Color(0xFFF8FAF7),
+            brandCircleBg = Color(0xFF16A34A),
             brandCircleIcon = Color.White,
-            gamesCardBg = Color.White,
-            gamesCardBorder = Color(0xFFECECE8),
-            gamesIconBg = Color(0xFFF7A278),
-            gamesIconTint = Color(0xFF5C2E14),
-            gamesSubtitleText = Color(0xFF9E552F),
-            zenCardBg = Color(0xFFDCE4DF),
-            zenCardBorder = Color(0xFFCBD6CF),
-            zenIconBg = Color(0xFF184231),
+            gamesCardBg = Color(0xFFFFF8F2),
+            gamesCardBorder = Color(0xFFFFE0B2),
+            gamesIconBg = Color(0xFFFFB74D),
+            gamesIconTint = Color(0xFF4E2600),
+            gamesSubtitleText = Color(0xFFE65100),
+            zenCardBg = Color(0xFFEEF2FF),
+            zenCardBorder = Color(0xFFC7D2FE),
+            zenIconBg = Color(0xFF6366F1),
             zenIconTint = Color.White,
-            zenSubtitleText = Color(0xFF1B4332),
-            infoCardBg = Color(0xFFF0F0EE),
-            primaryInk = Color(0xFF1B1E1B),
-            secondaryText = Color(0xFF525852)
+            zenSubtitleText = Color(0xFF4338CA),
+            infoCardBg = Color(0xFFF0F4F1),
+            primaryInk = Color(0xFF111827),
+            secondaryText = Color(0xFF4B5563)
         )
     }
 }
@@ -371,7 +371,7 @@ fun GotMindFrontPageScreen(
                         Icon(
                             imageVector = Icons.Rounded.SelfImprovement,
                             contentDescription = null,
-                            tint = colors.brandCircleBg,
+                            tint = colors.zenSubtitleText,
                             modifier = Modifier
                                 .padding(top = 2.dp)
                                 .size(20.dp)

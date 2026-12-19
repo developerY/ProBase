@@ -51,6 +51,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -178,14 +179,30 @@ fun CalmScreen(
                             modifier = Modifier
                                 .size(96.dp)
                                 .clip(RoundedCornerShape(16.dp))
-                                .background(MaterialTheme.colorScheme.surfaceVariant)
+                                .background(
+                                    Brush.linearGradient(
+                                        colors = listOf(
+                                            Color(0xFF818CF8),
+                                            Color(0xFFC084FC)
+                                        )
+                                    )
+                                ),
+                            contentAlignment = Alignment.Center
                         ) {
-                            AsyncImage(
-                                model = ZenCatalog.HERO_MOMENT_OF_CALM_IMAGE_URL,
-                                contentDescription = "Smooth coastal pebbles and gentle sage ocean ripples",
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize()
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(56.dp)
+                                    .clip(CircleShape)
+                                    .background(Color.White.copy(alpha = 0.35f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.SelfImprovement,
+                                    contentDescription = null,
+                                    tint = Color(0xFF312E81),
+                                    modifier = Modifier.size(34.dp)
+                                )
+                            }
                         }
                         Column(
                             modifier = Modifier.weight(1f),
@@ -290,8 +307,8 @@ fun CalmScreen(
                     title = "Breathing",
                     subtitle = "Relax and reset",
                     icon = Icons.Outlined.Air,
-                    iconBg = MaterialTheme.colorScheme.surfaceVariant,
-                    iconTint = MaterialTheme.colorScheme.primary,
+                    iconBg = Color(0xFFEEF2FF),
+                    iconTint = Color(0xFF4338CA),
                     testTag = "explore_card_breathing",
                     onClick = onOpenBreathing,
                     modifier = Modifier
@@ -302,8 +319,8 @@ fun CalmScreen(
                     title = "Meditations",
                     subtitle = "Guided mindfulness",
                     icon = Icons.Outlined.SelfImprovement,
-                    iconBg = MaterialTheme.colorScheme.secondaryContainer,
-                    iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
+                    iconBg = Color(0xFFF3E8FF),
+                    iconTint = Color(0xFF7E22CE),
                     testTag = "explore_card_meditations",
                     onClick = onOpenMeditations,
                     modifier = Modifier
@@ -323,8 +340,8 @@ fun CalmScreen(
                     title = "Soundscapes",
                     subtitle = "Relaxing sounds",
                     icon = Icons.Outlined.Waves,
-                    iconBg = MaterialTheme.colorScheme.surfaceContainer,
-                    iconTint = MaterialTheme.colorScheme.primary,
+                    iconBg = Color(0xFFE0F2FE),
+                    iconTint = Color(0xFF0369A1),
                     testTag = "explore_card_soundscapes",
                     onClick = onOpenSoundscapes,
                     modifier = Modifier
@@ -335,8 +352,8 @@ fun CalmScreen(
                     title = "Quiet Time",
                     subtitle = "Meditate your way",
                     icon = Icons.Outlined.HourglassEmpty,
-                    iconBg = MaterialTheme.colorScheme.surfaceContainer,
-                    iconTint = MaterialTheme.colorScheme.secondary,
+                    iconBg = Color(0xFFEDE9FE),
+                    iconTint = Color(0xFF6D28D9),
                     testTag = "explore_card_quiet_time",
                     onClick = onOpenQuietTime,
                     modifier = Modifier

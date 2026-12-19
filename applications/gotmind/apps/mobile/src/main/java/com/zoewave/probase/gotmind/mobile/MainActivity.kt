@@ -4,10 +4,10 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Games
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.SelfImprovement
@@ -15,11 +15,12 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -30,7 +31,6 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -60,11 +60,9 @@ import com.zoewave.probase.gotmind.mobile.ui.GameViewModel
 import com.zoewave.probase.gotmind.mobile.ui.components.GameScreen
 import com.zoewave.probase.gotmind.mobile.ui.components.GotMindFrontPageScreen
 import com.zoewave.probase.gotmind.mobile.ui.theme.GotMindTheme
-import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.serialization.Serializable
-
 import com.zoewave.probase.gotmind.model.GotMindRoute
 import com.zoewave.probase.gotmind.model.TopLevelDestination
+import dagger.hilt.android.AndroidEntryPoint
 
 val topLevelDestinations = listOf(
     TopLevelDestination(GotMindRoute.Games, Icons.Default.Games, R.string.nav_games),
@@ -90,12 +88,12 @@ class MainActivity : ComponentActivity() {
             ) {
                 val backStack = remember { mutableStateListOf<GotMindRoute>(GotMindRoute.Home) }
                 val currentRoute = backStack.lastOrNull() ?: GotMindRoute.Home
-                
+                val mainPages = setOf(GotMindRoute.Games, GotMindRoute.Calm, GotMindRoute.Settings)
                 val shouldShowBottomBar = true
 
                 Scaffold(
                     topBar = {
-                        if (currentRoute != GotMindRoute.Home) {
+                        if (currentRoute in mainPages) {
                             TopAppBar(
                                 title = {},
                                 navigationIcon = {
@@ -384,23 +382,49 @@ fun GotMindBottomBar(
     currentRoute: GotMindRoute,
     onNavigate: (GotMindRoute) -> Unit
 ) {
-    // Map sub-routes back to their parent tabs for highlighting
+    val isDark = isSystemInDarkTheme()
     val selectedRoute = when (currentRoute) {
         GotMindRoute.MemBlox, GotMindRoute.GotMindClassic, GotMindRoute.SoundMind -> GotMindRoute.Games
+        GotMindRoute.CalmBreathing, GotMindRoute.CalmGuidedMeditation, GotMindRoute.CalmSoundscapes,
+        GotMindRoute.CalmQuietTime, GotMindRoute.CalmMindfulness, GotMindRoute.CalmProgress -> GotMindRoute.Calm
         else -> currentRoute
     }
 
     NavigationBar(
-        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.9f), // Glassmorphism look
-        contentColor = androidx.compose.ui.graphics.Color.White,
+        containerColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.95f),
+        contentColor = MaterialTheme.colorScheme.onSurface,
         tonalElevation = 8.dp
     ) {
         topLevelDestinations.forEach { dest ->
+            val isSelected = selectedRoute == dest.route
+            val (iconColor, indicatorColor) = when (dest.route) {
+                GotMindRoute.Games -> {
+                    val iconC = if (isDark) Color(0xFFFFB74D) else Color(0xFFE65100)
+                    val indC = if (isDark) Color(0xFF5C3420) else Color(0xFFFFE0B2)
+                    iconC to indC
+                }
+                GotMindRoute.Calm -> {
+                    val iconC = if (isDark) Color(0xFFA5B4FC) else Color(0xFF4338CA)
+                    val indC = if (isDark) Color(0xFF312E81) else Color(0xFFC7D2FE)
+                    iconC to indC
+                }
+                else -> {
+                    MaterialTheme.colorScheme.primary to MaterialTheme.colorScheme.primaryContainer
+                }
+            }
+
             NavigationBarItem(
-                selected = selectedRoute == dest.route,
+                selected = isSelected,
                 onClick = { onNavigate(dest.route) },
                 icon = { Icon(dest.icon, contentDescription = stringResource(dest.labelResId)) },
-                label = { Text(stringResource(dest.labelResId)) }
+                label = { Text(stringResource(dest.labelResId)) },
+                colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = iconColor,
+                    selectedTextColor = iconColor,
+                    indicatorColor = indicatorColor,
+                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                )
             )
         }
     }

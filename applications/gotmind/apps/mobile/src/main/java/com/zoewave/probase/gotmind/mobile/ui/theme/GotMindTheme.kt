@@ -14,15 +14,21 @@ import com.zoewave.probase.gotmind.model.AppTheme
 import com.zoewave.probase.gotmind.model.ColorPalette
 
 private val DarkColorScheme = darkColorScheme(
-    primary = Color(0xFFD0BCFF),
-    secondary = Color(0xFFCCC2DC),
-    tertiary = Color(0xFFEFB8C8)
+    primary = Color(0xFF4ADE80),
+    onPrimary = Color(0xFF003915),
+    primaryContainer = Color(0xFF15803D),
+    onPrimaryContainer = Color(0xFFDCFCE7),
+    secondary = Color(0xFF86EFAC),
+    tertiary = Color(0xFFA7F3D0)
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = Color(0xFF6650a4),
-    secondary = Color(0xFF625b71),
-    tertiary = Color(0xFF7D5260)
+    primary = Color(0xFF16A34A),
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFFDCFCE7),
+    onPrimaryContainer = Color(0xFF052E16),
+    secondary = Color(0xFF22C55E),
+    tertiary = Color(0xFF15803D)
 )
 
 @Composable

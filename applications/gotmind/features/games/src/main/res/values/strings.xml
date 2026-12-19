@@ -23,4 +23,6 @@
     <string name="applications_gotmind_features_games_card_fame_sub">Leaderboards &amp; Medals</string>
     <string name="applications_gotmind_features_games_mastery_title">Cognitive Mastery</string>
     <string name="applications_gotmind_features_games_mastery_desc">Track high scores, streak combos, and earn merit medals</string>
+    <string name="applications_gotmind_features_games_card_neurologic_sub">Pattern &amp; logic reasoning</string>
+    <string name="applications_gotmind_features_games_card_pulsecheck_sub">Speed &amp; attention focus</string>
 </resources>

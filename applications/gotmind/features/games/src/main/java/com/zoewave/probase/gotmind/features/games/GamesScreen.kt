@@ -1,8 +1,6 @@
 package com.zoewave.probase.gotmind.features.games
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,10 +23,12 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.EmojiEvents
+import androidx.compose.material.icons.outlined.Extension
 import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.GridOn
 import androidx.compose.material.icons.outlined.Psychology
 import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -40,12 +40,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -136,17 +135,30 @@ fun GamesScreen(
                             modifier = Modifier
                                 .size(96.dp)
                                 .clip(RoundedCornerShape(16.dp))
-                                .background(MaterialTheme.colorScheme.surfaceVariant),
+                                .background(
+                                    Brush.linearGradient(
+                                        colors = listOf(
+                                            Color(0xFFFFB74D),
+                                            Color(0xFFFF8A65)
+                                        )
+                                    )
+                                ),
                             contentAlignment = Alignment.Center
                         ) {
-                            Image(
-                                painter = painterResource(R.drawable.app_logo),
-                                contentDescription = null,
-                                contentScale = ContentScale.Fit,
+                            Box(
                                 modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(8.dp)
-                            )
+                                    .size(56.dp)
+                                    .clip(CircleShape)
+                                    .background(Color.White.copy(alpha = 0.35f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Psychology,
+                                    contentDescription = null,
+                                    tint = Color(0xFF6E3B00),
+                                    modifier = Modifier.size(34.dp)
+                                )
+                            }
                         }
                         Column(
                             modifier = Modifier.weight(1f),
@@ -195,8 +207,8 @@ fun GamesScreen(
                             onClick = { navTo(GotMindRoute.MemBlox) },
                             shape = CircleShape,
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.primary,
-                                contentColor = MaterialTheme.colorScheme.onPrimary
+                                containerColor = Color(0xFFE65100),
+                                contentColor = Color.White
                             ),
                             contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
                             modifier = Modifier
@@ -251,8 +263,8 @@ fun GamesScreen(
                     title = stringResource(R.string.applications_gotmind_features_games_memblox),
                     subtitle = stringResource(R.string.applications_gotmind_features_games_card_memblox_sub),
                     icon = Icons.Outlined.Psychology,
-                    iconBg = MaterialTheme.colorScheme.surfaceVariant,
-                    iconTint = MaterialTheme.colorScheme.primary,
+                    iconBg = Color(0xFFFFF3E0),
+                    iconTint = Color(0xFFE65100),
                     testTag = "explore_card_memblox",
                     onClick = { navTo(GotMindRoute.MemBlox) },
                     modifier = Modifier
@@ -263,8 +275,8 @@ fun GamesScreen(
                     title = stringResource(R.string.applications_gotmind_features_games_soundmind),
                     subtitle = stringResource(R.string.applications_gotmind_features_games_card_soundmind_sub),
                     icon = Icons.Outlined.GraphicEq,
-                    iconBg = MaterialTheme.colorScheme.secondaryContainer,
-                    iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
+                    iconBg = Color(0xFFFEF3C7),
+                    iconTint = Color(0xFFB45309),
                     testTag = "explore_card_soundmind",
                     onClick = { navTo(GotMindRoute.SoundMind) },
                     modifier = Modifier
@@ -285,9 +297,10 @@ fun GamesScreen(
                     subtitle = stringResource(R.string.applications_gotmind_features_games_card_classic_sub),
                     icon = Icons.Outlined.GridOn,
                     iconBg = MaterialTheme.colorScheme.surfaceContainer,
-                    iconTint = MaterialTheme.colorScheme.primary,
+                    iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
                     testTag = "explore_card_classic",
-                    onClick = { navTo(GotMindRoute.GotMindClassic) },
+                    onClick = { },
+                    enabled = false,
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
@@ -296,10 +309,45 @@ fun GamesScreen(
                     title = "Hall of Fame",
                     subtitle = stringResource(R.string.applications_gotmind_features_games_card_fame_sub),
                     icon = Icons.Outlined.EmojiEvents,
-                    iconBg = MaterialTheme.colorScheme.surfaceContainer,
-                    iconTint = MaterialTheme.colorScheme.secondary,
+                    iconBg = Color(0xFFFFF7ED),
+                    iconTint = Color(0xFFC2410C),
                     testTag = "explore_card_fame",
                     onClick = { navTo(GotMindRoute.Leaderboard) },
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                )
+            }
+
+            // Grid Row 3 — Coming Soon Games (Grayed Out)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Max),
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                ExploreGameGridCard(
+                    title = stringResource(R.string.applications_gotmind_features_games_placeholder_2),
+                    subtitle = stringResource(R.string.applications_gotmind_features_games_card_neurologic_sub),
+                    icon = Icons.Outlined.Extension,
+                    iconBg = MaterialTheme.colorScheme.surfaceContainer,
+                    iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    testTag = "explore_card_neurologic",
+                    onClick = { },
+                    enabled = false,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                )
+                ExploreGameGridCard(
+                    title = stringResource(R.string.applications_gotmind_features_games_placeholder_3),
+                    subtitle = stringResource(R.string.applications_gotmind_features_games_card_pulsecheck_sub),
+                    icon = Icons.Outlined.Speed,
+                    iconBg = MaterialTheme.colorScheme.surfaceContainer,
+                    iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    testTag = "explore_card_pulsecheck",
+                    onClick = { },
+                    enabled = false,
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
@@ -371,31 +419,56 @@ private fun ExploreGameGridCard(
     iconTint: androidx.compose.ui.graphics.Color,
     testTag: String,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
 ) {
+    val contentAlpha = if (enabled) 1f else 0.45f
     Surface(
-        onClick = onClick,
+        onClick = if (enabled) onClick else { {} },
+        enabled = enabled,
         shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        color = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = if (enabled) 1f else 0.4f),
         modifier = modifier.testTag(testTag)
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(iconBg),
-                contentAlignment = Alignment.Center
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = iconTint,
-                    modifier = Modifier.size(20.dp)
-                )
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(iconBg.copy(alpha = if (enabled) 1f else 0.3f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = iconTint.copy(alpha = contentAlpha),
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                if (!enabled) {
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.applications_gotmind_features_games_coming_soon),
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.Bold
+                            ),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        )
+                    }
+                }
             }
             Spacer(modifier = Modifier.height(16.dp))
             Column(
@@ -404,14 +477,14 @@ private fun ExploreGameGridCard(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else 0.5f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (enabled) 1f else 0.5f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
