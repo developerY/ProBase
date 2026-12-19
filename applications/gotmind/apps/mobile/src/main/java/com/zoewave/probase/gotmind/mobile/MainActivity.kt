@@ -7,7 +7,6 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Games
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.SelfImprovement
@@ -15,11 +14,11 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -30,7 +29,6 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -60,11 +58,9 @@ import com.zoewave.probase.gotmind.mobile.ui.GameViewModel
 import com.zoewave.probase.gotmind.mobile.ui.components.GameScreen
 import com.zoewave.probase.gotmind.mobile.ui.components.GotMindFrontPageScreen
 import com.zoewave.probase.gotmind.mobile.ui.theme.GotMindTheme
-import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.serialization.Serializable
-
 import com.zoewave.probase.gotmind.model.GotMindRoute
 import com.zoewave.probase.gotmind.model.TopLevelDestination
+import dagger.hilt.android.AndroidEntryPoint
 
 val topLevelDestinations = listOf(
     TopLevelDestination(GotMindRoute.Games, Icons.Default.Games, R.string.nav_games),
@@ -90,12 +86,12 @@ class MainActivity : ComponentActivity() {
             ) {
                 val backStack = remember { mutableStateListOf<GotMindRoute>(GotMindRoute.Home) }
                 val currentRoute = backStack.lastOrNull() ?: GotMindRoute.Home
-                
+                val mainPages = setOf(GotMindRoute.Games, GotMindRoute.Calm, GotMindRoute.Settings)
                 val shouldShowBottomBar = true
 
                 Scaffold(
                     topBar = {
-                        if (currentRoute != GotMindRoute.Home) {
+                        if (currentRoute in mainPages) {
                             TopAppBar(
                                 title = {},
                                 navigationIcon = {
