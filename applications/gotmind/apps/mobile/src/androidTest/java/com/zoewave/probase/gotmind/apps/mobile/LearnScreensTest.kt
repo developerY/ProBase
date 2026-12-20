@@ -3,7 +3,7 @@ package com.zoewave.probase.gotmind.apps.mobile
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import com.zoewave.probase.gotmind.mobile.ui.components.LearnScreen
+import com.zoewave.probase.gotmind.features.learn.ui.LearnScreen
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith

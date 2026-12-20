@@ -68,7 +68,9 @@ import com.zoewave.probase.gotmind.features.settings.ui.ZenSettingsScreen
 import com.zoewave.probase.gotmind.mobile.ui.GameViewModel
 import com.zoewave.probase.gotmind.mobile.ui.components.GameScreen
 import com.zoewave.probase.gotmind.mobile.ui.components.GotMindFrontPageScreen
-import com.zoewave.probase.gotmind.mobile.ui.components.LearnScreen
+import com.zoewave.probase.gotmind.features.learn.ui.LearnScreen
+import com.zoewave.probase.gotmind.features.learn.ui.LearnLessonDetailScreen
+import com.zoewave.probase.gotmind.features.learn.ui.LearnViewModel
 import com.zoewave.probase.gotmind.mobile.ui.theme.GotMindTheme
 import com.zoewave.probase.gotmind.model.GotMindRoute
 import com.zoewave.probase.gotmind.model.TopLevelDestination
@@ -367,6 +369,24 @@ class MainActivity : ComponentActivity() {
                                                 onToggleUtensil = viewModel::toggleUtensilExpanded,
                                                 onBeginRitual = { backStack.add(GotMindRoute.TeaCeremony) },
                                                 onBackClick = { backStack.removeAt(backStack.lastIndex) }
+                                            )
+                                        }
+                                        is GotMindRoute.LearnLessonDetail -> {
+                                            val learnVm: LearnViewModel = hiltViewModel()
+                                            val userState by learnVm.userState.collectAsState()
+                                            val route = currentRoute as GotMindRoute.LearnLessonDetail
+                                            val lesson = com.zoewave.probase.gotmind.data.catalog.LearnCatalog.getLessonById(route.lessonId)
+                                                ?: com.zoewave.probase.gotmind.data.catalog.LearnCatalog.lessons.first()
+                                            LearnLessonDetailScreen(
+                                                lesson = lesson,
+                                                isBookmarked = userState.bookmarkedLessonIds.contains(lesson.id),
+                                                audioNarrationEnabled = userState.audioNarrationEnabled,
+                                                onBack = { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) },
+                                                onToggleBookmark = { learnVm.toggleBookmark(lesson.id) },
+                                                onQuizAnswered = { learnVm.markLessonCompleted(lesson.id) },
+                                                onOpenZenSoundscape = { soundscapeId ->
+                                                    backStack.add(GotMindRoute.CalmSoundscapes)
+                                                }
                                             )
                                         }
                                         GotMindRoute.Leaderboard -> {

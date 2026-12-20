@@ -9,6 +9,7 @@ sealed interface GotMindRoute {
     @Serializable data object Home : GotMindRoute
     @Serializable data object Games : GotMindRoute
     @Serializable data object Learn : GotMindRoute
+    @Serializable data class LearnLessonDetail(val lessonId: String) : GotMindRoute
     @Serializable data object Calm : GotMindRoute
     @Serializable data object Leaderboard : GotMindRoute
     @Serializable data object Settings : GotMindRoute
