@@ -68,7 +68,9 @@ import com.zoewave.probase.gotmind.features.settings.ui.ZenSettingsScreen
 import com.zoewave.probase.gotmind.mobile.ui.GameViewModel
 import com.zoewave.probase.gotmind.mobile.ui.components.GameScreen
 import com.zoewave.probase.gotmind.mobile.ui.components.GotMindFrontPageScreen
-import com.zoewave.probase.gotmind.mobile.ui.components.LearnScreen
+import com.zoewave.probase.gotmind.features.learn.ui.LearnScreen
+import com.zoewave.probase.gotmind.features.learn.ui.LearnLessonDetailScreen
+import com.zoewave.probase.gotmind.features.learn.ui.LearnViewModel
 import com.zoewave.probase.gotmind.mobile.ui.theme.GotMindTheme
 import com.zoewave.probase.gotmind.model.GotMindRoute
 import com.zoewave.probase.gotmind.model.TopLevelDestination
@@ -99,33 +101,40 @@ class MainActivity : ComponentActivity() {
                 val backStack = remember { mutableStateListOf<GotMindRoute>(GotMindRoute.Home) }
                 val currentRoute = backStack.lastOrNull() ?: GotMindRoute.Home
                 val mainPages = setOf(GotMindRoute.Home, GotMindRoute.Games, GotMindRoute.Learn, GotMindRoute.Calm)
+                val pillarPages = setOf(GotMindRoute.Games, GotMindRoute.Learn, GotMindRoute.Calm)
                 val shouldShowBottomBar = currentRoute in mainPages
 
                 Scaffold(
                     topBar = {
-                        if (currentRoute in mainPages) {
+                        if (currentRoute in pillarPages) {
                             TopAppBar(
                                 title = {},
                                 navigationIcon = {
-                                    if (currentRoute != GotMindRoute.Home) {
-                                        IconButton(
-                                            onClick = {
-                                                backStack.clear()
-                                                backStack.add(GotMindRoute.Home)
-                                            },
-                                            modifier = Modifier.testTag("nav_home_button")
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Default.Home,
-                                                contentDescription = stringResource(R.string.nav_home),
-                                                tint = MaterialTheme.colorScheme.onSurface
-                                            )
-                                        }
+                                    IconButton(
+                                        onClick = {
+                                            backStack.clear()
+                                            backStack.add(GotMindRoute.Home)
+                                        },
+                                        modifier = Modifier.testTag("nav_home_button")
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Home,
+                                            contentDescription = stringResource(R.string.nav_home),
+                                            tint = MaterialTheme.colorScheme.onSurface
+                                        )
                                     }
                                 },
                                 actions = {
                                     IconButton(
-                                        onClick = { backStack.add(GotMindRoute.Settings) },
+                                        onClick = {
+                                            val settingsRoute = when (currentRoute) {
+                                                GotMindRoute.Games -> GotMindRoute.GamesSettings
+                                                GotMindRoute.Learn -> GotMindRoute.LearnSettings
+                                                GotMindRoute.Calm -> GotMindRoute.ZenSettings
+                                                else -> GotMindRoute.Settings
+                                            }
+                                            backStack.add(settingsRoute)
+                                        },
                                         modifier = Modifier.testTag("nav_settings_button")
                                     ) {
                                         Icon(
@@ -186,7 +195,8 @@ class MainActivity : ComponentActivity() {
                                         GotMindRoute.Home -> GotMindFrontPageScreen(
                                             onGamesClick = { navigateTo(GotMindRoute.Games) },
                                             onLearnClick = { navigateTo(GotMindRoute.Learn) },
-                                            onZenClick = { navigateTo(GotMindRoute.Calm) }
+                                            onZenClick = { navigateTo(GotMindRoute.Calm) },
+                                            onSettingsClick = { navigateTo(GotMindRoute.Settings) }
                                         )
                                         GotMindRoute.Games -> GamesScreen(
                                             uiState = com.zoewave.probase.gotmind.features.games.GamesUiState,
@@ -369,6 +379,60 @@ class MainActivity : ComponentActivity() {
                                                 onBackClick = { backStack.removeAt(backStack.lastIndex) }
                                             )
                                         }
+                                        is GotMindRoute.LearnLessonDetail -> {
+                                            val learnVm: LearnViewModel = hiltViewModel()
+                                            val userState by learnVm.userState.collectAsState()
+                                            val route = currentRoute as GotMindRoute.LearnLessonDetail
+                                            val lesson = com.zoewave.probase.gotmind.data.catalog.LearnCatalog.getLessonById(route.lessonId)
+                                                ?: com.zoewave.probase.gotmind.data.catalog.LearnCatalog.lessons.first()
+                                            LearnLessonDetailScreen(
+                                                lesson = lesson,
+                                                isBookmarked = userState.bookmarkedLessonIds.contains(lesson.id),
+                                                audioNarrationEnabled = userState.audioNarrationEnabled,
+                                                onBack = { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) },
+                                                onToggleBookmark = { learnVm.toggleBookmark(lesson.id) },
+                                                onQuizAnswered = { learnVm.markLessonCompleted(lesson.id) },
+                                                onOpenZenSoundscape = { soundscapeId ->
+                                                    backStack.add(GotMindRoute.CalmSoundscapes)
+                                                }
+                                            )
+                                        }
+                                        GotMindRoute.LearnPaths -> {
+                                            val learnVm: LearnViewModel = hiltViewModel()
+                                            val userState by learnVm.userState.collectAsState()
+                                            com.zoewave.probase.gotmind.features.learn.ui.PathsScreen(
+                                                userState = userState,
+                                                onOpenLearnLesson = { lessonId -> backStack.add(GotMindRoute.LearnLessonDetail(lessonId)) }
+                                            )
+                                        }
+                                        GotMindRoute.LearnExplore -> {
+                                            val learnVm: LearnViewModel = hiltViewModel()
+                                            val challengeSelectedIndex by learnVm.challengeSelectedIndex.collectAsState()
+                                            com.zoewave.probase.gotmind.features.learn.ui.ExploreScreen(
+                                                onOpenLearnLesson = { lessonId -> backStack.add(GotMindRoute.LearnLessonDetail(lessonId)) },
+                                                challengeSelectedIndex = challengeSelectedIndex,
+                                                onAnswerChallenge = learnVm::answerCuriosityChallenge
+                                            )
+                                        }
+                                        GotMindRoute.LearnSaved -> {
+                                            val learnVm: LearnViewModel = hiltViewModel()
+                                            val userState by learnVm.userState.collectAsState()
+                                            com.zoewave.probase.gotmind.features.learn.ui.SavedScreen(
+                                                userState = userState,
+                                                onOpenLearnLesson = { lessonId -> backStack.add(GotMindRoute.LearnLessonDetail(lessonId)) },
+                                                onToggleSaveWord = learnVm::toggleSavedWord
+                                            )
+                                        }
+                                        GotMindRoute.LearnMyLearning -> {
+                                            val learnVm: LearnViewModel = hiltViewModel()
+                                            val userState by learnVm.userState.collectAsState()
+                                            com.zoewave.probase.gotmind.features.learn.ui.MyLearningScreen(
+                                                userState = userState,
+                                                onToggleInterest = learnVm::toggleInterest,
+                                                onToggleOfflineDownloads = learnVm::setOfflineDownloads,
+                                                onToggleAudioNarration = learnVm::setAudioNarration
+                                            )
+                                        }
                                         GotMindRoute.Leaderboard -> {
                                             val memBloxVm: MemBloxViewModel = hiltViewModel()
                                             val mindWaveVm: MindWaveViewModel = hiltViewModel()
@@ -499,7 +563,9 @@ fun GotMindBottomBar(
 ) {
     val isDark = isSystemInDarkTheme()
     val selectedRoute = when (currentRoute) {
+        GotMindRoute.Home -> null
         GotMindRoute.MemBlox, GotMindRoute.GotMindClassic, GotMindRoute.SoundMind -> GotMindRoute.Games
+        GotMindRoute.LearnPaths, GotMindRoute.LearnExplore, GotMindRoute.LearnSaved, GotMindRoute.LearnMyLearning, is GotMindRoute.LearnLessonDetail -> GotMindRoute.Learn
         GotMindRoute.CalmBreathing, GotMindRoute.CalmGuidedMeditation, GotMindRoute.CalmSoundscapes,
         GotMindRoute.CalmQuietTime, GotMindRoute.CalmMindfulness, GotMindRoute.CalmProgress,
         GotMindRoute.TeaCeremony, GotMindRoute.SeasonalRituals, GotMindRoute.TeaUtensilsGuide -> GotMindRoute.Calm
@@ -525,8 +591,8 @@ fun GotMindBottomBar(
                     iconC to indC
                 }
                 GotMindRoute.Calm -> {
-                    val iconC = if (isDark) Color(0xFF4ADE80) else Color(0xFF16A34A)
-                    val indC = if (isDark) Color(0xFF15803D) else Color(0xFFDCFCE7)
+                    val iconC = if (isDark) Color(0xFFA5B4FC) else Color(0xFF4338CA)
+                    val indC = if (isDark) Color(0xFF312E81) else Color(0xFFC7D2FE)
                     iconC to indC
                 }
                 else -> {

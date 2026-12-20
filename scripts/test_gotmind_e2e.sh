@@ -10,9 +10,10 @@
 #   4. Deep Merged Release Manifest XML Audit (minSdk 34, targetSdk 36+,
 #      Permissions, AD_ID/POST_NOTIFICATIONS/FGS/Health removal, Firebase, Backup)
 #   5. GotMind Production-Readiness Code, 16 KB Config & Hygiene Audit
-#      (useLegacyPackaging, DataStore valueOf hardening across data repos, Room
-#       exportSchema / 1.json / migration safety, About version, AI asset pack,
-#       SoundMind string key, theme tokens, Crashlytics logging, NextLevel)
+#      (useLegacyPackaging, DataStore valueOf hardening across data repos/stores,
+#       Room exportSchema / 1.json / migration safety, asset & font dedup checks,
+#       About version, AI asset pack, SoundMind string key, theme tokens,
+#       Crashlytics logging, MindWaveEvent.NextLevel)
 #   6. Privacy Policy, Store Copy, Release Docs & Live URL Parity Check
 #   7. Lint Baseline & Release Lint XML Audit
 #   8. Release AAB Binary Inspection, 16 KB ELF Alignment, Baseline Profile &
@@ -406,7 +407,7 @@ else
   echo "$JUNIT_REPORT" | grep "^FAILFILE|" | sed 's/^FAILFILE|/         | /'
 fi
 
-# Verify mandatory GotMind test suites executed
+# Verify mandatory GotMind test suites executed (format: "<regex_patterns>|<Human Label>")
 info "--- Mandatory GotMind Unit Test Suites ---"
 for test_spec in \
   "MemBloxEngine|BaseMemBloxEngine|MemBlox Engine Unit Tests" \
@@ -420,17 +421,13 @@ for test_spec in \
   "TeaViewModel|ZenTeaViewModel|Zen Tea ViewModel Unit Tests" \
   "TeaAudioEngine|ZenTeaAudioEngine|Zen Tea Audio Engine Unit Tests" \
   "TeaPreferencesRepository|ZenSessionHistoryRepository|Zen Tea Preferences / Session Logging Unit Tests" \
-  "LearnViewModel|Learn ViewModel Unit Tests" \
+  "LearnViewModel|LearnVm|Learn ViewModel Unit Tests" \
   "LearnCatalog|SampleCatalog|Learn Catalog Unit Tests" \
-  "LearnAmbientAudio|LearnAmbientAudioController|Learn Ambient Audio Unit Tests" \
+  "LearnAmbientAudio|LearnAmbientAudioController|AmbientSoundPlayer|Learn Ambient Audio Unit Tests" \
   "LearnPreferencesRepository|UserPreferencesStore|Learn Preferences Repository Unit Tests" \
   "GotMindDatabase|ScoreRepository|Leaderboard|Database / Score Repository Unit Tests"; do
-  IFS='|' read -r p1 p2 p3 p4 <<< "$test_spec"
-  if [[ -n "$p4" ]]; then
-    pat="${p1}|${p2}|${p3}"; label="$p4"
-  else
-    pat="${p1}|${p2}"; label="$p3"
-  fi
+  label="${test_spec##*|}"
+  pat="${test_spec%|*}"
   suite_hit=$(echo "$JUNIT_REPORT" | grep -Ei "^SUITE\|.*($pat).*Test.*\|" | head -n 1 || true)
   if [[ -n "$suite_hit" ]]; then
     IFS='|' read -r _ sname st sf se ss <<< "$suite_hit"
@@ -653,7 +650,7 @@ else
   pass "No hardcoded 'GotMind v1.0.0' in features/settings"
 fi
 
-# 2. DataStore bare valueOf() hardening across ALL repositories under gotmind/data
+# 2. DataStore bare valueOf() hardening across ALL repositories & stores under gotmind/data
 BARE_VALOF=$(python3 - "${GOTMIND_DIR}/data" <<'PY'
 import sys, os, re
 base = sys.argv[1]
@@ -662,7 +659,7 @@ if os.path.isdir(base):
     for root, dirs, files in os.walk(base):
         dirs[:] = [d for d in dirs if d not in ("build", ".gradle", "test", "androidTest")]
         for fn in sorted(files):
-            if fn.endswith("Repository.kt"):
+            if fn.endswith(("Repository.kt", "Store.kt")):
                 path = os.path.join(root, fn)
                 lines = open(path, "r", encoding="utf-8").read().splitlines()
                 for idx, line in enumerate(lines, 1):
@@ -677,10 +674,10 @@ print("\n".join(hits))
 PY
 )
 if [[ -n "$BARE_VALOF" ]]; then
-  fail "Unhardened bare valueOf(...) call(s) in ${GOTMIND_DIR}/data repositories (wrap in runCatching { ... }.getOrDefault(...)):"
+  fail "Unhardened bare valueOf(...) call(s) in ${GOTMIND_DIR}/data repositories/stores (wrap in runCatching { ... }.getOrDefault(...)):"
   echo "$BARE_VALOF" | sed 's/^/         | /'
 else
-  pass "All data repositories guard enum .valueOf(...) parsing against corrupt DataStore values"
+  pass "All data repositories & stores guard enum .valueOf(...) parsing against corrupt DataStore values"
 fi
 
 # 3. Room fallbackToDestructiveMigration, exportSchema & exported schema JSON check
@@ -708,14 +705,56 @@ else
   warn "No exported Room schema JSON found under ${GOTMIND_DIR}/database/schemas/"
 fi
 
-# 4. Unused AI asset pack check
+# 4. Asset optimization, font deduplication & standalone stub hygiene (Calm / Tea / Learn)
+RAW_TIMESTAMP_JPGS=$(find "$GOTMIND_DIR" -path "*/src/main/res/*" -type f \
+  \( -name "*_[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]*.jpg" \
+     -o -name "*_[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]*.jpeg" \) \
+  -not -path "*/build/*" 2>/dev/null || true)
+if [[ -n "$RAW_TIMESTAMP_JPGS" ]]; then
+  fail "Unoptimized timestamped JPEG asset(s) found under $GOTMIND_DIR (convert to WebP & strip timestamp):"
+  echo "$RAW_TIMESTAMP_JPGS" | sed 's/^/         | /'
+else
+  pass "Zero unoptimized timestamped JPEG assets in GotMind resources"
+fi
+
+DUP_FONTS=$(python3 - "$GOTMIND_DIR" <<'PY'
+import sys, os
+from collections import defaultdict
+base = sys.argv[1]
+fonts = defaultdict(list)
+for root, dirs, files in os.walk(base):
+    dirs[:] = [d for d in dirs if d not in ("build", ".gradle", ".git")]
+    for fn in files:
+        if fn.lower().endswith((".ttf", ".otf")):
+            fonts[fn.lower()].append(os.path.join(root, fn))
+for name, paths in sorted(fonts.items()):
+    if len(paths) > 1:
+        print("{} -> {}".format(name, ", ".join(sorted(paths))))
+PY
+)
+if [[ -n "$DUP_FONTS" ]]; then
+  fail "Duplicate bundled font file(s) found across GotMind modules:"
+  echo "$DUP_FONTS" | sed 's/^/         | /'
+else
+  pass "Zero duplicate bundled .ttf/.otf font files across GotMind modules"
+fi
+
+LEARN_STUBS=$(find "${GOTMIND_DIR}/features/learn" -type f \( -name "GamesScreen.kt" -o -name "ZenScreen.kt" \) -not -path "*/build/*" 2>/dev/null || true)
+if [[ -n "$LEARN_STUBS" ]]; then
+  fail "Standalone demo stub screen(s) leaked into features/learn:"
+  echo "$LEARN_STUBS" | sed 's/^/         | /'
+else
+  pass "Zero duplicate GamesScreen/ZenScreen demo stubs in features/learn"
+fi
+
+# 5. Unused AI asset pack check
 if src_search "features:ai:model_pack|model_pack" "$MOBILE_DIR/build.gradle.kts" | grep -q .; then
   fail "Unused AI asset pack (:features:ai:model_pack) still referenced in $MOBILE_DIR/build.gradle.kts"
 else
   pass "Unused :features:ai:model_pack removed from $MOBILE_DIR/build.gradle.kts"
 fi
 
-# 5. SoundMind string resource key rename
+# 6. SoundMind string resource key rename
 PLACEHOLDER_KEY=$(src_search "games_placeholder_1" "$GOTMIND_DIR" | grep -v 'Docs/' | grep -v '\.md' || true)
 if [[ -n "$PLACEHOLDER_KEY" ]]; then
   warn "SoundMind still uses legacy string key 'games_placeholder_1' (rename to 'games_soundmind'):"
@@ -724,7 +763,7 @@ else
   pass "Legacy 'games_placeholder_1' string key cleaned up"
 fi
 
-# 6. Manual signing decision check (ensure no hardcoded keystore passwords in Gradle)
+# 7. Manual signing decision check (ensure no hardcoded keystore passwords in Gradle)
 if src_search "storePassword|keyPassword" "$MOBILE_DIR/build.gradle.kts" | grep -q .; then
   warn "signingConfig password reference found in $MOBILE_DIR/build.gradle.kts (product decision is manual Android Studio signing)"
 else
@@ -788,6 +827,11 @@ if [[ -n "$PRIVACY_DOC" && -f "$PRIVACY_DOC" ]]; then
   else
     fail "Privacy policy ($PRIVACY_DOC) does not mention Meditation / Mental Wellness"
   fi
+  if src_search_i "Learn|Learning|Discovery" "$PRIVACY_DOC" | grep -q .; then
+    pass "Privacy policy covers Learn / Discovery features"
+  else
+    fail "Privacy policy ($PRIVACY_DOC) does not mention Learn / Learning features"
+  fi
 else
   fail "Privacy_Policy.md not found under $GOTMIND_DIR"
 fi
@@ -795,15 +839,17 @@ fi
 [[ -n "$DELETION_DOC" && -f "$DELETION_DOC" ]] && pass "Data deletion instructions found: $DELETION_DOC" || warn "Data_Deletion_Instructions.md not found"
 [[ -n "$RELEASE_DOC" && -f "$RELEASE_DOC" ]] && pass "Release documentation found: $RELEASE_DOC" || warn "Release.md not found"
 
-# Verify PlayStore.md covers MemBlox, SoundMind / MindWave, AND Meditation / Zen
+# Verify PlayStore.md covers all shipped pillars: Games (MemBlox, SoundMind), Learn, and Zen (Meditation + Tea)
 if [[ -n "$PLAYSTORE_DOC" && -f "$PLAYSTORE_DOC" ]]; then
   HAS_MEMBLOX=$(src_search_i "MemBlox" "$PLAYSTORE_DOC" || true)
   HAS_SOUNDMIND=$(src_search_i "SoundMind|MindWave" "$PLAYSTORE_DOC" || true)
   HAS_MEDITATION=$(src_search_i "Meditation|Mental Wellness|Zen" "$PLAYSTORE_DOC" || true)
-  if [[ -n "$HAS_MEMBLOX" && -n "$HAS_SOUNDMIND" && -n "$HAS_MEDITATION" ]]; then
-    pass "PlayStore.md describes MemBlox, SoundMind/MindWave, and Meditation/Zen"
+  HAS_TEA=$(src_search_i "Zen Tea|Tea Ritual|Tea Ceremony|\bTea\b" "$PLAYSTORE_DOC" || true)
+  HAS_LEARN=$(src_search_i "\bLearn\b|Learning Path|Daily Discovery" "$PLAYSTORE_DOC" || true)
+  if [[ -n "$HAS_MEMBLOX" && -n "$HAS_SOUNDMIND" && -n "$HAS_MEDITATION" && -n "$HAS_TEA" && -n "$HAS_LEARN" ]]; then
+    pass "PlayStore.md describes Games (MemBlox, SoundMind), Learn, and Zen (Meditation & Tea)"
   else
-    fail "PlayStore.md out of sync with shipped app (MemBlox=$([[ -n "$HAS_MEMBLOX" ]] && echo yes || echo no), SoundMind/MindWave=$([[ -n "$HAS_SOUNDMIND" ]] && echo yes || echo no), Meditation=$([[ -n "$HAS_MEDITATION" ]] && echo yes || echo no))"
+    fail "PlayStore.md out of sync with shipped app (MemBlox=$([[ -n "$HAS_MEMBLOX" ]] && echo yes || echo no), SoundMind=$([[ -n "$HAS_SOUNDMIND" ]] && echo yes || echo no), Meditation=$([[ -n "$HAS_MEDITATION" ]] && echo yes || echo no), Tea=$([[ -n "$HAS_TEA" ]] && echo yes || echo no), Learn=$([[ -n "$HAS_LEARN" ]] && echo yes || echo no))"
   fi
 else
   warn "PlayStore.md not found under $GOTMIND_DIR"
@@ -1002,11 +1048,17 @@ if [[ -f "$MAPPING_FILE" ]]; then
     fail "Core GotMind classes NOT found in release R8 mapping.txt!"
   fi
 
-  # Dedicated per-symbol Meditation / Calm R8 survival check (prevents OR-masking)
+  # Dedicated per-symbol R8 survival checks (prevents OR-masking across pillars)
   CALM_MISSING=""
   grep -Eq "CalmSharedViewModel|ZenViewModel" "$MAPPING_FILE" 2>/dev/null || CALM_MISSING="${CALM_MISSING} ViewModel"
   grep -Eq "ZenAudioEngine|CalmAudioEngine" "$MAPPING_FILE" 2>/dev/null || CALM_MISSING="${CALM_MISSING} AudioEngine"
   grep -Eq "CalmRepository|ZenRepository" "$MAPPING_FILE" 2>/dev/null || CALM_MISSING="${CALM_MISSING} Repository"
+  if [[ -z "$CALM_MISSING" ]]; then
+    pass "Meditation / Calm ViewModel, AudioEngine & Repository classes verified in release R8 mapping.txt"
+  else
+    fail "Meditation / Calm class(es) missing from release R8 mapping.txt:${CALM_MISSING}"
+  fi
+
   TEA_MISSING=""
   grep -Eq "TeaViewModel|ZenTeaViewModel" "$MAPPING_FILE" 2>/dev/null || TEA_MISSING="${TEA_MISSING} TeaViewModel"
   grep -Eq "TeaAudioEngine|ZenTeaAudioEngine" "$MAPPING_FILE" 2>/dev/null || TEA_MISSING="${TEA_MISSING} TeaAudioEngine"
@@ -1020,17 +1072,12 @@ if [[ -f "$MAPPING_FILE" ]]; then
   LEARN_MISSING=""
   grep -Eq "LearnViewModel" "$MAPPING_FILE" 2>/dev/null || LEARN_MISSING="${LEARN_MISSING} LearnViewModel"
   grep -Eq "LearnCatalog|SampleCatalog" "$MAPPING_FILE" 2>/dev/null || LEARN_MISSING="${LEARN_MISSING} LearnCatalog"
+  grep -Eq "LearnAmbientAudioController|AmbientSoundPlayer" "$MAPPING_FILE" 2>/dev/null || LEARN_MISSING="${LEARN_MISSING} LearnAmbientAudio"
   grep -Eq "LearnPreferencesRepository|UserPreferencesStore" "$MAPPING_FILE" 2>/dev/null || LEARN_MISSING="${LEARN_MISSING} LearnPreferencesRepository"
   if [[ -z "$LEARN_MISSING" ]]; then
-    pass "Learn ViewModel, Catalog & Repository classes verified in release R8 mapping.txt"
+    pass "Learn ViewModel, Catalog, AmbientAudio & Repository classes verified in release R8 mapping.txt"
   else
     fail "Learn class(es) missing from release R8 mapping.txt:${LEARN_MISSING}"
-  fi
-
-  if [[ -z "$CALM_MISSING" ]]; then
-    pass "Meditation / Calm ViewModel, AudioEngine & Repository classes verified in release R8 mapping.txt"
-  else
-    fail "Meditation / Calm class(es) missing from release R8 mapping.txt:${CALM_MISSING}"
   fi
 else
   fail "R8 mapping.txt missing"
@@ -1134,8 +1181,8 @@ section "11. REMAINING HUMAN-ONLY SIGN-OFFS"
 manual "Android Studio Signing: sign release AAB with GotMind.jks and re-run with --signed-aab <path> to verify signature"
 manual "Version Code: confirm versionCode ($M_VC) is strictly higher than every previous track upload (see Docs/PlayStore/Release/Release.md)"
 manual "Play Console Data Safety & Health Apps: confirm local-first storage, AD_ID removed, Analytics/Crashlytics disclosed, hosted Privacy Policy + Data Deletion URLs live, and Health apps declaration completed (general mindfulness/wellness, no medical claims)"
-manual "Play Store Assets: verify Docs/PlayStore.md listing copy and screenshots match MemBlox, SoundMind, and Mental Wellness / Meditation"
-manual "Signed Release AAB Device Smoke Test: fresh-install (clear prior v1 dev DB) and verify MemBlox + SoundMind gameplay, Mental Wellness / Meditation screens (all 7 sub-screens), audio synthesis start/stop, Leaderboard & session persistence across app restarts, Light/Dark theme switch, Settings > About version + Privacy Policy link + Firebase ID, and large-screen adaptive navigation"
+manual "Play Store Assets: verify Docs/PlayStore.md listing copy and screenshots match the 3-pillar Front Page, Games (MemBlox + SoundMind), Learn (Discover, Paths, Explore, Saved, My Learning), and Zen (Meditation + Zen Tea)"
+manual "Signed Release AAB Device Smoke Test: fresh-install (clear prior v1 dev DB) and verify 3-pillar Front Page, MemBlox + SoundMind gameplay, Learn (all 6 screens, bookmarks, lesson completion & reading audio exclusivity), Zen Meditation (all 7 sub-screens), Zen Tea (all 4 screens + Personal Zen Progress logging & audio exclusivity), Leaderboard & session persistence across restarts, Light/Dark theme switch, Settings > About version + Privacy Policy link + Firebase ID, and large-screen adaptive navigation"
 
 section "FINAL END-TO-END SCOREBOARD"
 printf "${GREEN}PASS${NC}   : %d\n" "$PASS"

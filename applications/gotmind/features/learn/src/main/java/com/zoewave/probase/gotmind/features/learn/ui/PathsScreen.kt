@@ -117,17 +117,15 @@ fun PathsScreen(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    featuredPath.imageRes?.let { res ->
-                        Image(
-                            painter = painterResource(id = res),
-                            contentDescription = "Minimalist solar system and spiral galaxy illustration",
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(164.dp)
-                                .clip(RoundedCornerShape(16.dp)),
-                            contentScale = ContentScale.Crop
-                        )
-                    }
+                    Image(
+                        painter = painterResource(id = com.zoewave.probase.gotmind.features.learn.ui.components.getLearnLessonDrawableRes(featuredPath.id)),
+                        contentDescription = "Minimalist solar system and spiral galaxy illustration",
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(164.dp)
+                            .clip(RoundedCornerShape(16.dp)),
+                        contentScale = ContentScale.Crop
+                    )
 
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Row(

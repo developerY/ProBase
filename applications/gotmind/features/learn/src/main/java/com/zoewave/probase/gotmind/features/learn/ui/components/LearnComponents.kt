@@ -302,3 +302,12 @@ fun LearnBottomBar(
         }
     }
 }
+
+@Composable
+fun getLearnLessonDrawableRes(lessonId: String?): Int {
+    return when (lessonId) {
+        "japanese_chado", "culture" -> R.drawable.img_learn_japanese_chado
+        "cosmos_path", "galaxies", "stars_born", "solar_system", "science" -> R.drawable.img_learn_cosmos_path
+        else -> R.drawable.img_learn_ocean_tides
+    }
+}

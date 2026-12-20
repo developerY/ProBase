@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -18,6 +19,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -29,6 +31,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -39,8 +42,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zoewave.probase.gotmind.features.learn.R
@@ -52,9 +57,12 @@ import com.zoewave.probase.gotmind.model.learn.LearnUserLearningState
 fun SavedScreen(
     userState: LearnUserLearningState,
     onOpenLearnLesson: (String) -> Unit,
+    onToggleSaveWord: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val colorScheme = MaterialTheme.colorScheme
+    val wordOfDay = LearnCatalog.wordOfTheDay
+    val isWordSaved = userState.savedWordIds.contains(wordOfDay.id)
     val bookmarkedLearnLessons = LearnCatalog.lessons.filter {
         userState.bookmarkedLessonIds.contains(it.id)
     }
@@ -94,6 +102,83 @@ fun SavedScreen(
             }
         }
 
+        // Word of the Day Card (Moved to Saved Screen)
+        item {
+            Surface(
+                modifier = Modifier
+                    .widthIn(max = 600.dp)
+                    .fillMaxWidth()
+                    .testTag("word_of_the_day_card"),
+                shape = RoundedCornerShape(24.dp),
+                color = colorScheme.surfaceContainerLowest
+            ) {
+                Column(
+                    modifier = Modifier.padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "WORD OF THE DAY",
+                            style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.8.sp),
+                            color = Color(0xFF059669)
+                        )
+
+                        Surface(
+                            onClick = { onToggleSaveWord(wordOfDay.id) },
+                            shape = CircleShape,
+                            color = colorScheme.surfaceContainerLow,
+                            modifier = Modifier.testTag("save_word_button")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = if (isWordSaved) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
+                                    contentDescription = if (isWordSaved) "Saved" else "Save",
+                                    tint = Color(0xFF059669),
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = if (isWordSaved) "Saved" else "Save",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = Color(0xFF059669)
+                                )
+                            }
+                        }
+                    }
+
+                    Row(
+                        verticalAlignment = Alignment.Bottom,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = wordOfDay.word,
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = colorScheme.onSurface
+                        )
+                        Text(
+                            text = "${wordOfDay.pronunciation} · ${wordOfDay.partOfSpeech}",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(bottom = 2.dp)
+                        )
+                    }
+
+                    Text(
+                        text = wordOfDay.definition,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+
         // Gentle Recall Card
         item {
             val reviewCount = (bookmarkedLearnLessons.size).coerceAtLeast(savedWords.size).coerceAtLeast(0)
@@ -120,9 +205,13 @@ fun SavedScreen(
                             color = colorScheme.primary
                         )
                         Text(
-                            text = "$reviewCount saved concepts ready for a quick 1-minute refresh.",
+                            text = if (savedWords.isNotEmpty()) {
+                                "Review ${savedWords.size} saved vocabulary word${if (savedWords.size > 1) "s" else ""}"
+                            } else {
+                                "Review saved lessons and vocabulary words"
+                            },
                             style = MaterialTheme.typography.bodyMedium,
-                            color = colorScheme.onSurface
+                            color = colorScheme.onSurfaceVariant
                         )
                     }
 
@@ -132,17 +221,15 @@ fun SavedScreen(
                                 recallIndex = 0
                                 recallRevealed = false
                                 showRecallSheet = true
-                            } else if (bookmarkedLearnLessons.isNotEmpty()) {
-                                onOpenLearnLesson(bookmarkedLearnLessons.first().id)
                             }
                         },
+                        enabled = savedWords.isNotEmpty(),
                         shape = CircleShape,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = colorScheme.primary,
                             contentColor = colorScheme.onPrimary
                         ),
-                        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp),
-                        modifier = Modifier.testTag("review_button")
+                        modifier = Modifier.testTag("start_recall_button")
                     ) {
                         Text(
                             text = stringResource(R.string.learn_review),
@@ -153,12 +240,12 @@ fun SavedScreen(
             }
         }
 
-        // Bookmarked LearnLessons
+        // Saved Lessons Header
         item {
             Text(
-                text = stringResource(R.string.learn_bookmarked_lessons),
-                style = MaterialTheme.typography.headlineMedium,
-                color = colorScheme.onSurface,
+                text = "BOOKMARKED LESSONS",
+                style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.8.sp),
+                color = Color(0xFF059669),
                 modifier = Modifier
                     .widthIn(max = 600.dp)
                     .fillMaxWidth()
@@ -171,26 +258,15 @@ fun SavedScreen(
                     modifier = Modifier
                         .widthIn(max = 600.dp)
                         .fillMaxWidth(),
-                    shape = RoundedCornerShape(24.dp),
+                    shape = RoundedCornerShape(16.dp),
                     color = colorScheme.surfaceContainerLowest
                 ) {
-                    Row(
-                        modifier = Modifier.padding(20.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.BookmarkBorder,
-                            contentDescription = null,
-                            tint = colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(22.dp)
-                        )
-                        Text(
-                            text = "Tap the bookmark icon inside any lesson to keep it here for offline reading.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = colorScheme.onSurfaceVariant
-                        )
-                    }
+                    Text(
+                        text = "No bookmarked lessons yet.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(16.dp)
+                    )
                 }
             }
         } else {
@@ -199,108 +275,101 @@ fun SavedScreen(
                     modifier = Modifier
                         .widthIn(max = 600.dp)
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(24.dp))
-                        .clickable { onOpenLearnLesson(lesson.id) }
+                        .clip(RoundedCornerShape(16.dp))
+                        .clickable(onClick = { onOpenLearnLesson(lesson.id) })
                         .testTag("bookmarked_lesson_${lesson.id}"),
-                    shape = RoundedCornerShape(24.dp),
+                    shape = RoundedCornerShape(16.dp),
                     color = colorScheme.surfaceContainerLowest
                 ) {
-                    Row(
+                    Column(
                         modifier = Modifier.padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(end = 12.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Text(
-                                text = lesson.categoryLabel,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = if (lesson.id == "ocean_tides") colorScheme.secondary else colorScheme.primary
-                            )
-                            Text(
-                                text = lesson.title,
-                                style = MaterialTheme.typography.titleMedium,
-                                color = colorScheme.onSurface
-                            )
-                        }
                         Text(
-                            text = "${lesson.readMinutes} min",
-                            style = MaterialTheme.typography.labelMedium.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
-                            color = colorScheme.onSurfaceVariant
+                            text = lesson.categoryLabel.uppercase(),
+                            style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.8.sp),
+                            color = colorScheme.secondary
+                        )
+                        Text(
+                            text = lesson.title,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = colorScheme.onSurface
                         )
                     }
                 }
             }
         }
 
-        // Vocabulary Collection
+        // Saved Words Section
         item {
-            Column(
+            Text(
+                text = "SAVED VOCABULARY",
+                style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.8.sp),
+                color = Color(0xFF059669),
                 modifier = Modifier
                     .widthIn(max = 600.dp)
-                    .fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.learn_vocabulary_collection),
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = colorScheme.onSurface
-                )
+                    .fillMaxWidth()
+                    .padding(top = 12.dp)
+            )
+        }
 
+        if (savedWords.isEmpty()) {
+            item {
                 Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(24.dp),
+                    modifier = Modifier
+                        .widthIn(max = 600.dp)
+                        .fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
                     color = colorScheme.surfaceContainerLowest
                 ) {
-                    if (savedWords.isEmpty()) {
-                        Text(
-                            text = "Save the Word of the Day on Discover to grow your vocabulary collection.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(20.dp)
-                        )
-                    } else {
-                        Column(
-                            modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(16.dp)
+                    Text(
+                        text = "No saved vocabulary words yet.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(16.dp)
+                    )
+                }
+            }
+        } else {
+            items(savedWords, key = { it.id }) { word ->
+                Surface(
+                    modifier = Modifier
+                        .widthIn(max = 600.dp)
+                        .fillMaxWidth()
+                        .testTag("saved_word_${word.id}"),
+                    shape = RoundedCornerShape(16.dp),
+                    color = colorScheme.surfaceContainerLowest
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            savedWords.forEachIndexed { index, word ->
-                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.Bottom
-                                    ) {
-                                        Text(
-                                            text = word.word,
-                                            style = MaterialTheme.typography.titleLarge,
-                                            color = colorScheme.onSurface
-                                        )
-                                        Text(
-                                            text = word.partOfSpeech,
-                                            style = MaterialTheme.typography.labelMedium.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
-                                            color = colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                    Text(
-                                        text = if (word.id == "petrichor") {
-                                            "The earthy scent after rain falls on dry soil."
-                                        } else {
-                                            word.definition
-                                        },
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = colorScheme.onSurfaceVariant
-                                    )
-                                }
-                                if (index < savedWords.lastIndex) {
-                                    HorizontalDivider(color = colorScheme.surfaceContainer)
-                                }
-                            }
+                            Text(
+                                text = word.word,
+                                style = MaterialTheme.typography.titleLarge,
+                                color = colorScheme.onSurface
+                            )
+                            Text(
+                                text = "${word.pronunciation} · ${word.partOfSpeech}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colorScheme.onSurfaceVariant
+                            )
                         }
+                        Text(
+                            text = word.definition,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            text = word.origin,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colorScheme.secondary
+                        )
                     }
                 }
             }
@@ -308,121 +377,91 @@ fun SavedScreen(
     }
 
     if (showRecallSheet && savedWords.isNotEmpty()) {
-        val currentWord = savedWords[recallIndex % savedWords.size]
+        val currentWord = savedWords.getOrNull(recallIndex) ?: savedWords.first()
         ModalBottomSheet(
             onDismissRequest = { showRecallSheet = false },
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            sheetState = rememberModalBottomSheetState(),
             containerColor = colorScheme.surfaceContainerLowest
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 24.dp)
-                    .padding(bottom = 32.dp),
+                    .padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = stringResource(R.string.learn_gentle_recall),
-                        style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.8.sp),
-                        color = colorScheme.primary
-                    )
-                    Text(
-                        text = "${(recallIndex % savedWords.size) + 1} / ${savedWords.size}",
-                        style = MaterialTheme.typography.labelMedium.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
-                        color = colorScheme.onSurfaceVariant
-                    )
-                }
+                Text(
+                    text = "RECALL PRACTICE",
+                    style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.8.sp),
+                    color = colorScheme.primary
+                )
 
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(24.dp),
-                    color = colorScheme.surfaceContainerLow
-                ) {
-                    Column(
-                        modifier = Modifier.padding(24.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                Text(
+                    text = currentWord.word,
+                    style = MaterialTheme.typography.displaySmall,
+                    color = colorScheme.onSurface
+                )
+                Text(
+                    text = "${currentWord.pronunciation} · ${currentWord.partOfSpeech}",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colorScheme.onSurfaceVariant
+                )
+
+                if (!recallRevealed) {
+                    Button(
+                        onClick = { recallRevealed = true },
+                        shape = CircleShape,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = colorScheme.primaryContainer,
+                            contentColor = colorScheme.onPrimaryContainer
+                        )
                     ) {
-                        Text(
-                            text = currentWord.word,
-                            style = MaterialTheme.typography.displaySmall,
-                            color = colorScheme.onSurface
-                        )
-                        Text(
-                            text = "${currentWord.pronunciation} · ${currentWord.partOfSpeech}",
-                            style = MaterialTheme.typography.labelMedium.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
-                            color = colorScheme.onSurfaceVariant
-                        )
-                        if (recallRevealed) {
+                        Text("Reveal Definition")
+                    }
+                } else {
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = colorScheme.surfaceContainerLow,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
                             Text(
                                 text = currentWord.definition,
                                 style = MaterialTheme.typography.bodyLarge,
-                                color = colorScheme.onSurface,
-                                modifier = Modifier.padding(top = 8.dp)
+                                color = colorScheme.onSurface
                             )
                             Text(
                                 text = currentWord.origin,
-                                style = MaterialTheme.typography.labelSmall,
+                                style = MaterialTheme.typography.bodySmall,
                                 color = colorScheme.secondary
                             )
-                        } else {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(top = 8.dp)
-                            ) {
-                                Text(
-                                    text = "Pause for a moment—can you recall what this word evokes?",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = colorScheme.onSurfaceVariant
-                                )
-                            }
                         }
                     }
-                }
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    if (!recallRevealed) {
-                        Button(
-                            onClick = { recallRevealed = true },
-                            shape = CircleShape,
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(48.dp)
-                        ) {
-                            Text("Reveal meaning")
-                        }
-                    } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
                         OutlinedButton(
-                            onClick = { showRecallSheet = false },
-                            shape = CircleShape,
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(48.dp)
-                        ) {
-                            Text("Done")
-                        }
-                        Button(
                             onClick = {
-                                recallIndex = (recallIndex + 1) % savedWords.size
-                                recallRevealed = false
+                                if (recallIndex + 1 < savedWords.size) {
+                                    recallIndex += 1
+                                    recallRevealed = false
+                                } else {
+                                    showRecallSheet = false
+                                }
                             },
-                            shape = CircleShape,
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(48.dp)
+                            modifier = Modifier.weight(1f),
+                            shape = CircleShape
                         ) {
-                            Text("Next card")
+                            Text(if (recallIndex + 1 < savedWords.size) "Next Word" else "Done")
                         }
                     }
                 }
+                Spacer(modifier = Modifier.height(16.dp))
             }
         }
     }

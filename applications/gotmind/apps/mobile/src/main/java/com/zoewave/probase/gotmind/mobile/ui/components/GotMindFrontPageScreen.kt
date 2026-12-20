@@ -1,8 +1,6 @@
 package com.zoewave.probase.gotmind.mobile.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,17 +19,19 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Games
 import androidx.compose.material.icons.outlined.Extension
 import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.LocalFlorist
 import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Psychology
-import androidx.compose.material.icons.rounded.Eco
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.rounded.SelfImprovement
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,7 +40,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -132,6 +131,7 @@ fun GotMindFrontPageScreen(
     onGamesClick: () -> Unit,
     onLearnClick: () -> Unit,
     onZenClick: () -> Unit,
+    onSettingsClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val colors = getHomeColors()
@@ -162,10 +162,10 @@ fun GotMindFrontPageScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.Eco,
+                        imageVector = Icons.Outlined.Psychology,
                         contentDescription = null,
                         tint = colors.brandCircleIcon,
-                        modifier = Modifier.size(26.dp)
+                        modifier = Modifier.size(28.dp)
                     )
                 }
 
@@ -204,7 +204,7 @@ fun GotMindFrontPageScreen(
                     FrontPageActionCard(
                         title = stringResource(R.string.front_page_games_title),
                         subtitle = stringResource(R.string.front_page_games_subtitle),
-                        icon = Icons.Outlined.Psychology,
+                        icon = Icons.Default.Games,
                         cardBg = colors.gamesCardBg,
                         cardBorder = colors.gamesCardBorder,
                         iconBg = colors.gamesIconBg,
@@ -391,7 +391,7 @@ fun GotMindFrontPageScreen(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(28.dp))
+                Spacer(modifier = Modifier.height(24.dp))
 
                 // 4. Bottom Footer
                 Text(
@@ -414,6 +414,36 @@ fun GotMindFrontPageScreen(
                         textAlign = TextAlign.Center
                     )
                 )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // 5. Small Bottom Settings Button
+                Surface(
+                    onClick = onSettingsClick,
+                    shape = CircleShape,
+                    color = colors.infoCardBg,
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .testTag("front_page_settings_button")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Settings,
+                            contentDescription = stringResource(R.string.nav_settings),
+                            tint = colors.secondaryText,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = stringResource(R.string.nav_settings),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = colors.secondaryText
+                        )
+                    }
+                }
             }
         }
     }
