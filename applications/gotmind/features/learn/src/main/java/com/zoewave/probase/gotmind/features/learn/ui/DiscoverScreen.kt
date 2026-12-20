@@ -23,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Bookmark
 import androidx.compose.material.icons.outlined.Eco
+import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Route
@@ -44,6 +45,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -245,20 +247,49 @@ fun DiscoverScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.Bottom,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(role = Role.Button, onClick = onNavigateToExplore),
+                verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(
-                    text = "Explore Knowledge",
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = "Curiosity • Discovery",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                Column {
+                    Text(
+                        text = "Explore Knowledge",
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = "Nine subject libraries built for curiosity",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                Surface(
+                    onClick = onNavigateToExplore,
+                    shape = CircleShape,
+                    color = Color(0xFFD1FAE5),
+                    modifier = Modifier.testTag("all_9_subjects_button")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = "All 9 Subjects",
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                            color = Color(0xFF047857)
+                        )
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = Color(0xFF047857),
+                            modifier = Modifier.size(14.dp)
+                        )
+                    }
+                }
             }
 
             // 2x2 Grid Row 1
@@ -275,7 +306,7 @@ fun DiscoverScreen(
                     iconBg = Color(0xFFD1FAE5),
                     iconTint = Color(0xFF047857),
                     testTag = "explore_card_science",
-                    onClick = { onOpenLearnLesson("galaxies") },
+                    onClick = onNavigateToExplore,
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
@@ -287,7 +318,7 @@ fun DiscoverScreen(
                     iconBg = Color(0xFFE0E7FF),
                     iconTint = Color(0xFF4338CA),
                     testTag = "explore_card_mind",
-                    onClick = { onOpenLearnLesson("ocean_tides") },
+                    onClick = onNavigateToExplore,
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
@@ -308,7 +339,7 @@ fun DiscoverScreen(
                     iconBg = Color(0xFFFEF3C7),
                     iconTint = Color(0xFFB45309),
                     testTag = "explore_card_history",
-                    onClick = { onOpenLearnLesson("japanese_chado") },
+                    onClick = onNavigateToExplore,
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
@@ -320,7 +351,7 @@ fun DiscoverScreen(
                     iconBg = Color(0xFFDCFCE7),
                     iconTint = Color(0xFF15803D),
                     testTag = "explore_card_nature",
-                    onClick = { onOpenLearnLesson("ocean_tides") },
+                    onClick = onNavigateToExplore,
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
@@ -332,6 +363,59 @@ fun DiscoverScreen(
         Column(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            // All 9 Subjects Feature Row
+            Surface(
+                onClick = onNavigateToExplore,
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("explore_row_all_subjects")
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFFD1FAE5)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Explore,
+                            contentDescription = null,
+                            tint = Color(0xFF047857),
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    Column(
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(
+                            text = "All 9 Subject Libraries",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "Explore Physics, History, AI, Nature, Math & Philosophy",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+
             // Learning Paths Feature Row
             Surface(
                 onClick = onOpenPaths,
@@ -352,13 +436,13 @@ fun DiscoverScreen(
                         modifier = Modifier
                             .size(40.dp)
                             .clip(CircleShape)
-                            .background(Color(0xFFD1FAE5)),
+                            .background(Color(0xFFE0E7FF)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.Route,
                             contentDescription = null,
-                            tint = Color(0xFF047857),
+                            tint = Color(0xFF4338CA),
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -371,7 +455,7 @@ fun DiscoverScreen(
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "Curated multi-lesson journeys exploring key topics",
+                            text = "5 curated multi-lesson journeys exploring key topics",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -458,13 +542,13 @@ fun DiscoverScreen(
                         modifier = Modifier
                             .size(40.dp)
                             .clip(CircleShape)
-                            .background(Color(0xFFE0E7FF)),
+                            .background(Color(0xFFDCFCE7)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.Star,
                             contentDescription = null,
-                            tint = Color(0xFF4338CA),
+                            tint = Color(0xFF15803D),
                             modifier = Modifier.size(20.dp)
                         )
                     }
