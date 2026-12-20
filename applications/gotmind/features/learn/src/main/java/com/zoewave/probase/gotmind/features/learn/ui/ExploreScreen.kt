@@ -220,7 +220,7 @@ fun ExploreScreen(
         // Subjects Section Header
         item {
             Text(
-                text = "ALL SUBJECTS",
+                text = "ALL SUBJECTS & LESSONS",
                 style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.8.sp),
                 color = Color(0xFF059669),
                 modifier = Modifier
@@ -233,7 +233,7 @@ fun ExploreScreen(
         items(LearnCatalog.subjects, key = { it.id }) { subject ->
             SubjectLibraryCard(
                 subject = subject,
-                onClick = { onOpenLearnLesson(subject.defaultLessonId) },
+                onOpenLesson = onOpenLearnLesson,
                 modifier = Modifier.widthIn(max = 600.dp)
             )
         }
@@ -243,7 +243,7 @@ fun ExploreScreen(
 @Composable
 private fun SubjectLibraryCard(
     subject: LearnSubjectCategory,
-    onClick: () -> Unit,
+    onOpenLesson: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colorScheme = MaterialTheme.colorScheme
@@ -258,48 +258,85 @@ private fun SubjectLibraryCard(
             colorScheme.surfaceContainer to colorScheme.secondary
     }
 
+    val subjectLessons = LearnCatalog.lessons.filter { it.subjectId == subject.id }
+
     Surface(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(24.dp))
-            .clickable(onClick = onClick)
+            .clickable(onClick = { onOpenLesson(subject.defaultLessonId) })
             .testTag("subject_card_${subject.id}"),
         shape = RoundedCornerShape(24.dp),
         color = colorScheme.surfaceContainerLowest
     ) {
-        Row(
+        Column(
             modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(CircleShape)
-                    .background(bgColor),
-                contentAlignment = Alignment.Center
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                Icon(
-                    imageVector = subject.icon,
-                    contentDescription = null,
-                    tint = iconTint,
-                    modifier = Modifier.size(20.dp)
-                )
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(bgColor),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = subject.icon,
+                        contentDescription = null,
+                        tint = iconTint,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text(
+                        text = subject.title,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = colorScheme.onSurface
+                    )
+                    Text(
+                        text = subject.subtitle,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colorScheme.onSurfaceVariant
+                    )
+                }
             }
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                Text(
-                    text = subject.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = colorScheme.onSurface
-                )
-                Text(
-                    text = subject.subtitle,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colorScheme.onSurfaceVariant
-                )
+
+            if (subjectLessons.isNotEmpty()) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    subjectLessons.forEach { lesson ->
+                        Surface(
+                            onClick = { onOpenLesson(lesson.id) },
+                            shape = RoundedCornerShape(12.dp),
+                            color = colorScheme.surfaceContainerLow,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    text = lesson.title,
+                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                                    color = colorScheme.onSurface,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Text(
+                                    text = "${lesson.readMinutes + 1} min",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = Color(0xFF059669)
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
     }

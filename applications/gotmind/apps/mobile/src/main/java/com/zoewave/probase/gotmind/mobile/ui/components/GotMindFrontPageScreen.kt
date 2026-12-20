@@ -1,7 +1,6 @@
 package com.zoewave.probase.gotmind.mobile.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,13 +19,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Games
 import androidx.compose.material.icons.outlined.Extension
 import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.LocalFlorist
 import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Psychology
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.rounded.Eco
 import androidx.compose.material.icons.rounded.SelfImprovement
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -41,7 +40,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -164,10 +162,10 @@ fun GotMindFrontPageScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.Eco,
+                        imageVector = Icons.Outlined.Psychology,
                         contentDescription = null,
                         tint = colors.brandCircleIcon,
-                        modifier = Modifier.size(26.dp)
+                        modifier = Modifier.size(28.dp)
                     )
                 }
 
@@ -206,7 +204,7 @@ fun GotMindFrontPageScreen(
                     FrontPageActionCard(
                         title = stringResource(R.string.front_page_games_title),
                         subtitle = stringResource(R.string.front_page_games_subtitle),
-                        icon = Icons.Outlined.Psychology,
+                        icon = Icons.Default.Games,
                         cardBg = colors.gamesCardBg,
                         cardBorder = colors.gamesCardBorder,
                         iconBg = colors.gamesIconBg,
