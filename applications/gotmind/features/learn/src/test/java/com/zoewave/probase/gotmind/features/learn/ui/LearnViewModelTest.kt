@@ -3,6 +3,7 @@ package com.zoewave.probase.gotmind.features.learn.ui
 import com.zoewave.probase.gotmind.analytics.FirebaseAnalyticsHelper
 import com.zoewave.probase.gotmind.data.repository.LearnPreferencesRepository
 import com.zoewave.probase.gotmind.features.learn.audio.LearnAmbientAudioController
+import com.zoewave.probase.gotmind.model.learn.LearnSoundscape
 import com.zoewave.probase.gotmind.model.learn.LearnUserLearningState
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -17,6 +18,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -60,9 +62,22 @@ class LearnViewModelTest {
     }
 
     @Test
-    fun `test Learn ViewModel Unit Tests - toggle bookmark`() = runTest(testDispatcher) {
+    fun `test Learn ViewModel Unit Tests - toggle bookmark and saved word`() = runTest(testDispatcher) {
         viewModel.toggleBookmark("ocean_tides")
+        viewModel.toggleSavedWord("petrichor")
         testDispatcher.scheduler.advanceUntilIdle()
         coVerify { mockStore.toggleBookmark("ocean_tides") }
+        coVerify { mockStore.toggleSavedWord("petrichor") }
+    }
+
+    @Test
+    fun `test Learn ViewModel Unit Tests - toggle soundscape and onCleared cleanup`() = runTest(testDispatcher) {
+        val soundscape = LearnSoundscape("ocean_waves", "Ocean Waves", "Surf", "5 min", 100.0, 0.2)
+        viewModel.toggleSoundscape(soundscape)
+        assertTrue(viewModel.isPlayingSound.value)
+        verify { mockAudio.play(soundscape, any()) }
+
+        viewModel.stopSoundscape()
+        verify { mockAudio.stop() }
     }
 }
