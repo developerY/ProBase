@@ -398,8 +398,12 @@ class MainActivity : ComponentActivity() {
                                             )
                                         }
                                         GotMindRoute.LearnExplore -> {
+                                            val learnVm: LearnViewModel = hiltViewModel()
+                                            val challengeSelectedIndex by learnVm.challengeSelectedIndex.collectAsState()
                                             com.zoewave.probase.gotmind.features.learn.ui.ExploreScreen(
-                                                onOpenLearnLesson = { lessonId -> backStack.add(GotMindRoute.LearnLessonDetail(lessonId)) }
+                                                onOpenLearnLesson = { lessonId -> backStack.add(GotMindRoute.LearnLessonDetail(lessonId)) },
+                                                challengeSelectedIndex = challengeSelectedIndex,
+                                                onAnswerChallenge = learnVm::answerCuriosityChallenge
                                             )
                                         }
                                         GotMindRoute.LearnSaved -> {
@@ -407,7 +411,8 @@ class MainActivity : ComponentActivity() {
                                             val userState by learnVm.userState.collectAsState()
                                             com.zoewave.probase.gotmind.features.learn.ui.SavedScreen(
                                                 userState = userState,
-                                                onOpenLearnLesson = { lessonId -> backStack.add(GotMindRoute.LearnLessonDetail(lessonId)) }
+                                                onOpenLearnLesson = { lessonId -> backStack.add(GotMindRoute.LearnLessonDetail(lessonId)) },
+                                                onToggleSaveWord = learnVm::toggleSavedWord
                                             )
                                         }
                                         GotMindRoute.LearnMyLearning -> {

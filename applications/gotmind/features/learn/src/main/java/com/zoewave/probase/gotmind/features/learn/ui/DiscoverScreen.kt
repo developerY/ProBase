@@ -1,8 +1,5 @@
 package com.zoewave.probase.gotmind.features.learn.ui
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -24,10 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Bookmark
-import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Bookmark
-import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Eco
 import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.MenuBook
@@ -50,13 +44,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.zoewave.probase.gotmind.features.learn.R
 import com.zoewave.probase.gotmind.data.catalog.LearnCatalog
 import com.zoewave.probase.gotmind.model.learn.LearnUserLearningState
 
@@ -74,8 +65,6 @@ fun DiscoverScreen(
     modifier: Modifier = Modifier
 ) {
     val dailyLearnLesson = LearnCatalog.getLessonById(LearnCatalog.dailyDiscoveryLessonId) ?: LearnCatalog.lessons.first()
-    val wordOfDay = LearnCatalog.wordOfTheDay
-    val isWordSaved = userState.savedWordIds.contains(wordOfDay.id)
 
     Column(
         modifier = modifier
@@ -84,7 +73,7 @@ fun DiscoverScreen(
             .padding(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(24.dp)
     ) {
-        // Greeting & Quick Action Chip
+        // 1. Greeting & Quick Action Chip
         Column(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
@@ -126,7 +115,7 @@ fun DiscoverScreen(
             }
         }
 
-        // Today's Suggestion Card
+        // 2. Today's Suggestion Card
         Column(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -251,193 +240,7 @@ fun DiscoverScreen(
             }
         }
 
-        // Interactive Curiosity Challenge
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag("curiosity_challenge_card"),
-            shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLowest
-        ) {
-            Column(
-                modifier = Modifier.padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "CURIOSITY CHALLENGE",
-                        style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.8.sp),
-                        color = Color(0xFF059669)
-                    )
-                    Text(
-                        text = "2 min",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                Text(
-                    text = "Can humans hear sound in space?",
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-
-                val choices = listOf(
-                    "Yes, if the sound is loud enough" to false,
-                    "No, sound needs a medium to travel" to true
-                )
-
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    choices.forEachIndexed { index, (label, isCorrect) ->
-                        val isSelected = challengeSelectedIndex == index
-                        val bgColor = when {
-                            isSelected && isCorrect -> Color(0xFFD1FAE5)
-                            isSelected && !isCorrect -> Color(0xFFFEE2E2)
-                            else -> MaterialTheme.colorScheme.surfaceContainer
-                        }
-                        val textColor = when {
-                            isSelected && isCorrect -> Color(0xFF047857)
-                            isSelected && !isCorrect -> Color(0xFFB91C1C)
-                            else -> MaterialTheme.colorScheme.onSurface
-                        }
-                        Surface(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .minimumInteractiveComponentSize()
-                                .clip(CircleShape)
-                                .clickable(role = Role.Button) {
-                                    onAnswerChallenge(index)
-                                }
-                                .testTag("challenge_choice_$index"),
-                            shape = CircleShape,
-                            color = bgColor
-                        ) {
-                            Text(
-                                text = label,
-                                style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
-                                ),
-                                color = textColor,
-                                modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp)
-                            )
-                        }
-                    }
-                }
-
-                AnimatedVisibility(
-                    visible = challengeSelectedIndex != null,
-                    enter = fadeIn() + expandVertically()
-                ) {
-                    Surface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("challenge_reveal_box"),
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLow
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Text(
-                                text = if (challengeSelectedIndex == 1) {
-                                    "Spot on — sound needs a medium"
-                                } else {
-                                    "Good curiosity — sound needs a medium"
-                                },
-                                style = MaterialTheme.typography.titleMedium,
-                                color = Color(0xFF059669)
-                            )
-                            Text(
-                                text = "Sound travels as vibrations through air, water, or solids. In the near-vacuum of space, there are too few molecules to carry acoustic waves.",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        // Word of the Day Card
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag("word_of_the_day_card"),
-            shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLowest
-        ) {
-            Column(
-                modifier = Modifier.padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "WORD OF THE DAY",
-                        style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.8.sp),
-                        color = Color(0xFF059669)
-                    )
-
-                    Surface(
-                        onClick = { onToggleSaveWord(wordOfDay.id) },
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        modifier = Modifier.testTag("save_word_button")
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Icon(
-                                imageVector = if (isWordSaved) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
-                                contentDescription = if (isWordSaved) "Saved" else "Save",
-                                tint = Color(0xFF059669),
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Text(
-                                text = if (isWordSaved) "Saved" else "Save",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = Color(0xFF059669)
-                            )
-                        }
-                    }
-                }
-
-                Row(
-                    verticalAlignment = Alignment.Bottom,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        text = wordOfDay.word,
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = "${wordOfDay.pronunciation} · ${wordOfDay.partOfSpeech}",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(bottom = 2.dp)
-                    )
-                }
-
-                Text(
-                    text = wordOfDay.definition,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-
-        // Explore Knowledge (2x2 Grid)
+        // 3. Explore Knowledge (2x2 Grid)
         Column(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -523,8 +326,13 @@ fun DiscoverScreen(
                         .fillMaxHeight()
                 )
             }
+        }
 
-            // 1. Learning Paths Feature Row
+        // 4. Feature Section Rows
+        Column(
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            // Learning Paths Feature Row
             Surface(
                 onClick = onOpenPaths,
                 shape = RoundedCornerShape(20.dp),
@@ -577,7 +385,7 @@ fun DiscoverScreen(
                 }
             }
 
-            // 2. Saved & Vocabulary Feature Row
+            // Saved & Vocabulary Feature Row
             Surface(
                 onClick = onOpenSaved,
                 shape = RoundedCornerShape(20.dp),
@@ -630,7 +438,7 @@ fun DiscoverScreen(
                 }
             }
 
-            // 3. My Learning Progress Feature Row
+            // My Learning Progress Feature Row
             Surface(
                 onClick = onOpenMyLearning,
                 shape = RoundedCornerShape(20.dp),
