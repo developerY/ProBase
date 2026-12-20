@@ -101,33 +101,40 @@ class MainActivity : ComponentActivity() {
                 val backStack = remember { mutableStateListOf<GotMindRoute>(GotMindRoute.Home) }
                 val currentRoute = backStack.lastOrNull() ?: GotMindRoute.Home
                 val mainPages = setOf(GotMindRoute.Home, GotMindRoute.Games, GotMindRoute.Learn, GotMindRoute.Calm)
+                val pillarPages = setOf(GotMindRoute.Games, GotMindRoute.Learn, GotMindRoute.Calm)
                 val shouldShowBottomBar = currentRoute in mainPages
 
                 Scaffold(
                     topBar = {
-                        if (currentRoute in mainPages) {
+                        if (currentRoute in pillarPages) {
                             TopAppBar(
                                 title = {},
                                 navigationIcon = {
-                                    if (currentRoute != GotMindRoute.Home) {
-                                        IconButton(
-                                            onClick = {
-                                                backStack.clear()
-                                                backStack.add(GotMindRoute.Home)
-                                            },
-                                            modifier = Modifier.testTag("nav_home_button")
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Default.Home,
-                                                contentDescription = stringResource(R.string.nav_home),
-                                                tint = MaterialTheme.colorScheme.onSurface
-                                            )
-                                        }
+                                    IconButton(
+                                        onClick = {
+                                            backStack.clear()
+                                            backStack.add(GotMindRoute.Home)
+                                        },
+                                        modifier = Modifier.testTag("nav_home_button")
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Home,
+                                            contentDescription = stringResource(R.string.nav_home),
+                                            tint = MaterialTheme.colorScheme.onSurface
+                                        )
                                     }
                                 },
                                 actions = {
                                     IconButton(
-                                        onClick = { backStack.add(GotMindRoute.Settings) },
+                                        onClick = {
+                                            val settingsRoute = when (currentRoute) {
+                                                GotMindRoute.Games -> GotMindRoute.GamesSettings
+                                                GotMindRoute.Learn -> GotMindRoute.LearnSettings
+                                                GotMindRoute.Calm -> GotMindRoute.ZenSettings
+                                                else -> GotMindRoute.Settings
+                                            }
+                                            backStack.add(settingsRoute)
+                                        },
                                         modifier = Modifier.testTag("nav_settings_button")
                                     ) {
                                         Icon(
@@ -188,7 +195,8 @@ class MainActivity : ComponentActivity() {
                                         GotMindRoute.Home -> GotMindFrontPageScreen(
                                             onGamesClick = { navigateTo(GotMindRoute.Games) },
                                             onLearnClick = { navigateTo(GotMindRoute.Learn) },
-                                            onZenClick = { navigateTo(GotMindRoute.Calm) }
+                                            onZenClick = { navigateTo(GotMindRoute.Calm) },
+                                            onSettingsClick = { navigateTo(GotMindRoute.Settings) }
                                         )
                                         GotMindRoute.Games -> GamesScreen(
                                             uiState = com.zoewave.probase.gotmind.features.games.GamesUiState,

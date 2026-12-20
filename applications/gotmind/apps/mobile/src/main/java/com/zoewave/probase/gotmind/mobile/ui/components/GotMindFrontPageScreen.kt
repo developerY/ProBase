@@ -1,7 +1,6 @@
 package com.zoewave.probase.gotmind.mobile.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -26,12 +25,14 @@ import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.LocalFlorist
 import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Psychology
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.rounded.Eco
 import androidx.compose.material.icons.rounded.SelfImprovement
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -132,6 +133,7 @@ fun GotMindFrontPageScreen(
     onGamesClick: () -> Unit,
     onLearnClick: () -> Unit,
     onZenClick: () -> Unit,
+    onSettingsClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val colors = getHomeColors()
@@ -391,7 +393,7 @@ fun GotMindFrontPageScreen(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(28.dp))
+                Spacer(modifier = Modifier.height(24.dp))
 
                 // 4. Bottom Footer
                 Text(
@@ -414,6 +416,36 @@ fun GotMindFrontPageScreen(
                         textAlign = TextAlign.Center
                     )
                 )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // 5. Small Bottom Settings Button
+                Surface(
+                    onClick = onSettingsClick,
+                    shape = CircleShape,
+                    color = colors.infoCardBg,
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .testTag("front_page_settings_button")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Settings,
+                            contentDescription = stringResource(R.string.nav_settings),
+                            tint = colors.secondaryText,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = stringResource(R.string.nav_settings),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = colors.secondaryText
+                        )
+                    }
+                }
             }
         }
     }
