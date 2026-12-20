@@ -389,6 +389,37 @@ class MainActivity : ComponentActivity() {
                                                 }
                                             )
                                         }
+                                        GotMindRoute.LearnPaths -> {
+                                            val learnVm: LearnViewModel = hiltViewModel()
+                                            val userState by learnVm.userState.collectAsState()
+                                            com.zoewave.probase.gotmind.features.learn.ui.PathsScreen(
+                                                userState = userState,
+                                                onOpenLearnLesson = { lessonId -> backStack.add(GotMindRoute.LearnLessonDetail(lessonId)) }
+                                            )
+                                        }
+                                        GotMindRoute.LearnExplore -> {
+                                            com.zoewave.probase.gotmind.features.learn.ui.ExploreScreen(
+                                                onOpenLearnLesson = { lessonId -> backStack.add(GotMindRoute.LearnLessonDetail(lessonId)) }
+                                            )
+                                        }
+                                        GotMindRoute.LearnSaved -> {
+                                            val learnVm: LearnViewModel = hiltViewModel()
+                                            val userState by learnVm.userState.collectAsState()
+                                            com.zoewave.probase.gotmind.features.learn.ui.SavedScreen(
+                                                userState = userState,
+                                                onOpenLearnLesson = { lessonId -> backStack.add(GotMindRoute.LearnLessonDetail(lessonId)) }
+                                            )
+                                        }
+                                        GotMindRoute.LearnMyLearning -> {
+                                            val learnVm: LearnViewModel = hiltViewModel()
+                                            val userState by learnVm.userState.collectAsState()
+                                            com.zoewave.probase.gotmind.features.learn.ui.MyLearningScreen(
+                                                userState = userState,
+                                                onToggleInterest = learnVm::toggleInterest,
+                                                onToggleOfflineDownloads = learnVm::setOfflineDownloads,
+                                                onToggleAudioNarration = learnVm::setAudioNarration
+                                            )
+                                        }
                                         GotMindRoute.Leaderboard -> {
                                             val memBloxVm: MemBloxViewModel = hiltViewModel()
                                             val mindWaveVm: MindWaveViewModel = hiltViewModel()
@@ -520,6 +551,7 @@ fun GotMindBottomBar(
     val isDark = isSystemInDarkTheme()
     val selectedRoute = when (currentRoute) {
         GotMindRoute.MemBlox, GotMindRoute.GotMindClassic, GotMindRoute.SoundMind -> GotMindRoute.Games
+        GotMindRoute.LearnPaths, GotMindRoute.LearnExplore, GotMindRoute.LearnSaved, GotMindRoute.LearnMyLearning, is GotMindRoute.LearnLessonDetail -> GotMindRoute.Learn
         GotMindRoute.CalmBreathing, GotMindRoute.CalmGuidedMeditation, GotMindRoute.CalmSoundscapes,
         GotMindRoute.CalmQuietTime, GotMindRoute.CalmMindfulness, GotMindRoute.CalmProgress,
         GotMindRoute.TeaCeremony, GotMindRoute.SeasonalRituals, GotMindRoute.TeaUtensilsGuide -> GotMindRoute.Calm
