@@ -134,7 +134,7 @@ fun DiscoverScreen(
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         Image(
-                            painter = painterResource(id = dailyLearnLesson.imageRes),
+                            painter = painterResource(id = com.zoewave.probase.gotmind.features.learn.ui.components.getLearnLessonDrawableRes(dailyLearnLesson.id)),
                             contentDescription = dailyLearnLesson.imageContentDescription,
                             modifier = Modifier
                                 .fillMaxWidth()

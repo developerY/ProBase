@@ -180,7 +180,7 @@ fun LearnLessonDetailScreen(
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     Image(
-                        painter = painterResource(id = lesson.imageRes),
+                        painter = painterResource(id = com.zoewave.probase.gotmind.features.learn.ui.components.getLearnLessonDrawableRes(lesson.id)),
                         contentDescription = lesson.imageContentDescription,
                         modifier = Modifier
                             .fillMaxWidth()
