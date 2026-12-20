@@ -563,6 +563,7 @@ fun GotMindBottomBar(
 ) {
     val isDark = isSystemInDarkTheme()
     val selectedRoute = when (currentRoute) {
+        GotMindRoute.Home -> null
         GotMindRoute.MemBlox, GotMindRoute.GotMindClassic, GotMindRoute.SoundMind -> GotMindRoute.Games
         GotMindRoute.LearnPaths, GotMindRoute.LearnExplore, GotMindRoute.LearnSaved, GotMindRoute.LearnMyLearning, is GotMindRoute.LearnLessonDetail -> GotMindRoute.Learn
         GotMindRoute.CalmBreathing, GotMindRoute.CalmGuidedMeditation, GotMindRoute.CalmSoundscapes,
@@ -590,8 +591,8 @@ fun GotMindBottomBar(
                     iconC to indC
                 }
                 GotMindRoute.Calm -> {
-                    val iconC = if (isDark) Color(0xFF4ADE80) else Color(0xFF16A34A)
-                    val indC = if (isDark) Color(0xFF15803D) else Color(0xFFDCFCE7)
+                    val iconC = if (isDark) Color(0xFFA5B4FC) else Color(0xFF4338CA)
+                    val indC = if (isDark) Color(0xFF312E81) else Color(0xFFC7D2FE)
                     iconC to indC
                 }
                 else -> {
