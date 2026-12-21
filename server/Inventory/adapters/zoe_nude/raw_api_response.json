@@ -1,0 +1,68 @@
+[
+  {
+    "product_id": "zn-lip-001",
+    "display_name": "Midnight Crimson Velvet",
+    "hex_code": "#7B001C",
+    "primary_category": "LIPS",
+    "secondary_category": "LIPSTICK",
+    "price_usd": 28.00,
+    "description": "A deeply pigmented, long-wear liquid lipstick with a velvet-matte finish. Formulated with hydrating squalane for a weightless, non-drying feel.",
+    "usage_instructions": "Apply to bare lips using the precision doe-foot applicator. Allow 60 seconds to set. For a diffused look, blend edges with a fingertip before it dries.",
+    "image_url": "https://placehold.co/600x600/7B001C/FFFFFF?text=Midnight+Crimson"
+  },
+  {
+    "product_id": "zn-eye-042",
+    "display_name": "Starlight Liquid Glow",
+    "hex_code": "#F5E6D3",
+    "primary_category": "DIMENSION",
+    "secondary_category": "HIGHLIGHTER",
+    "price_usd": 32.00,
+    "description": "An ultra-fine liquid highlighter that melts into the skin for a glass-like finish. Free of chunky glitter, leaving only a dewy, champagne luminescence.",
+    "usage_instructions": "Dab 1-2 dots onto the high points of the cheeks, brow bone, and cupid's bow. Blend with a damp sponge or fingers.",
+    "image_url": "https://placehold.co/600x600/F5E6D3/333333?text=Starlight+Glow"
+  },
+  {
+    "product_id": "zn-cmp-104",
+    "display_name": "Bare Canvas Foundation - Shade 4",
+    "hex_code": "#D2B48C",
+    "primary_category": "COMPLEXION",
+    "secondary_category": "FOUNDATION",
+    "price_usd": 45.00,
+    "description": "A medium-coverage, serum-infused foundation that mimics the natural texture of skin. Breathable, buildable, and perfect for neutral undertones.",
+    "usage_instructions": "Shake well. Dispense one pump onto the back of your hand. Blend outward from the center of the face using a foundation brush.",
+    "image_url": "https://placehold.co/600x600/D2B48C/333333?text=Bare+Canvas+4"
+  },
+  {
+    "product_id": "zn-cmp-108",
+    "display_name": "Bare Canvas Foundation - Shade 8",
+    "hex_code": "#8D5524",
+    "primary_category": "COMPLEXION",
+    "secondary_category": "FOUNDATION",
+    "price_usd": 45.00,
+    "description": "A medium-coverage, serum-infused foundation for deep, warm undertones. Melts seamlessly without leaving a white cast or ashy finish.",
+    "usage_instructions": "Shake well. Dispense one pump onto the back of your hand. Blend outward from the center of the face using a dense brush or sponge.",
+    "image_url": "https://placehold.co/600x600/8D5524/FFFFFF?text=Bare+Canvas+8"
+  },
+  {
+    "product_id": "zn-chk-021",
+    "display_name": "Petal Flush Cream Blush",
+    "hex_code": "#F4C2C2",
+    "primary_category": "DIMENSION",
+    "secondary_category": "BLUSH",
+    "price_usd": 24.00,
+    "description": "A soft, buildable cream blush that delivers a natural 'just-pinched' flush. Blends effortlessly over bare skin or makeup.",
+    "usage_instructions": "Warm product on fingertips, then tap gently onto the apples of the cheeks, blending upwards towards the temples.",
+    "image_url": "https://placehold.co/600x600/F4C2C2/333333?text=Petal+Flush"
+  },
+  {
+    "product_id": "zn-eye-011",
+    "display_name": "Obsidian Arch Brow Pomade",
+    "hex_code": "#2A2A2A",
+    "primary_category": "EYES",
+    "secondary_category": "BROWS",
+    "price_usd": 22.00,
+    "description": "A smudge-proof, waterproof brow pomade in soft black. Perfect for sculpting, defining, and carving out natural-looking brows.",
+    "usage_instructions": "Dip an angled brow brush lightly into the pomade. Use short, hair-like strokes to fill sparse areas. Spoolie through to soften.",
+    "image_url": "https://placehold.co/600x600/2A2A2A/FFFFFF?text=Obsidian+Arch"
+  }
+]
