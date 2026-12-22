@@ -13,3 +13,9 @@ The `Gemma` directory contains the Cloudflare Worker proxy configurations. This 
 The `Inventory` directory encompasses the Local-First package generation architecture. Instead of exposing live database endpoints, the server compiles deterministic, 16KB-aligned, signed `.pack` packages natively in Rust and distributes them globally via Cloudflare CDN for the mobile client to consume and verify cryptographically.
 * **[Master Architecture](./Inventory/Release/Inventory_Master_Architecture.md)**: Details the design of the pipeline, focusing on Canonical Schema Normalization, Ed25519 signing validation, zstd compression, and strict JSON sanitization guarantees.
 * **[Archive](./Inventory/Archive/)**: Houses all previous documentation iterations, including legacy security protocols, distribution pipeline specs, and task scaffolding complete records.
+
+## 3. GotMind (Learn Static CDN)
+The `GotMind` directory documents the static-first Learn catalog pipeline. The Rust compiler in `server/gotmind-learn` validates content, content-hashes WebP artwork, compresses the canonical catalog with zstd, signs it with Ed25519, and publishes it to Cloudflare Pages (`cdn.gotmind.app`). The Android app verifies SHA-256 and the signature before decompressing and stores the catalog in Room.
+* **[Cloudflare CDN Setup Runbook](./GotMind/Cloudflare_CDN_Setup.md)**: Step-by-step guide to create the signing key, build and verify the bundle, create the Pages project, attach `cdn.gotmind.app`, verify the live CDN, connect the Android app, publish updates, roll back, and rotate keys.
+* **[Server-Side Spec](./GotMind/ServerSide.md)**: The two-part implementation blueprint (Rust compiler + Android ingestion).
+* **[Pinned Values](./GotMind/version_db_summary.md)**: Current key ID, pinned public key, CDN URL, database version, and app version.
