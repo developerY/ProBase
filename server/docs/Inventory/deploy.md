@@ -1,6 +1,8 @@
 # KoColor Free-Forever CDN Deployment Runbook (Cloudflare Pages)
 
-This runbook documents the Cloudflare Pages Direct Upload workflow for publishing `.kpkg` distribution bundles and signed `manifest.json` envelopes to Cloudflare's global edge network (`kocolor-cdn.pages.dev/inventory/dist/` or custom domain `cdn.kocolor.com/inventory/dist/`).
+> **Full Step-by-Step Guide (KoColor + Zoe Nude Cosmetics):** See **[Cloudflare_CDN_Setup.md](./Cloudflare_CDN_Setup.md)** for the complete end-to-end runbook covering backed-up image restoration, the `zoe_nude` Rust adapter, multi-key Ed25519 signing, `kc-optimizer` + `kc-distributor` compilation, offline Android bundling, full asset + `.webp` + `.notes.json` Cloudflare Pages deployment, custom domain setup, and live verification.
+
+This summary documents the quick Cloudflare Pages Direct Upload workflow for publishing `.kpkg` distribution bundles and signed `manifest.json` envelopes to Cloudflare's global edge network (`kocolor-cdn.pages.dev/inventory/dist/` or custom domain `cdn.kocolor.com/inventory/dist/`).
 
 ---
 
