@@ -1,0 +1,125 @@
+[
+  {
+    "id": "universe",
+    "sortOrder": 0,
+    "title": "Understanding the Universe",
+    "subtitle": "1. Solar System · 2. How Stars Are Born · 3. Galaxies · 4. Black Holes · 5. Dark Matter · 6. The Big Bang · 7. Open Questions",
+    "totalLessons": 7,
+    "lessonTitles": [
+      "Solar System",
+      "How Stars Are Born",
+      "Galaxies",
+      "Black Holes",
+      "Dark Matter",
+      "The Big Bang",
+      "Open Questions"
+    ],
+    "lessonIds": [
+      "solar_system",
+      "stars_born",
+      "galaxies",
+      "galaxies",
+      "galaxies",
+      "stars_born",
+      "solar_system"
+    ],
+    "imageAsset": "img_learn_cosmos_path.webp",
+    "isFeatured": true
+  },
+  {
+    "id": "human_brain",
+    "sortOrder": 1,
+    "title": "Understanding the Human Brain",
+    "subtitle": "Memory, focus, sleep & neuroplasticity",
+    "totalLessons": 6,
+    "lessonTitles": [
+      "Neurons",
+      "Focus & Attention",
+      "Memory Loops",
+      "Sleep Cleaning",
+      "Habits",
+      "Neuroplasticity"
+    ],
+    "lessonIds": [
+      "neural_networks",
+      "stoic_calm",
+      "neural_networks",
+      "stoic_calm",
+      "etymology_roots",
+      "neural_networks"
+    ],
+    "imageAsset": "img_learn_cosmos_path.webp",
+    "isFeatured": false
+  },
+  {
+    "id": "ocean_wonders",
+    "sortOrder": 2,
+    "title": "The Wonders of the Ocean",
+    "subtitle": "Tides, currents, deep-sea life",
+    "totalLessons": 5,
+    "lessonTitles": [
+      "Ocean Tides",
+      "Global Currents",
+      "Coral Reefs",
+      "Deep-Sea Glow",
+      "Coastal Ecosystems"
+    ],
+    "lessonIds": [
+      "ocean_tides",
+      "ocean_tides",
+      "ocean_tides",
+      "ocean_tides",
+      "ocean_tides"
+    ],
+    "imageAsset": "img_learn_ocean_tides.webp",
+    "isFeatured": false
+  },
+  {
+    "id": "ancient_egypt_path",
+    "sortOrder": 3,
+    "title": "The Story of Ancient Egypt",
+    "subtitle": "Nile calendars, hieroglyphs, architecture",
+    "totalLessons": 6,
+    "lessonTitles": [
+      "The Nile Gift",
+      "Solar Calendars",
+      "Hieroglyphs",
+      "Pyramid Craft",
+      "Daily Life",
+      "Trade Routes"
+    ],
+    "lessonIds": [
+      "ancient_egypt",
+      "ancient_egypt",
+      "etymology_roots",
+      "fibonacci_nature",
+      "ancient_egypt",
+      "ancient_egypt"
+    ],
+    "imageAsset": "img_learn_ocean_tides.webp",
+    "isFeatured": false
+  },
+  {
+    "id": "understanding_ai",
+    "sortOrder": 4,
+    "title": "Understanding Artificial Intelligence",
+    "subtitle": "How models learn patterns & limits",
+    "totalLessons": 5,
+    "lessonTitles": [
+      "Pattern Learning",
+      "Weights & Layers",
+      "Training Data",
+      "Reasoning Limits",
+      "Human Collaboration"
+    ],
+    "lessonIds": [
+      "neural_networks",
+      "neural_networks",
+      "neural_networks",
+      "stoic_calm",
+      "neural_networks"
+    ],
+    "imageAsset": "img_learn_cosmos_path.webp",
+    "isFeatured": false
+  }
+]

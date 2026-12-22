@@ -66,10 +66,16 @@ fn main() {
 
     // --- PASS 3: COMPOSITION & PACKAGING ---
     println!("\n--- PASS 3: COMPOSITION & PACKAGING ---");
+    let target_catalog = env::var("CATALOG_TARGET").unwrap_or_else(|_| {
+        eprintln!("⚠️ CATALOG_TARGET not set; defaulting to 'fashion'");
+        "fashion".to_string()
+    });
+    let config_dir = format!("./input/package_configs/{}", target_catalog);
+
     let manifest_records = composer::assemble_packages(
         &canonical_index,
         &optimized_asset_map,
-        "./input/package_configs",
+        &config_dir,
         &output_staging_dir,
         &signing_key
     );
@@ -79,11 +85,8 @@ fn main() {
 
     // Key id is stamped into the manifest so clients and operators can see which
     // root key signed a bundle. Production releases must set KOCOLOR_KEY_ID
-    // (e.g. "atelier-prod-01"); the dev default exists only for local iteration.
-    let key_id = env::var("KOCOLOR_KEY_ID").unwrap_or_else(|_| {
-        eprintln!("⚠️  KOCOLOR_KEY_ID not set; stamping manifest with dev key id \"atelier-dev-01\".");
-        "atelier-dev-01".to_string()
-    });
+    // (e.g. "atelier-prod-01").
+    let key_id = env::var("KOCOLOR_KEY_ID").expect("⚠️  KOCOLOR_KEY_ID environment variable is missing!");
 
     let manifest_data = models::PackManifestOutput {
         manifest_version: 1,
@@ -101,7 +104,7 @@ fn main() {
     let signature = packager::sign_data(manifest_data_json.as_bytes(), &signing_key);
 
     let envelope = models::SignedPayloadEnvelope {
-        data: manifest_data,
+        data: manifest_data.clone(),
         signature,
         package_version: "1.0.0".to_string(),
         schema_version: 1,
@@ -114,11 +117,48 @@ fn main() {
     fs::write(manifest_path, manifest_json).expect("❌ Failed to write manifest.json");
     println!("  📜 master manifest.json written (Compact Binary Trust established).");
 
+    // Also emit a dedicated signed Zoe Nude sub-manifest when Zoe Nude packs exist,
+    // allowing zero-latency offline bundling in Android assets alongside remote KoColor CDN packs.
+    let zoenude_packs: Vec<models::PackInfo> = manifest_data
+        .packs
+        .iter()
+        .filter(|p| {
+            p.id.to_lowercase().contains("zoenude")
+                || p.publisher.to_lowercase().contains("zoe nude")
+        })
+        .cloned()
+        .collect();
+
+    if !zoenude_packs.is_empty() {
+        let zn_manifest_data = models::PackManifestOutput {
+            manifest_version: 1,
+            generated_at: manifest_data.generated_at.clone(),
+            compiler_version: manifest_data.compiler_version.clone(),
+            key_id: manifest_data.key_id.clone(),
+            packs: zoenude_packs,
+        };
+        let zn_data_json = serde_json::to_string(&zn_manifest_data)
+            .expect("❌ Failed to serialize Zoe Nude manifest data");
+        let zn_signature = packager::sign_data(zn_data_json.as_bytes(), &signing_key);
+        let zn_envelope = models::SignedPayloadEnvelope {
+            data: zn_manifest_data,
+            signature: zn_signature,
+            package_version: "1.0.0".to_string(),
+            schema_version: 1,
+        };
+        let zn_manifest_json = serde_json::to_string(&zn_envelope)
+            .expect("❌ Failed to serialize Zoe Nude manifest envelope");
+        fs::write(output_staging_dir.join("zoenude_manifest.json"), zn_manifest_json)
+            .expect("❌ Failed to write zoenude_manifest.json");
+        println!("  🌿 zoenude_manifest.json written ({} signed packs).", zn_envelope.data.packs.len());
+    }
+
     // --- PASS 5: GENERATE GLOBAL SEARCH INDEX ---
     println!("\n--- PASS 5: GENERATE SEARCH INDEX ---");
 
     // Build a lightweight mapping of ID -> Search Tokens for the mobile Hub
     let mut search_index = std::collections::HashMap::new();
+    let mut zoenude_search_index = std::collections::HashMap::new();
 
     for (id, data) in &canonical_index {
         let tokens = enrichment::generate_search_tokens(
@@ -126,6 +166,9 @@ fn main() {
             &data.brand,
             &data.macro_category
         );
+        if data.brand.to_lowercase().contains("zoe nude") || id.starts_with("zn-") {
+            zoenude_search_index.insert(id.clone(), tokens.clone());
+        }
         search_index.insert(id.clone(), tokens);
     }
 
@@ -136,6 +179,14 @@ fn main() {
     let search_path = output_staging_dir.join("search_index.json");
     fs::write(search_path, search_json).expect("❌ Failed to write search_index.json");
     println!("  🔍 search_index.json written (Compact Map format).");
+
+    if !zoenude_search_index.is_empty() {
+        let zn_search_json = serde_json::to_string(&zoenude_search_index)
+            .expect("❌ Failed to generate Zoe Nude search index");
+        fs::write(output_staging_dir.join("zoenude_search_index.json"), zn_search_json)
+            .expect("❌ Failed to write zoenude_search_index.json");
+        println!("  🌿 zoenude_search_index.json written ({} items).", zoenude_search_index.len());
+    }
 
     println!("\n✅ CCT Build completed in {:.2?}.", start_time.elapsed());
 }

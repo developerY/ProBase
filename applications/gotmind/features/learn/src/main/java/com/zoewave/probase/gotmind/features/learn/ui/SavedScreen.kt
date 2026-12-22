@@ -49,24 +49,28 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zoewave.probase.gotmind.features.learn.R
-import com.zoewave.probase.gotmind.data.catalog.LearnCatalog
+import com.zoewave.probase.gotmind.model.learn.LearnLesson
 import com.zoewave.probase.gotmind.model.learn.LearnUserLearningState
+import com.zoewave.probase.gotmind.model.learn.LearnVocabularyWord
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SavedScreen(
     userState: LearnUserLearningState,
     onOpenLearnLesson: (String) -> Unit,
-    onToggleSaveWord: (String) -> Unit = {},
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    lessons: List<LearnLesson> = emptyList(),
+    vocabularyWords: List<LearnVocabularyWord> = emptyList(),
+    wordOfDay: LearnVocabularyWord? = null,
+    onToggleSaveWord: (String) -> Unit = {}
 ) {
     val colorScheme = MaterialTheme.colorScheme
-    val wordOfDay = LearnCatalog.wordOfTheDay
-    val isWordSaved = userState.savedWordIds.contains(wordOfDay.id)
-    val bookmarkedLearnLessons = LearnCatalog.lessons.filter {
+    val activeWordOfDay = wordOfDay ?: vocabularyWords.firstOrNull()
+    val isWordSaved = activeWordOfDay != null && userState.savedWordIds.contains(activeWordOfDay.id)
+    val bookmarkedLearnLessons = lessons.filter {
         userState.bookmarkedLessonIds.contains(it.id)
     }
-    val savedWords = LearnCatalog.vocabularyWords.filter {
+    val savedWords = vocabularyWords.filter {
         userState.savedWordIds.contains(it.id)
     }
 
@@ -102,79 +106,81 @@ fun SavedScreen(
             }
         }
 
-        // Word of the Day Card (Moved to Saved Screen)
-        item {
-            Surface(
-                modifier = Modifier
-                    .widthIn(max = 600.dp)
-                    .fillMaxWidth()
-                    .testTag("word_of_the_day_card"),
-                shape = RoundedCornerShape(24.dp),
-                color = colorScheme.surfaceContainerLowest
-            ) {
-                Column(
-                    modifier = Modifier.padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+        // Word of the Day Card (CDN-driven)
+        if (activeWordOfDay != null) {
+            item {
+                Surface(
+                    modifier = Modifier
+                        .widthIn(max = 600.dp)
+                        .fillMaxWidth()
+                        .testTag("word_of_the_day_card"),
+                    shape = RoundedCornerShape(24.dp),
+                    color = colorScheme.surfaceContainerLowest
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                    Column(
+                        modifier = Modifier.padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text(
-                            text = "WORD OF THE DAY",
-                            style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.8.sp),
-                            color = Color(0xFF059669)
-                        )
-
-                        Surface(
-                            onClick = { onToggleSaveWord(wordOfDay.id) },
-                            shape = CircleShape,
-                            color = colorScheme.surfaceContainerLow,
-                            modifier = Modifier.testTag("save_word_button")
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            Text(
+                                text = "WORD OF THE DAY",
+                                style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.8.sp),
+                                color = Color(0xFF059669)
+                            )
+
+                            Surface(
+                                onClick = { onToggleSaveWord(activeWordOfDay.id) },
+                                shape = CircleShape,
+                                color = colorScheme.surfaceContainerLow,
+                                modifier = Modifier.testTag("save_word_button")
                             ) {
-                                Icon(
-                                    imageVector = if (isWordSaved) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
-                                    contentDescription = if (isWordSaved) "Saved" else "Save",
-                                    tint = Color(0xFF059669),
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Text(
-                                    text = if (isWordSaved) "Saved" else "Save",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = Color(0xFF059669)
-                                )
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = if (isWordSaved) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
+                                        contentDescription = if (isWordSaved) "Saved" else "Save",
+                                        tint = Color(0xFF059669),
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Text(
+                                        text = if (isWordSaved) "Saved" else "Save",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = Color(0xFF059669)
+                                    )
+                                }
                             }
                         }
-                    }
 
-                    Row(
-                        verticalAlignment = Alignment.Bottom,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
+                        Row(
+                            verticalAlignment = Alignment.Bottom,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = activeWordOfDay.word,
+                                style = MaterialTheme.typography.headlineMedium,
+                                color = colorScheme.onSurface
+                            )
+                            Text(
+                                text = "${activeWordOfDay.pronunciation} · ${activeWordOfDay.partOfSpeech}",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(bottom = 2.dp)
+                            )
+                        }
+
                         Text(
-                            text = wordOfDay.word,
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = colorScheme.onSurface
-                        )
-                        Text(
-                            text = "${wordOfDay.pronunciation} · ${wordOfDay.partOfSpeech}",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(bottom = 2.dp)
+                            text = activeWordOfDay.definition,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colorScheme.onSurfaceVariant
                         )
                     }
-
-                    Text(
-                        text = wordOfDay.definition,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colorScheme.onSurfaceVariant
-                    )
                 }
             }
         }

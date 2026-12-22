@@ -1,0 +1,17 @@
+[package_metadata]
+id = "zoenude-rituals-vault"
+name = "Bamboo Nails, Body & Tools"
+description = "Breathable bamboo-silica nail lacquers, Hinoki parfum, hand balm, and Moso bamboo tools."
+publisher = "Zoe Nude Cosmetics"
+pack_type = "CORE"
+hero_product_id = "zn-frg-001"
+
+[assortment]
+includes = [
+    "zn-nail-001",
+    "zn-nail-002",
+    "zn-hyg-001",
+    "zn-frg-001",
+    "zn-tool-001",
+    "zn-tool-002"
+]

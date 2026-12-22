@@ -33,7 +33,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.zoewave.probase.gotmind.features.learn.R
-import com.zoewave.probase.gotmind.data.catalog.LearnCatalog
+import com.zoewave.probase.gotmind.data.repository.LearnPreferencesRepository
 import com.zoewave.probase.gotmind.model.learn.LearnUserLearningState
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -43,7 +43,8 @@ fun MyLearningScreen(
     onToggleInterest: (String) -> Unit,
     onToggleOfflineDownloads: (Boolean) -> Unit,
     onToggleAudioNarration: (Boolean) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    allInterests: List<String> = LearnPreferencesRepository.DEFAULT_INTERESTS
 ) {
     val colorScheme = MaterialTheme.colorScheme
 
@@ -165,7 +166,7 @@ fun MyLearningScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    LearnCatalog.allInterests.forEach { interest ->
+                    allInterests.forEach { interest ->
                         val isSelected = userState.selectedInterests.contains(interest)
                         Box(
                             modifier = Modifier

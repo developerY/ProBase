@@ -1,0 +1,275 @@
+[
+  {
+    "id": "cw_cosmic_01",
+    "title": "Solar & Nile",
+    "difficulty": "Easy",
+    "publishDate": "2026-12-21",
+    "width": 5,
+    "height": 5,
+    "solutionGrid": [
+      "SOLAR",
+      "OLIVE",
+      "LINEN",
+      "AVERT",
+      "RENT."
+    ],
+    "clues": {
+      "across": [
+        {
+          "number": 1,
+          "row": 0,
+          "col": 0,
+          "length": 5,
+          "clue": "Powered by the star holding 99.8% of our planetary system's mass"
+        },
+        {
+          "number": 6,
+          "row": 1,
+          "col": 0,
+          "length": 5,
+          "clue": "Evergreen Mediterranean fruit tree cultivated since antiquity"
+        },
+        {
+          "number": 7,
+          "row": 2,
+          "col": 0,
+          "length": 5,
+          "clue": "Breathable flax fabric woven along the ancient Nile"
+        },
+        {
+          "number": 8,
+          "row": 3,
+          "col": 0,
+          "length": 5,
+          "clue": "Turn aside or prevent before trouble arrives"
+        },
+        {
+          "number": 9,
+          "row": 4,
+          "col": 0,
+          "length": 4,
+          "clue": "Opening torn in a cloud layer, or lease payment"
+        }
+      ],
+      "down": [
+        {
+          "number": 1,
+          "row": 0,
+          "col": 0,
+          "length": 5,
+          "clue": "Type of 365-day calendar pioneered by Egyptian astronomers"
+        },
+        {
+          "number": 2,
+          "row": 0,
+          "col": 1,
+          "length": 5,
+          "clue": "Muted green shade named after an ancient grove fruit"
+        },
+        {
+          "number": 3,
+          "row": 0,
+          "col": 2,
+          "length": 5,
+          "clue": "Light woven cloth spun from flax stems"
+        },
+        {
+          "number": 4,
+          "row": 0,
+          "col": 3,
+          "length": 5,
+          "clue": "Steer clear of a collision"
+        },
+        {
+          "number": 5,
+          "row": 0,
+          "col": 4,
+          "length": 4,
+          "clue": "Borrow a workshop space for a fee"
+        }
+      ]
+    }
+  },
+  {
+    "id": "cw_chado_02",
+    "title": "Coastal Stillness",
+    "difficulty": "Easy",
+    "publishDate": "2026-12-22",
+    "width": 5,
+    "height": 5,
+    "solutionGrid": [
+      ".STEP",
+      "SHORE",
+      "TONES",
+      "ERECT",
+      "PEST."
+    ],
+    "clues": {
+      "across": [
+        {
+          "number": 1,
+          "row": 0,
+          "col": 1,
+          "length": 4,
+          "clue": "Single unhurried pace across a stone tea-garden path"
+        },
+        {
+          "number": 5,
+          "row": 1,
+          "col": 0,
+          "length": 5,
+          "clue": "Coastline passing through two tidal bulges each day"
+        },
+        {
+          "number": 6,
+          "row": 2,
+          "col": 0,
+          "length": 5,
+          "clue": "Calm ambient frequencies carried through air or water"
+        },
+        {
+          "number": 7,
+          "row": 3,
+          "col": 0,
+          "length": 5,
+          "clue": "Build upright, like obelisks beside the Nile"
+        },
+        {
+          "number": 8,
+          "row": 4,
+          "col": 0,
+          "length": 4,
+          "clue": "Garden nibbler deterred by aromatic mint"
+        }
+      ],
+      "down": [
+        {
+          "number": 1,
+          "row": 0,
+          "col": 1,
+          "length": 5,
+          "clue": "Where funnel-shaped bays amplify ocean tides"
+        },
+        {
+          "number": 2,
+          "row": 0,
+          "col": 2,
+          "length": 5,
+          "clue": "Musical pitches or subtle earthen hues"
+        },
+        {
+          "number": 3,
+          "row": 0,
+          "col": 3,
+          "length": 5,
+          "clue": "Standing vertical and balanced"
+        },
+        {
+          "number": 4,
+          "row": 0,
+          "col": 4,
+          "length": 4,
+          "clue": "Unwelcome beetle in a grain jar"
+        },
+        {
+          "number": 5,
+          "row": 1,
+          "col": 0,
+          "length": 4,
+          "clue": "One stage in a mathematical rule"
+        }
+      ]
+    }
+  },
+  {
+    "id": "cw_patterns_03",
+    "title": "Natural Geometry",
+    "difficulty": "Medium",
+    "publishDate": "2026-12-23",
+    "width": 5,
+    "height": 5,
+    "solutionGrid": [
+      "CLASP",
+      "LUNAR",
+      "ANGLE",
+      "SALTS",
+      "PRESS"
+    ],
+    "clues": {
+      "across": [
+        {
+          "number": 1,
+          "row": 0,
+          "col": 0,
+          "length": 5,
+          "clue": "Hold together tightly, as gravity tethers a galaxy"
+        },
+        {
+          "number": 6,
+          "row": 1,
+          "col": 0,
+          "length": 5,
+          "clue": "Of the Moon, whose closeness gives it twice the Sun's tidal force"
+        },
+        {
+          "number": 7,
+          "row": 2,
+          "col": 0,
+          "length": 5,
+          "clue": "The 137.5-degree golden turn between sprouting leaves"
+        },
+        {
+          "number": 8,
+          "row": 3,
+          "col": 0,
+          "length": 5,
+          "clue": "Crystalline minerals tied to the Latin root of 'salary'"
+        },
+        {
+          "number": 9,
+          "row": 4,
+          "col": 0,
+          "length": 5,
+          "clue": "Compress inward, driving a protostar's core toward fusion"
+        }
+      ],
+      "down": [
+        {
+          "number": 1,
+          "row": 0,
+          "col": 0,
+          "length": 5,
+          "clue": "Fasten securely in place"
+        },
+        {
+          "number": 2,
+          "row": 0,
+          "col": 1,
+          "length": 5,
+          "clue": "Relating to Earth's natural satellite"
+        },
+        {
+          "number": 3,
+          "row": 0,
+          "col": 2,
+          "length": 5,
+          "clue": "Geometric corner measured in degrees"
+        },
+        {
+          "number": 4,
+          "row": 0,
+          "col": 3,
+          "length": 5,
+          "clue": "Seasonings once prized by Roman legions"
+        },
+        {
+          "number": 5,
+          "row": 0,
+          "col": 4,
+          "length": 5,
+          "clue": "Steady force per unit area’s cousin"
+        }
+      ]
+    }
+  }
+]

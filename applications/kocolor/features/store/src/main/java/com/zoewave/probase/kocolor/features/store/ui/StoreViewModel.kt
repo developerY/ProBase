@@ -10,14 +10,18 @@ import com.zoewave.probase.kocolor.db.dao.ClothingDao
 import com.zoewave.probase.kocolor.db.dao.CosmeticDao
 import com.zoewave.probase.kocolor.db.entity.ClothingItemEntity
 import com.zoewave.probase.kocolor.db.entity.CosmeticItemEntity
+import com.zoewave.probase.kocolor.features.starterpack.data.CatalogBrand
+import com.zoewave.probase.kocolor.features.starterpack.data.CatalogBrandPreferences
 import com.zoewave.probase.kocolor.features.starterpack.data.StarterPackRepository
 import com.zoewave.probase.kocolor.features.starterpack.data.remote.model.ClothingItemDto
 import com.zoewave.probase.kocolor.features.starterpack.data.remote.model.CosmeticItemDto
+import com.zoewave.probase.kocolor.features.starterpack.data.remote.model.PackInfo
 import com.zoewave.probase.kocolor.features.starterpack.data.repository.PackSyncRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -26,14 +30,38 @@ class StoreViewModel @Inject constructor(
     private val starterPackRepository: StarterPackRepository,
     private val packSyncRepository: PackSyncRepository,
     private val cosmeticDao: CosmeticDao,
-    private val clothingDao: ClothingDao
+    private val clothingDao: ClothingDao,
+    private val brandPreferences: CatalogBrandPreferences
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(StoreUiState())
+    private val _uiState = MutableStateFlow(StoreUiState(selectedBrand = brandPreferences.selectedBrand.value))
     val uiState: StateFlow<StoreUiState> = _uiState.asStateFlow()
 
+    private var cachedPacks: List<PackInfo> = emptyList()
+    private val cosmeticItemsByBrand = mutableMapOf<CatalogBrand, List<StoreProductItem>>()
+
     init {
+        observeBrandSelection()
         fetchStoreInventory()
+    }
+
+    private fun observeBrandSelection() {
+        viewModelScope.launch {
+            brandPreferences.selectedBrand.collectLatest { brand ->
+                _uiState.value = _uiState.value.copy(selectedBrand = brand)
+                if (cachedPacks.isNotEmpty()) {
+                    loadCosmeticsForBrand(brand)
+                }
+            }
+        }
+    }
+
+    private fun isFashionPack(pack: PackInfo): Boolean {
+        val idLower = pack.id.lowercase()
+        val nameLower = pack.name.lowercase()
+        return pack.id == "com.kocolor.pack.fashion.complete" ||
+            listOf("fashion", "tops", "shirts", "bottoms", "pants", "shoes", "dresses", "outerwear", "activewear")
+                .any { idLower.contains(it) || nameLower.contains(it) }
     }
 
     private fun fetchStoreInventory() {
@@ -41,84 +69,135 @@ class StoreViewModel @Inject constructor(
             try {
                 val envelope = starterPackRepository.getManifest()
                 val manifest = envelope.data
-                
-                val cosmeticsPacks = manifest.packs.filter { pack -> 
-                    pack.packType == "STARTER_PACK" && 
-                    (pack.id.contains("cosmetics") || pack.id.contains("lips") || pack.id.contains("eyes") || pack.id.contains("nails") || pack.id.contains("hair") || pack.id.contains("prep") || pack.id.contains("frag")) 
-                }.shuffled()
+                cachedPacks = manifest.packs
 
-                val fashionPacks = manifest.packs.filter { pack -> 
-                    pack.packType == "STARTER_PACK" && 
-                    (pack.id.contains("fashion") || pack.id.contains("shirts") || pack.id.contains("pants") || pack.id.contains("shoes") || pack.id.contains("dresses") || pack.id.contains("outerwear") || pack.id.contains("active")) 
-                }.shuffled()
+                val allCosmeticPacks = manifest.packs.filterNot { isFashionPack(it) }
+                val fashionPacks = manifest.packs.filter { isFashionPack(it) && it.id != "com.kocolor.pack.fashion.complete" }
 
-                val completeCosmeticPack = manifest.packs.find { it.id == "com.kocolor.pack.cosmetics.complete" }
-                val completeFashionPack = manifest.packs.find { it.id == "com.kocolor.pack.fashion.complete" }
+                val koColorVaultCount = allCosmeticPacks.count { CatalogBrand.KOCOLOR.matchesPack(it) }
+                val zoeNudeVaultCount = allCosmeticPacks.count { CatalogBrand.ZOE_NUDE.matchesPack(it) }
 
-                val realCosmetics = try {
-                    if (completeCosmeticPack != null) {
-                        val items = starterPackRepository.getPackItems(completeCosmeticPack.id)
-                        items.filterIsInstance<CosmeticItemDto>().shuffled().take(6).map { dto ->
-                            val rawPrice = dto.price ?: 48.0
-                            StoreProductItem(
-                                id = dto.id,
-                                title = dto.name,
-                                subtitle = dto.notes ?: "${dto.brand} Formula",
-                                category = dto.macroCategory.uppercase(),
-                                price = "$${rawPrice.toInt()}",
-                                numericPrice = rawPrice,
-                                detailTag = dto.volume ?: "30ml",
-                                badge = "98% Harmony",
-                                shadeName = dto.shadeName?.uppercase() ?: "SIGNATURE SHADE",
-                                shadeColor = try { Color(android.graphics.Color.parseColor(dto.colorHex)) } catch (e: Exception) { Color(0xFFD4AF37) },
-                                imageModel = dto.imageUrl.ifBlank { dto.thumbnailUrl }
-                            )
-                        }
-                    } else emptyList()
-                } catch (e: Exception) {
-                    emptyList()
+                // If offline and only Zoe Nude packs are available, automatically switch to Zoe Nude
+                if (koColorVaultCount == 0 && zoeNudeVaultCount > 0 && brandPreferences.selectedBrand.value == CatalogBrand.KOCOLOR) {
+                    brandPreferences.selectBrand(CatalogBrand.ZOE_NUDE)
                 }
 
+                val completeFashionPack = manifest.packs.find { it.id == "com.kocolor.pack.fashion.complete" }
                 val realFashion = try {
                     if (completeFashionPack != null) {
                         val items = starterPackRepository.getPackItems(completeFashionPack.id)
-                        items.filterIsInstance<ClothingItemDto>().shuffled().take(6).map { dto ->
+                        items.filterIsInstance<ClothingItemDto>().shuffled().take(8).map { dto ->
                             val rawPrice = dto.price ?: 215.0
                             StoreProductItem(
                                 id = dto.id,
+                                packId = completeFashionPack.id,
+                                brand = dto.brand,
                                 title = dto.name,
                                 subtitle = dto.notes ?: "${dto.brand} Atelier",
                                 category = dto.macroCategory.uppercase(),
+                                microCategory = dto.microCategory.uppercase(),
+                                colorHex = dto.colorHex,
                                 price = "$${rawPrice.toInt()}",
                                 numericPrice = rawPrice,
                                 detailTag = dto.material ?: "Archival Cut",
                                 badge = "Warm Tone",
                                 shadeName = dto.shadeName?.uppercase(),
-                                shadeColor = try { Color(android.graphics.Color.parseColor(dto.colorHex)) } catch (e: Exception) { null },
-                                imageModel = dto.imageUrl.ifBlank { dto.thumbnailUrl }
+                                shadeColor = try { Color(android.graphics.Color.parseColor(dto.colorHex)) } catch (_: Exception) { null },
+                                imageModel = dto.imageUrl.ifBlank { dto.thumbnailUrl },
+                                isAdded = _uiState.value.cartItems.any { it.id == dto.id },
+                                isFavorite = _uiState.value.favoriteItemIds.contains(dto.id)
                             )
                         }
                     } else emptyList()
-                } catch (e: Exception) {
+                } catch (_: Exception) {
                     emptyList()
                 }
 
                 _uiState.value = _uiState.value.copy(
-                    cosmeticsPacks = cosmeticsPacks,
+                    koColorVaultCount = koColorVaultCount,
+                    zoeNudeVaultCount = zoeNudeVaultCount,
                     fashionPacks = fashionPacks,
-                    realCosmeticItems = realCosmetics,
                     realFashionItems = realFashion
                 )
-            } catch (e: Exception) {
-                // Handle failure
+
+                loadCosmeticsForBrand(_uiState.value.selectedBrand)
+            } catch (_: Exception) {
+                // Handled gracefully
             }
         }
+    }
+
+    private suspend fun loadCosmeticsForBrand(brand: CatalogBrand) {
+        val brandPacks = cachedPacks.filter { !isFashionPack(it) && brand.matchesPack(it) }
+        val heroPack = cachedPacks.find { it.id == brand.heroCosmeticsPackId } ?: brandPacks.firstOrNull()
+        val totalItems = heroPack?.itemCount ?: brandPacks.sumOf { it.itemCount }
+
+        val baseItems = cosmeticItemsByBrand.getOrPut(brand) {
+            try {
+                if (heroPack != null) {
+                    val items = starterPackRepository.getPackItems(heroPack.id)
+                    val cosmetics = items.filterIsInstance<CosmeticItemDto>()
+                    val curated = if (brand == CatalogBrand.ZOE_NUDE) {
+                        // Curate iconic Zoe Nude signature pieces first so users immediately see the variety
+                        val signatureIds = listOf(
+                            "zn-cmp-104", "zn-chk-021", "zn-lip-001", "zn-lip-002",
+                            "zn-eye-042", "zn-eye-011", "zn-prep-003", "zn-frg-001"
+                        )
+                        val signatureFirst = signatureIds.mapNotNull { id -> cosmetics.find { it.id == id } }
+                        (signatureFirst + cosmetics.filterNot { it.id in signatureIds }).take(10)
+                    } else {
+                        cosmetics.shuffled().take(10)
+                    }
+                    curated.map { dto ->
+                        val rawPrice = dto.price ?: 36.0
+                        StoreProductItem(
+                            id = dto.id,
+                            packId = heroPack.id,
+                            brand = dto.brand,
+                            title = dto.name,
+                            subtitle = dto.notes ?: "${dto.brand} Formula",
+                            category = dto.macroCategory.uppercase(),
+                            microCategory = dto.microCategory.uppercase(),
+                            colorHex = dto.colorHex,
+                            price = "$${rawPrice.toInt()}",
+                            numericPrice = rawPrice,
+                            detailTag = dto.volume ?: "30ml",
+                            badge = if (brand == CatalogBrand.ZOE_NUDE) "Bamboo Clean" else "98% Harmony",
+                            shadeName = dto.shadeName?.uppercase() ?: "SIGNATURE SHADE",
+                            shadeColor = try { Color(android.graphics.Color.parseColor(dto.colorHex)) } catch (_: Exception) { Color(0xFFD4AF37) },
+                            imageModel = dto.imageUrl.ifBlank { dto.thumbnailUrl }
+                        )
+                    }
+                } else emptyList()
+            } catch (_: Exception) {
+                emptyList()
+            }
+        }
+
+        val cartIds = _uiState.value.cartItems.map { it.id }.toSet()
+        val favIds = _uiState.value.favoriteItemIds
+        val syncedItems = baseItems.map { item ->
+            item.copy(
+                isAdded = item.id in cartIds,
+                isFavorite = item.id in favIds
+            )
+        }
+
+        _uiState.value = _uiState.value.copy(
+            selectedBrand = brand,
+            cosmeticsPacks = brandPacks.filter { it.id != brand.heroCosmeticsPackId },
+            totalCosmeticsItemCount = if (totalItems > 0) totalItems else if (brand == CatalogBrand.ZOE_NUDE) 38 else 173,
+            realCosmeticItems = syncedItems
+        )
     }
 
     fun onEvent(event: StoreEvent) {
         when (event) {
             StoreEvent.ToggleExpansion -> {
                 _uiState.value = _uiState.value.copy(isExpanded = !_uiState.value.isExpanded)
+            }
+            is StoreEvent.SelectCatalogBrand -> {
+                brandPreferences.selectBrand(event.brand)
             }
             is StoreEvent.AddProductToInventory -> {
                 val allProducts = _uiState.value.realCosmeticItems + _uiState.value.realFashionItems
@@ -179,26 +258,26 @@ class StoreViewModel @Inject constructor(
             StoreEvent.CheckoutCart -> {
                 viewModelScope.launch {
                     val currentCart = _uiState.value.cartItems
-                    val manifest = try { starterPackRepository.getManifest().data } catch (e: Exception) { null }
+                    val manifest = try { starterPackRepository.getManifest().data } catch (_: Exception) { null }
 
                     currentCart.forEach { item ->
                         val pack = manifest?.packs?.find { it.id == item.id }
                         if (pack != null) {
                             packSyncRepository.ingestPack(pack)
                         } else {
-                            if (item.category == "OUTERWEAR" || item.category == "TOPS" || item.category == "BOTTOMS" || item.category == "DRESSES" || item.category == "SHOES" || item.category == "ACTIVEWEAR" || item.category == "APPAREL" || item.category == "FASHION") {
+                            if (item.category in listOf("OUTERWEAR", "TOPS", "BOTTOMS", "DRESSES", "SHOES", "ACTIVEWEAR", "APPAREL", "FASHION")) {
                                 val categoryEnum = try {
                                     ClothingCategory.valueOf(item.category)
-                                } catch (e: Exception) {
+                                } catch (_: Exception) {
                                     ClothingCategory.TOPS
                                 }
                                 clothingDao.insertClothing(
                                     ClothingItemEntity(
                                         remoteId = item.id,
                                         name = item.title,
-                                        brand = "KoColor Atelier",
+                                        brand = item.brand.ifBlank { "KoColor Atelier" },
                                         category = categoryEnum,
-                                        colorHex = "#D4AF37",
+                                        colorHex = item.colorHex ?: "#D4AF37",
                                         price = item.numericPrice,
                                         imageUrl = item.imageModel?.toString(),
                                         notes = item.subtitle,
@@ -208,17 +287,20 @@ class StoreViewModel @Inject constructor(
                             } else {
                                 val macroEnum = try {
                                     MacroCategory.valueOf(item.category)
-                                } catch (e: Exception) {
+                                } catch (_: Exception) {
                                     MacroCategory.COMPLEXION
                                 }
+                                val microEnum = item.microCategory?.let {
+                                    try { MicroCategory.valueOf(it) } catch (_: Exception) { null }
+                                } ?: MicroCategory.FOUNDATION
                                 cosmeticDao.insertCosmetic(
                                     CosmeticItemEntity(
                                         remoteId = item.id,
                                         name = item.title,
-                                        brand = "KoColor",
+                                        brand = item.brand.ifBlank { "KoColor" },
                                         macroCategory = macroEnum,
-                                        microCategory = MicroCategory.FOUNDATION,
-                                        colorHex = "#D4AF37",
+                                        microCategory = microEnum,
+                                        colorHex = item.colorHex ?: "#D4AF37",
                                         shadeName = item.shadeName,
                                         price = item.numericPrice,
                                         imageUrl = item.imageModel?.toString(),
@@ -241,9 +323,8 @@ class StoreViewModel @Inject constructor(
                 _uiState.value = _uiState.value.copy(isCheckoutSuccess = false)
             }
             StoreEvent.EnterStore -> {
-                // Pre-warm ONLY the large full-resolution image URLs when the user enters the store.
                 val initialUrls = _uiState.value.realCosmeticItems.take(6).map { it.imageModel } +
-                                  _uiState.value.realFashionItems.take(6).map { it.imageModel }
+                    _uiState.value.realFashionItems.take(6).map { it.imageModel }
                 starterPackRepository.prefetchUrls(initialUrls.filterIsInstance<String>())
             }
         }

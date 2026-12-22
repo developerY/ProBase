@@ -5,6 +5,8 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.zoewave.probase.gotmind.model.learn.LearnUserLearningState
@@ -30,6 +32,9 @@ class LearnPreferencesRepository @Inject constructor(
         val SELECTED_INTERESTS = stringSetPreferencesKey("selected_interests")
         val OFFLINE_DOWNLOADS = booleanPreferencesKey("offline_downloads")
         val AUDIO_NARRATION = booleanPreferencesKey("audio_narration")
+        val SYNCED_BUNDLE_VERSION = intPreferencesKey("synced_bundle_version")
+        val DAILY_DISCOVERY_LESSON_ID = stringPreferencesKey("daily_discovery_lesson_id")
+        val ALL_INTERESTS_ORDERED = stringPreferencesKey("all_interests_ordered")
     }
 
     val userStateFlow: Flow<LearnUserLearningState> = context.gotMindDataStore.data.map { prefs ->
@@ -45,6 +50,37 @@ class LearnPreferencesRepository @Inject constructor(
             offlineDownloadsEnabled = prefs[Keys.OFFLINE_DOWNLOADS] ?: true,
             audioNarrationEnabled = prefs[Keys.AUDIO_NARRATION] ?: false
         )
+    }
+
+    val syncedBundleVersionFlow: Flow<Int> = context.gotMindDataStore.data.map { prefs ->
+        prefs[Keys.SYNCED_BUNDLE_VERSION] ?: 0
+    }
+
+    val dailyDiscoveryLessonIdFlow: Flow<String> = context.gotMindDataStore.data.map { prefs ->
+        prefs[Keys.DAILY_DISCOVERY_LESSON_ID] ?: DEFAULT_DAILY_DISCOVERY_ID
+    }
+
+    val allInterestsFlow: Flow<List<String>> = context.gotMindDataStore.data.map { prefs ->
+        val raw = prefs[Keys.ALL_INTERESTS_ORDERED]
+        if (raw.isNullOrBlank()) {
+            DEFAULT_INTERESTS
+        } else {
+            raw.split('|').map { it.trim() }.filter { it.isNotEmpty() }.ifEmpty { DEFAULT_INTERESTS }
+        }
+    }
+
+    suspend fun updateCatalogMetadata(
+        bundleVersion: Int,
+        dailyDiscoveryLessonId: String,
+        allInterests: List<String>
+    ) {
+        context.gotMindDataStore.edit { prefs ->
+            prefs[Keys.SYNCED_BUNDLE_VERSION] = bundleVersion
+            prefs[Keys.DAILY_DISCOVERY_LESSON_ID] = dailyDiscoveryLessonId
+            if (allInterests.isNotEmpty()) {
+                prefs[Keys.ALL_INTERESTS_ORDERED] = allInterests.joinToString("|")
+            }
+        }
     }
 
     suspend fun toggleBookmark(lessonId: String) {
@@ -92,5 +128,17 @@ class LearnPreferencesRepository @Inject constructor(
         context.gotMindDataStore.edit { prefs ->
             prefs[Keys.AUDIO_NARRATION] = enabled
         }
+    }
+
+    companion object {
+        const val DEFAULT_DAILY_DISCOVERY_ID: String = "ocean_tides"
+        val DEFAULT_INTERESTS: List<String> = listOf(
+            "Science",
+            "History",
+            "Nature",
+            "Psychology",
+            "Technology",
+            "Culture"
+        )
     }
 }

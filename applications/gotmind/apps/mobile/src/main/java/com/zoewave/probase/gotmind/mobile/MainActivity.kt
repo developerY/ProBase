@@ -382,34 +382,54 @@ class MainActivity : ComponentActivity() {
                                         is GotMindRoute.LearnLessonDetail -> {
                                             val learnVm: LearnViewModel = hiltViewModel()
                                             val userState by learnVm.userState.collectAsState()
+                                            val lessons by learnVm.lessons.collectAsState()
+                                            val dailyLesson by learnVm.dailyDiscoveryLesson.collectAsState()
                                             val route = currentRoute as GotMindRoute.LearnLessonDetail
-                                            val lesson = com.zoewave.probase.gotmind.data.catalog.LearnCatalog.getLessonById(route.lessonId)
-                                                ?: com.zoewave.probase.gotmind.data.catalog.LearnCatalog.lessons.first()
-                                            LearnLessonDetailScreen(
-                                                lesson = lesson,
-                                                isBookmarked = userState.bookmarkedLessonIds.contains(lesson.id),
-                                                audioNarrationEnabled = userState.audioNarrationEnabled,
-                                                onBack = { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) },
-                                                onToggleBookmark = { learnVm.toggleBookmark(lesson.id) },
-                                                onQuizAnswered = { learnVm.markLessonCompleted(lesson.id) },
-                                                onOpenZenSoundscape = { soundscapeId ->
-                                                    backStack.add(GotMindRoute.CalmSoundscapes)
+                                            val lesson = lessons.find { it.id == route.lessonId }
+                                                ?: dailyLesson
+                                                ?: lessons.firstOrNull()
+                                            if (lesson != null) {
+                                                LearnLessonDetailScreen(
+                                                    lesson = lesson,
+                                                    isBookmarked = userState.bookmarkedLessonIds.contains(lesson.id),
+                                                    audioNarrationEnabled = userState.audioNarrationEnabled,
+                                                    onBack = { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) },
+                                                    onToggleBookmark = { learnVm.toggleBookmark(lesson.id) },
+                                                    onQuizAnswered = { learnVm.markLessonCompleted(lesson.id) },
+                                                    onOpenZenSoundscape = { _ ->
+                                                        backStack.add(GotMindRoute.CalmSoundscapes)
+                                                    }
+                                                )
+                                            } else {
+                                                androidx.compose.foundation.layout.Box(
+                                                    modifier = Modifier.fillMaxSize(),
+                                                    contentAlignment = androidx.compose.ui.Alignment.Center
+                                                ) {
+                                                    androidx.compose.material3.CircularProgressIndicator()
                                                 }
-                                            )
+                                            }
                                         }
                                         GotMindRoute.LearnPaths -> {
                                             val learnVm: LearnViewModel = hiltViewModel()
                                             val userState by learnVm.userState.collectAsState()
+                                            val paths by learnVm.paths.collectAsState()
                                             com.zoewave.probase.gotmind.features.learn.ui.PathsScreen(
                                                 userState = userState,
+                                                paths = paths,
                                                 onOpenLearnLesson = { lessonId -> backStack.add(GotMindRoute.LearnLessonDetail(lessonId)) }
                                             )
                                         }
                                         GotMindRoute.LearnExplore -> {
                                             val learnVm: LearnViewModel = hiltViewModel()
+                                            val subjects by learnVm.subjects.collectAsState()
+                                            val lessons by learnVm.lessons.collectAsState()
+                                            val crosswords by learnVm.crosswords.collectAsState()
                                             val challengeSelectedIndex by learnVm.challengeSelectedIndex.collectAsState()
                                             com.zoewave.probase.gotmind.features.learn.ui.ExploreScreen(
                                                 onOpenLearnLesson = { lessonId -> backStack.add(GotMindRoute.LearnLessonDetail(lessonId)) },
+                                                subjects = subjects,
+                                                lessons = lessons,
+                                                crosswords = crosswords,
                                                 challengeSelectedIndex = challengeSelectedIndex,
                                                 onAnswerChallenge = learnVm::answerCuriosityChallenge
                                             )
@@ -417,17 +437,25 @@ class MainActivity : ComponentActivity() {
                                         GotMindRoute.LearnSaved -> {
                                             val learnVm: LearnViewModel = hiltViewModel()
                                             val userState by learnVm.userState.collectAsState()
+                                            val lessons by learnVm.lessons.collectAsState()
+                                            val vocabularyWords by learnVm.vocabularyWords.collectAsState()
+                                            val wordOfTheDay by learnVm.wordOfTheDay.collectAsState()
                                             com.zoewave.probase.gotmind.features.learn.ui.SavedScreen(
                                                 userState = userState,
                                                 onOpenLearnLesson = { lessonId -> backStack.add(GotMindRoute.LearnLessonDetail(lessonId)) },
+                                                lessons = lessons,
+                                                vocabularyWords = vocabularyWords,
+                                                wordOfDay = wordOfTheDay,
                                                 onToggleSaveWord = learnVm::toggleSavedWord
                                             )
                                         }
                                         GotMindRoute.LearnMyLearning -> {
                                             val learnVm: LearnViewModel = hiltViewModel()
                                             val userState by learnVm.userState.collectAsState()
+                                            val allInterests by learnVm.allInterests.collectAsState()
                                             com.zoewave.probase.gotmind.features.learn.ui.MyLearningScreen(
                                                 userState = userState,
+                                                allInterests = allInterests,
                                                 onToggleInterest = learnVm::toggleInterest,
                                                 onToggleOfflineDownloads = learnVm::setOfflineDownloads,
                                                 onToggleAudioNarration = learnVm::setAudioNarration

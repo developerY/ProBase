@@ -46,10 +46,22 @@ abstract class StarterPackModule {
         fun provideKocolorApiService(json: Json): KocolorApiService {
             val contentType = "application/json".toMediaType()
             
+            val client = OkHttpClient.Builder()
+                .followRedirects(false)
+                .followSslRedirects(false)
+                .addInterceptor { chain ->
+                    val request = chain.request()
+                    if (request.url.host != "kocolor-cdn.pages.dev" && request.url.host != "cdn.kocolor.com") {
+                        throw java.io.IOException("Untrusted CDN host: ${request.url.host}")
+                    }
+                    chain.proceed(request)
+                }
+                .build()
+
             return Retrofit.Builder()
                 .baseUrl(KocolorApiService.BASE_URL)
                 .addConverterFactory(json.asConverterFactory(contentType))
-                .client(OkHttpClient.Builder().build())
+                .client(client)
                 .build()
                 .create(KocolorApiService::class.java)
         }

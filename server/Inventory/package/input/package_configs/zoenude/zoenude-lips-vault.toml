@@ -1,0 +1,17 @@
+[package_metadata]
+id = "zoenude-lips-vault"
+name = "Velvet & Botanical Lips"
+description = "Squalane velvet liquid crimson, zero-plastic bamboo twist lipsticks, and botanical oil stains."
+publisher = "Zoe Nude Cosmetics"
+pack_type = "CORE"
+hero_product_id = "zn-lip-001"
+
+[assortment]
+includes = [
+    "zn-lip-001",
+    "zn-lip-002",
+    "zn-lip-003",
+    "zn-lip-011",
+    "zn-lip-021",
+    "zn-lip-031"
+]

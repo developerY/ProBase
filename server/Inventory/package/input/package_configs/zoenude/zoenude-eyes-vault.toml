@@ -1,0 +1,17 @@
+[package_metadata]
+id = "zoenude-eyes-vault"
+name = "Architectural Eyes & Brows"
+description = "Waterproof brow pomades, bamboo peptide brow gels, cream shadows, and clean tubing mascara."
+publisher = "Zoe Nude Cosmetics"
+pack_type = "CORE"
+hero_product_id = "zn-eye-011"
+
+[assortment]
+includes = [
+    "zn-eye-011",
+    "zn-eye-012",
+    "zn-eye-015",
+    "zn-eye-021",
+    "zn-eye-022",
+    "zn-eye-031"
+]

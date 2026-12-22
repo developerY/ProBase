@@ -4,11 +4,20 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.zoewave.probase.kocolor.db.entity.InstalledPackEntity
+import com.zoewave.probase.kocolor.features.starterpack.data.CatalogBrand
+import com.zoewave.probase.kocolor.features.starterpack.data.CatalogBrandPreferences
 import com.zoewave.probase.kocolor.features.starterpack.data.StarterPackRepository
 import com.zoewave.probase.kocolor.features.starterpack.data.remote.model.PackInfo
 import com.zoewave.probase.kocolor.features.starterpack.data.repository.PackSyncRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -19,6 +28,7 @@ data class StarterPackUiState(
     val isRefreshing: Boolean = false,
     val searchQuery: String = "",
     val selectedCategory: String = "ALL",
+    val selectedBrand: CatalogBrand = CatalogBrand.KOCOLOR,
     val filteredSearchIndex: Map<String, List<String>> = emptyMap(),
     val ownedProductIds: Set<String> = emptySet()
 )
@@ -29,13 +39,22 @@ sealed class StarterPackEvent {
     data object RefreshManifest : StarterPackEvent()
     data class SearchQueryChanged(val query: String) : StarterPackEvent()
     data class CategorySelected(val category: String) : StarterPackEvent()
+    data class BrandSelected(val brand: CatalogBrand) : StarterPackEvent()
 }
 
+@OptIn(FlowPreview::class)
 @HiltViewModel
 class StarterPackViewModel @Inject constructor(
     private val repository: StarterPackRepository,
-    private val syncRepository: PackSyncRepository
+    private val syncRepository: PackSyncRepository,
+    private val brandPreferences: CatalogBrandPreferences
 ) : ViewModel() {
+
+    /** Convenience constructor preserving compatibility with existing unit tests. */
+    constructor(
+        repository: StarterPackRepository,
+        syncRepository: PackSyncRepository
+    ) : this(repository, syncRepository, CatalogBrandPreferences())
 
     private val _seedingState = MutableStateFlow<SeedingState>(SeedingState.Idle)
     private val _availablePacks = MutableStateFlow<List<PackInfo>>(emptyList())
@@ -63,6 +82,7 @@ class StarterPackViewModel @Inject constructor(
         _isRefreshing,
         _searchQuery,
         _selectedCategory,
+        brandPreferences.selectedBrand,
         filteredSearchIndex,
         syncRepository.ownedProductIds
     ) { args ->
@@ -74,8 +94,9 @@ class StarterPackViewModel @Inject constructor(
             isRefreshing = args[3] as Boolean,
             searchQuery = args[4] as String,
             selectedCategory = args[5] as String,
-            filteredSearchIndex = args[6] as Map<String, List<String>>,
-            ownedProductIds = args[7] as Set<String>
+            selectedBrand = args[6] as CatalogBrand,
+            filteredSearchIndex = args[7] as Map<String, List<String>>,
+            ownedProductIds = args[8] as Set<String>
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), StarterPackUiState())
 
@@ -101,6 +122,10 @@ class StarterPackViewModel @Inject constructor(
             StarterPackEvent.RefreshManifest -> refreshManifest()
             is StarterPackEvent.SearchQueryChanged -> _searchQuery.value = event.query
             is StarterPackEvent.CategorySelected -> _selectedCategory.value = event.category
+            is StarterPackEvent.BrandSelected -> {
+                brandPreferences.selectBrand(event.brand)
+                _selectedCategory.value = "ALL"
+            }
         }
     }
 
@@ -110,7 +135,12 @@ class StarterPackViewModel @Inject constructor(
             syncRepository.fetchManifest()
                 .onSuccess { packs ->
                     _availablePacks.value = packs
-                    // Pre-warm the pack hero images on edge nodes as soon as manifest arrives
+                    // Automatically select Zoe Nude if offline and only Zoe Nude packs are available
+                    val hasKoColor = packs.any { CatalogBrand.KOCOLOR.matchesPack(it) }
+                    val hasZoeNude = packs.any { CatalogBrand.ZOE_NUDE.matchesPack(it) }
+                    if (!hasKoColor && hasZoeNude) {
+                        brandPreferences.selectBrand(CatalogBrand.ZOE_NUDE)
+                    }
                     val heroUrls = packs.mapNotNull { it.heroImageUrl }.filter { it.isNotBlank() }
                     repository.prefetchUrls(heroUrls)
                 }
@@ -125,7 +155,7 @@ class StarterPackViewModel @Inject constructor(
         viewModelScope.launch {
             Log.d("StarterPackVM", "ingestPack: Starting ingestion for ${pack.id}")
             _seedingState.value = SeedingState.Loading
-            
+
             syncRepository.ingestPack(pack)
                 .onSuccess {
                     _seedingState.value = SeedingState.Success

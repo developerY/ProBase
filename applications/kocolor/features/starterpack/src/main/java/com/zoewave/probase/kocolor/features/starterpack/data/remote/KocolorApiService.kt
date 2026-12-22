@@ -10,8 +10,8 @@ import retrofit2.http.Streaming
 import retrofit2.http.Url
 
 interface KocolorApiService {
-    @GET("manifest.json")
-    suspend fun getManifestRaw(): ResponseBody
+    @GET
+    suspend fun getManifestRaw(@Url url: String): ResponseBody
 
     @GET("manifest.json")
     suspend fun getManifest(): SignedPayloadEnvelope<JsonElement>
@@ -19,8 +19,8 @@ interface KocolorApiService {
     @GET("{endpoint}")
     suspend fun getPack(@Path("endpoint") endpoint: String): SignedPayloadEnvelope<JsonElement>
 
-    @GET("search_index.json")
-    suspend fun getSearchIndex(): Map<String, List<String>>
+    @GET
+    suspend fun getSearchIndexRaw(@Url url: String): Map<String, List<String>>
 
     @GET("notes/{id}.notes.json")
     suspend fun getProductNotes(@Path("id") id: String): ProductEditorialNotes
@@ -33,6 +33,6 @@ interface KocolorApiService {
     suspend fun downloadPackageBinary(@Url url: String): ResponseBody
 
     companion object {
-        const val BASE_URL = "https://cdn.kocolor.com/inventory/dist/"
+        const val BASE_URL = "https://kocolor-cdn.pages.dev/inventory/dist/"
     }
 }

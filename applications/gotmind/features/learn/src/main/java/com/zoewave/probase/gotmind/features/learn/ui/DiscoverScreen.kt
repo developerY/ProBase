@@ -50,7 +50,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.zoewave.probase.gotmind.data.catalog.LearnCatalog
+import com.zoewave.probase.gotmind.features.learn.ui.components.LearnCdnArtwork
+import com.zoewave.probase.gotmind.model.learn.LearnLesson
 import com.zoewave.probase.gotmind.model.learn.LearnUserLearningState
 
 @Composable
@@ -61,12 +62,19 @@ fun DiscoverScreen(
     onAnswerChallenge: (Int) -> Unit,
     onToggleSaveWord: (String) -> Unit,
     onNavigateToExplore: () -> Unit,
+    dailyLearnLesson: LearnLesson? = null,
+    isSyncing: Boolean = false,
     onOpenPaths: () -> Unit = {},
     onOpenSaved: () -> Unit = {},
     onOpenMyLearning: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    val dailyLearnLesson = LearnCatalog.getLessonById(LearnCatalog.dailyDiscoveryLessonId) ?: LearnCatalog.lessons.first()
+    val activeLessonId = dailyLearnLesson?.id
+    val suggestionTitle = dailyLearnLesson?.title
+        ?: if (isSyncing) "Syncing today's discovery…" else "How Ocean Tides Work"
+    val suggestionHook = dailyLearnLesson?.hook?.replace("\"", "")
+        ?: "Discover how lunar gravity and Earth's rotation sculpt global tides."
+    val suggestionMinutes = (dailyLearnLesson?.readMinutes ?: 2) + 1
 
     Column(
         modifier = modifier
@@ -131,7 +139,9 @@ fun DiscoverScreen(
                 color = MaterialTheme.colorScheme.surfaceContainerLowest,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { onOpenLearnLesson(dailyLearnLesson.id) }
+                    .clickable(enabled = activeLessonId != null) {
+                        activeLessonId?.let(onOpenLearnLesson)
+                    }
                     .testTag("daily_discovery_card")
             ) {
                 Column(
@@ -142,46 +152,25 @@ fun DiscoverScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        Box(
+                        LearnCdnArtwork(
+                            imageUrl = dailyLearnLesson?.remoteImageUrl.orEmpty(),
+                            contentDescription = dailyLearnLesson?.imageContentDescription,
+                            fallbackIcon = Icons.Outlined.Lightbulb,
                             modifier = Modifier
                                 .size(96.dp)
                                 .clip(RoundedCornerShape(16.dp))
-                                .background(
-                                    Brush.linearGradient(
-                                        colors = listOf(
-                                            Color(0xFF6EE7B7),
-                                            Color(0xFF3B82F6)
-                                        )
-                                    )
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(56.dp)
-                                    .clip(CircleShape)
-                                    .background(Color.White.copy(alpha = 0.35f)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Lightbulb,
-                                    contentDescription = null,
-                                    tint = Color(0xFF064E3B),
-                                    modifier = Modifier.size(34.dp)
-                                )
-                            }
-                        }
+                        )
                         Column(
                             modifier = Modifier.weight(1f),
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Text(
-                                text = dailyLearnLesson.title,
+                                text = suggestionTitle,
                                 style = MaterialTheme.typography.headlineMedium,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = dailyLearnLesson.hook.replace("\"", ""),
+                                text = suggestionHook,
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -208,14 +197,14 @@ fun DiscoverScreen(
                                     modifier = Modifier.size(15.dp)
                                 )
                                 Text(
-                                    text = "${dailyLearnLesson.readMinutes + 1} min read",
+                                    text = "$suggestionMinutes min read",
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         }
                         Button(
-                            onClick = { onOpenLearnLesson(dailyLearnLesson.id) },
+                            onClick = { activeLessonId?.let(onOpenLearnLesson) },
                             shape = CircleShape,
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = Color(0xFF059669),

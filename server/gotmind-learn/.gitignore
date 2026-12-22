@@ -1,0 +1,19 @@
+# Rust build artifacts
+/target/
+
+# Generated Cloudflare Pages static output
+/public/
+/dist/
+
+# Private signing keys & secrets (NEVER commit!)
+/.keys/
+*.key
+*.pem
+*.seed
+*private*
+*secret*
+
+# Track source WebP assets in content/assets/ (overrides parent server/.gitignore *.webp rule)
+!/content/
+!/content/assets/
+!/content/assets/*.webp

@@ -48,7 +48,7 @@ fun CatalogPackageCard(
                 .height(200.dp)
             ) {
                 PremiumProductImage(
-                    imageUrl = pack.heroImageUrl ?: "https://cdn.kocolor.com/inventory/dist/assets/hero/${pack.id}.webp",
+                    imageUrl = pack.heroImageUrl,
                     blurHash = pack.heroBlurHash,
                     contentDescription = null,
                     modifier = Modifier.fillMaxSize(),

@@ -1,1 +1,8 @@
 /build
+/src/main/assets/zoenude/
+/src/main/assets/kocolor/
+/src/main/assets/**/*.kpkg
+/src/main/assets/**/*.webp
+/src/main/assets/**/*.png
+/src/main/assets/**/*.jpg
+/src/main/assets/**/*.jpeg

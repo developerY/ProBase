@@ -1,0 +1,17 @@
+[package_metadata]
+id = "zoenude-prep-vault"
+name = "Zoe Nude Skin-First Prep"
+description = "Fermented bamboo sap cleansers, barrier ceramides, and invisible mineral SPF."
+publisher = "Zoe Nude Cosmetics"
+pack_type = "CORE"
+hero_product_id = "zn-prep-003"
+
+[assortment]
+includes = [
+    "zn-prep-001",
+    "zn-prep-002",
+    "zn-prep-003",
+    "zn-prep-004",
+    "zn-prep-005",
+    "zn-prep-006"
+]

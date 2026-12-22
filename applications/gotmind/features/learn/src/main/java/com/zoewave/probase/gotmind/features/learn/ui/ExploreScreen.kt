@@ -35,6 +35,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,12 +47,14 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zoewave.probase.gotmind.features.learn.R
-import com.zoewave.probase.gotmind.data.catalog.LearnCatalog
 import com.zoewave.probase.gotmind.model.learn.LearnContainerTone
+import com.zoewave.probase.gotmind.model.learn.LearnCrossword
+import com.zoewave.probase.gotmind.model.learn.LearnLesson
 import com.zoewave.probase.gotmind.model.learn.LearnSubjectCategory
 
 val LearnSubjectCategory.icon: ImageVector
@@ -67,11 +73,15 @@ val LearnSubjectCategory.icon: ImageVector
 @Composable
 fun ExploreScreen(
     onOpenLearnLesson: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    subjects: List<LearnSubjectCategory> = emptyList(),
+    lessons: List<LearnLesson> = emptyList(),
+    crosswords: List<LearnCrossword> = emptyList(),
     challengeSelectedIndex: Int? = null,
-    onAnswerChallenge: (Int) -> Unit = {},
-    modifier: Modifier = Modifier
+    onAnswerChallenge: (Int) -> Unit = {}
 ) {
     val colorScheme = MaterialTheme.colorScheme
+    var revealCrosswordAnswers by remember { mutableStateOf(false) }
 
     LazyColumn(
         modifier = modifier
@@ -102,7 +112,7 @@ fun ExploreScreen(
             }
         }
 
-        // Interactive Curiosity Challenge (Moved to Explore Screen)
+        // Interactive Curiosity Challenge
         item {
             Surface(
                 modifier = Modifier
@@ -217,6 +227,82 @@ fun ExploreScreen(
             }
         }
 
+        // Daily Mini Crossword Card (CDN-driven)
+        val featuredCrossword = crosswords.firstOrNull()
+        if (featuredCrossword != null) {
+            item {
+                Surface(
+                    modifier = Modifier
+                        .widthIn(max = 600.dp)
+                        .fillMaxWidth()
+                        .testTag("daily_crossword_card"),
+                    shape = RoundedCornerShape(24.dp),
+                    color = colorScheme.surfaceContainerLowest
+                ) {
+                    Column(
+                        modifier = Modifier.padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "MINI CROSSWORD · ${featuredCrossword.difficulty.uppercase()}",
+                                style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.8.sp),
+                                color = Color(0xFF059669)
+                            )
+                            Surface(
+                                onClick = { revealCrosswordAnswers = !revealCrosswordAnswers },
+                                shape = CircleShape,
+                                color = colorScheme.surfaceContainerLow
+                            ) {
+                                Text(
+                                    text = if (revealCrosswordAnswers) "Hide Grid" else "Peek Grid",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = Color(0xFF059669),
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                )
+                            }
+                        }
+                        Text(
+                            text = featuredCrossword.title,
+                            style = MaterialTheme.typography.titleLarge,
+                            color = colorScheme.onSurface
+                        )
+                        featuredCrossword.clues.across.take(3).forEach { clue ->
+                            Text(
+                                text = "${clue.number}A (${clue.length}): ${clue.clue}",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = colorScheme.onSurfaceVariant
+                            )
+                        }
+                        AnimatedVisibility(visible = revealCrosswordAnswers) {
+                            Column(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(colorScheme.surfaceContainerLow)
+                                    .padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                featuredCrossword.solutionGrid.forEach { row ->
+                                    Text(
+                                        text = row.toCharArray().joinToString(" "),
+                                        style = MaterialTheme.typography.bodyMedium.copy(
+                                            fontFamily = FontFamily.Monospace,
+                                            fontWeight = FontWeight.SemiBold
+                                        ),
+                                        color = colorScheme.onSurface
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         // Subjects Section Header
         item {
             Text(
@@ -230,9 +316,11 @@ fun ExploreScreen(
             )
         }
 
-        items(LearnCatalog.subjects, key = { it.id }) { subject ->
+        items(subjects, key = { it.id }) { subject ->
+            val subjectLessons = lessons.filter { it.subjectId == subject.id }
             SubjectLibraryCard(
                 subject = subject,
+                subjectLessons = subjectLessons,
                 onOpenLesson = onOpenLearnLesson,
                 modifier = Modifier.widthIn(max = 600.dp)
             )
@@ -243,6 +331,7 @@ fun ExploreScreen(
 @Composable
 private fun SubjectLibraryCard(
     subject: LearnSubjectCategory,
+    subjectLessons: List<LearnLesson>,
     onOpenLesson: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -257,8 +346,6 @@ private fun SubjectLibraryCard(
         LearnContainerTone.SURFACE_CONTAINER_SECONDARY ->
             colorScheme.surfaceContainer to colorScheme.secondary
     }
-
-    val subjectLessons = LearnCatalog.lessons.filter { it.subjectId == subject.id }
 
     Surface(
         modifier = modifier
