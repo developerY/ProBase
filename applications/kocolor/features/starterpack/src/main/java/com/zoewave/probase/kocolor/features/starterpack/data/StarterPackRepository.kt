@@ -67,18 +67,27 @@ class StarterPackRepository @Inject constructor(
         const val BUNDLED_ZOENUDE_ROOT = "zoenude"
         const val CDN_DIST_PREFIX = "https://kocolor-cdn.pages.dev/inventory/dist/"
         const val ASSET_ZOENUDE_PREFIX = "file:///android_asset/zoenude/"
+        val CDN_ENDPOINTS = listOf(
+            "https://kocolor-fashion-cdn.pages.dev/inventory/dist/",
+            "https://kocolor-cosmetics-cdn.pages.dev/inventory/dist/",
+            "https://zoenude-cdn.pages.dev/inventory/dist/"
+        )
         val ZSTD_MAGIC = byteArrayOf(0x28.toByte(), 0xB5.toByte(), 0x2F.toByte(), 0xFD.toByte())
     }
 
     suspend fun getSearchIndex(): Map<String, List<String>> = withContext(Dispatchers.IO) {
         searchIndexCache?.let { return@withContext it }
 
-        val remoteIndex = try {
-            apiService.getSearchIndex()
-        } catch (e: kotlinx.coroutines.CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            emptyMap()
+        val remoteIndex = LinkedHashMap<String, List<String>>()
+        CDN_ENDPOINTS.forEach { endpoint ->
+            try {
+                val index = apiService.getSearchIndexRaw("${endpoint}search_index.json")
+                remoteIndex.putAll(index)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Ignore failure for a single endpoint
+            }
         }
         val bundledIndex = loadBundledSearchIndex()
         val merged = LinkedHashMap<String, List<String>>(remoteIndex.size + bundledIndex.size).apply {
@@ -96,46 +105,46 @@ class StarterPackRepository @Inject constructor(
 
     suspend fun getManifest(): SignedPayloadEnvelope<PackManifest> = withContext(Dispatchers.IO) {
         val bundledResult = runCatching { loadVerifiedBundledZoeNudeManifest() }
-        val remoteResult = try {
-            val responseBody = apiService.getManifestRaw()
-            Result.success(verifyAndDecodeManifestEnvelope(responseBody.string()))
-        } catch (e: kotlinx.coroutines.CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Result.failure(e)
+        val remoteEnvelopes = mutableListOf<SignedPayloadEnvelope<PackManifest>>()
+        
+        CDN_ENDPOINTS.forEach { endpoint ->
+            try {
+                val responseBody = apiService.getManifestRaw("${endpoint}manifest.json")
+                remoteEnvelopes.add(verifyAndDecodeManifestEnvelope(responseBody.string()))
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Ignore failure for a single endpoint
+            }
         }
 
-        val remoteEnvelope = remoteResult.getOrNull()
         val bundledEnvelope = bundledResult.getOrNull()
 
-        when {
-            remoteEnvelope != null && bundledEnvelope != null -> {
-                val mergedPacksById = LinkedHashMap<String, PackInfo>()
-                remoteEnvelope.data.packs.forEach { pack ->
+        // Early return if nothing fetched
+        if (remoteEnvelopes.isEmpty() && bundledEnvelope == null) {
+            throw PackException.ManifestException("Unable to load catalog manifest from any CDN or local bundle.")
+        }
+
+        val mergedPacksById = LinkedHashMap<String, PackInfo>()
+        val baseEnvelope = remoteEnvelopes.firstOrNull() ?: bundledEnvelope!!
+        
+        remoteEnvelopes.forEach { env ->
+            env.data.packs.forEach { pack ->
+                mergedPacksById[pack.id] = pack // Keep URL intact as it will be downloaded from the respective CDN
+            }
+        }
+        
+        if (bundledEnvelope != null) {
+            bundledEnvelope.data.packs.forEach { pack ->
+                if (!mergedPacksById.containsKey(pack.id)) {
                     mergedPacksById[pack.id] = localizeBundledPackUrls(pack)
                 }
-                bundledEnvelope.data.packs.forEach { pack ->
-                    if (!mergedPacksById.containsKey(pack.id)) {
-                        mergedPacksById[pack.id] = localizeBundledPackUrls(pack)
-                    }
-                }
-                remoteEnvelope.copy(
-                    data = remoteEnvelope.data.copy(packs = mergedPacksById.values.toList())
-                )
             }
-            remoteEnvelope != null -> remoteEnvelope
-            bundledEnvelope != null -> {
-                Log.w(TAG, "getManifest: Remote CDN unavailable; serving cryptographically verified bundled Zoe Nude catalog.")
-                bundledEnvelope.copy(
-                    data = bundledEnvelope.data.copy(
-                        packs = bundledEnvelope.data.packs.map { localizeBundledPackUrls(it) }
-                    )
-                )
-            }
-            else -> throw (remoteResult.exceptionOrNull()
-                ?: bundledResult.exceptionOrNull()
-                ?: PackException.ManifestException("Unable to load catalog manifest."))
         }
+
+        baseEnvelope.copy(
+            data = baseEnvelope.data.copy(packs = mergedPacksById.values.toList())
+        )
     }
 
     private fun loadVerifiedBundledZoeNudeManifest(): SignedPayloadEnvelope<PackManifest>? {

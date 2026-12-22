@@ -1,0 +1,19 @@
+[package_metadata]
+id = "zoenude-complexion-vault"
+name = "Bare Canvas Complexion"
+description = "Breathable serum foundations, caffeine concealers, and micronized bamboo silk powder."
+publisher = "Zoe Nude Cosmetics"
+pack_type = "CORE"
+hero_product_id = "zn-cmp-104"
+
+[assortment]
+includes = [
+    "zn-cmp-102",
+    "zn-cmp-104",
+    "zn-cmp-106",
+    "zn-cmp-108",
+    "zn-cmp-110",
+    "zn-cmp-201",
+    "zn-cmp-202",
+    "zn-cmp-301"
+]

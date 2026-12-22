@@ -1,0 +1,17 @@
+[package_metadata]
+id = "zoenude-dimension-vault"
+name = "Petal & Starlight Dimension"
+description = "Dewy cream blushes, glass-skin liquid luminescence, and architectural bamboo sculpt sticks."
+publisher = "Zoe Nude Cosmetics"
+pack_type = "CORE"
+hero_product_id = "zn-chk-021"
+
+[assortment]
+includes = [
+    "zn-chk-021",
+    "zn-chk-022",
+    "zn-chk-023",
+    "zn-eye-042",
+    "zn-dim-051",
+    "zn-dim-061"
+]

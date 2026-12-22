@@ -1,0 +1,49 @@
+[package_metadata]
+id = "com.zoenude.pack.cosmetics.complete"
+name = "Zoe Nude Complete Collection"
+description = "Clean, skin-first botanical pigment in zero-plastic Moso bamboo bio-resin vessels."
+publisher = "Zoe Nude Cosmetics"
+pack_type = "CORE"
+hero_product_id = "zn-cmp-104"
+
+[assortment]
+includes = [
+    "zn-prep-001",
+    "zn-prep-002",
+    "zn-prep-003",
+    "zn-prep-004",
+    "zn-prep-005",
+    "zn-prep-006",
+    "zn-cmp-102",
+    "zn-cmp-104",
+    "zn-cmp-106",
+    "zn-cmp-108",
+    "zn-cmp-110",
+    "zn-cmp-201",
+    "zn-cmp-202",
+    "zn-cmp-301",
+    "zn-chk-021",
+    "zn-chk-022",
+    "zn-chk-023",
+    "zn-eye-042",
+    "zn-dim-051",
+    "zn-dim-061",
+    "zn-eye-011",
+    "zn-eye-012",
+    "zn-eye-015",
+    "zn-eye-021",
+    "zn-eye-022",
+    "zn-eye-031",
+    "zn-lip-001",
+    "zn-lip-002",
+    "zn-lip-003",
+    "zn-lip-011",
+    "zn-lip-021",
+    "zn-lip-031",
+    "zn-nail-001",
+    "zn-nail-002",
+    "zn-hyg-001",
+    "zn-frg-001",
+    "zn-tool-001",
+    "zn-tool-002"
+]

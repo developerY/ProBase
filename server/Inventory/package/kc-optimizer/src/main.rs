@@ -66,10 +66,16 @@ fn main() {
 
     // --- PASS 3: COMPOSITION & PACKAGING ---
     println!("\n--- PASS 3: COMPOSITION & PACKAGING ---");
+    let target_catalog = env::var("CATALOG_TARGET").unwrap_or_else(|_| {
+        eprintln!("⚠️ CATALOG_TARGET not set; defaulting to 'fashion'");
+        "fashion".to_string()
+    });
+    let config_dir = format!("./input/package_configs/{}", target_catalog);
+
     let manifest_records = composer::assemble_packages(
         &canonical_index,
         &optimized_asset_map,
-        "./input/package_configs",
+        &config_dir,
         &output_staging_dir,
         &signing_key
     );
