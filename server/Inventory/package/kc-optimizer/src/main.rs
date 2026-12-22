@@ -79,11 +79,8 @@ fn main() {
 
     // Key id is stamped into the manifest so clients and operators can see which
     // root key signed a bundle. Production releases must set KOCOLOR_KEY_ID
-    // (e.g. "atelier-prod-01"); the dev default exists only for local iteration.
-    let key_id = env::var("KOCOLOR_KEY_ID").unwrap_or_else(|_| {
-        eprintln!("⚠️  KOCOLOR_KEY_ID not set; stamping manifest with dev key id \"atelier-dev-01\".");
-        "atelier-dev-01".to_string()
-    });
+    // (e.g. "atelier-prod-01").
+    let key_id = env::var("KOCOLOR_KEY_ID").expect("⚠️  KOCOLOR_KEY_ID environment variable is missing!");
 
     let manifest_data = models::PackManifestOutput {
         manifest_version: 1,

@@ -80,8 +80,8 @@ pub fn assemble_packages(
 
                         // Injected CCT Artifacts
                         blurhash: Some(asset_data.blurhash.clone()),
-                        image_url: format!("https://cdn.kocolor.com/inventory/dist/assets/hero/{}", asset_data.hero_filename),
-                        thumbnail_url: format!("https://cdn.kocolor.com/inventory/dist/assets/thumb/{}", asset_data.thumb_filename),
+                        image_url: format!("assets/hero/{}", asset_data.hero_filename),
+                        thumbnail_url: format!("assets/thumb/{}", asset_data.thumb_filename),
 
                         // Inject Scientific Enrichment
                         cielab: Some(enriched.cielab.to_vec()),
@@ -121,8 +121,8 @@ pub fn assemble_packages(
                         micro_category: source_data.micro_category.clone(),
                         color_hex: source_data.color_hex.clone(),
                         shade_name: Some(source_data.shade_name.clone()),
-                        image_url: format!("https://cdn.kocolor.com/inventory/dist/assets/hero/{}", asset_data.hero_filename),
-                        thumbnail_url: format!("https://cdn.kocolor.com/inventory/dist/assets/thumb/{}", asset_data.thumb_filename),
+                        image_url: format!("assets/hero/{}", asset_data.hero_filename),
+                        thumbnail_url: format!("assets/thumb/{}", asset_data.thumb_filename),
                         price: Some(source_data.price),
                         notes: source_data.notes.clone(),
                         volume: Some(source_data.volume.clone()),
@@ -163,7 +163,7 @@ pub fn assemble_packages(
             let uncompressed_bytes = final_json.as_bytes();
             let size_bytes = uncompressed_bytes.len();
 
-            let (hash_hex, sig_hex, uncompressed_size, compressed_size) = packager::seal_package(
+            let (kpkg_filename, hash_hex, sig_hex, uncompressed_size, compressed_size) = packager::seal_package(
                 uncompressed_bytes,
                 &manifest.package_metadata.id,
                 signing_key,
@@ -207,7 +207,7 @@ pub fn assemble_packages(
                 id: manifest.package_metadata.id.clone(),
                 name: manifest.package_metadata.name.clone(),
                 description: manifest.package_metadata.description.clone(),
-                version: 1,
+                version: manifest.package_metadata.version.unwrap_or(1),
                 publisher: manifest
                     .package_metadata
                     .publisher
@@ -218,7 +218,7 @@ pub fn assemble_packages(
                     .pack_type
                     .clone()
                     .unwrap_or_else(|| "CORE".to_string()),
-                endpoint: format!("{}.kpkg", manifest.package_metadata.id),
+                endpoint: kpkg_filename,
                 item_count: package_payload.cosmetics.len() + package_payload.clothing.len(),
                 compressed_size_bytes: compressed_size,
                 uncompressed_size_bytes: uncompressed_size,

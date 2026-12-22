@@ -236,6 +236,8 @@ pub struct PackageMetadata {
     pub name: String,
     pub description: String,
     #[serde(default)]
+    pub version: Option<u32>,
+    #[serde(default)]
     pub publisher: Option<String>,
     #[serde(default)]
     pub pack_type: Option<String>,

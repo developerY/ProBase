@@ -65,7 +65,7 @@ class StarterPackRepository @Inject constructor(
         const val TAG = "StarterPackRepo"
         const val MAX_PACKAGE_SIZE = 32 * 1024 * 1024L // 32 MB safety limit
         const val BUNDLED_ZOENUDE_ROOT = "zoenude"
-        const val CDN_DIST_PREFIX = "https://cdn.kocolor.com/inventory/dist/"
+        const val CDN_DIST_PREFIX = "https://kocolor-cdn.pages.dev/inventory/dist/"
         const val ASSET_ZOENUDE_PREFIX = "file:///android_asset/zoenude/"
         val ZSTD_MAGIC = byteArrayOf(0x28.toByte(), 0xB5.toByte(), 0x2F.toByte(), 0xFD.toByte())
     }
@@ -318,12 +318,14 @@ class StarterPackRepository @Inject constructor(
 
     private fun localizeImageUrlIfBundled(url: String?): String? {
         if (url.isNullOrBlank()) return url
-        if (!url.startsWith(CDN_DIST_PREFIX)) return url
-        val relative = url.removePrefix(CDN_DIST_PREFIX)
+        
+        // Handle both legacy absolute URLs and modern relative paths
+        val relative = if (url.startsWith(CDN_DIST_PREFIX)) url.removePrefix(CDN_DIST_PREFIX) else url
+        
         return if (bundledAssetExists(relative)) {
             "$ASSET_ZOENUDE_PREFIX$relative"
         } else {
-            url
+            if (!url.startsWith("http")) "$CDN_DIST_PREFIX$relative" else url
         }
     }
 

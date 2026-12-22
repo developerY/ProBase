@@ -33,6 +33,6 @@ interface KocolorApiService {
     suspend fun downloadPackageBinary(@Url url: String): ResponseBody
 
     companion object {
-        const val BASE_URL = "https://cdn.kocolor.com/inventory/dist/"
+        const val BASE_URL = "https://kocolor-cdn.pages.dev/inventory/dist/"
     }
 }

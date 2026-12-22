@@ -45,7 +45,7 @@ fun HeroPackageCard(
         Box(modifier = Modifier.fillMaxSize()) {
             // Background Image with BlurHash placeholder & Breathing effect
             PremiumProductImage(
-                imageUrl = pack.heroImageUrl ?: "https://cdn.kocolor.com/inventory/dist/assets/hero/kc-prep-01.webp",
+                imageUrl = pack.heroImageUrl,
                 blurHash = pack.heroBlurHash,
                 contentDescription = null,
                 modifier = Modifier.fillMaxSize(),
