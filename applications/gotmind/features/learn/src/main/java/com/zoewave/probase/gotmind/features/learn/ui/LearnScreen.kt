@@ -18,6 +18,8 @@ fun LearnScreen(
     navTo: (GotMindRoute) -> Unit = {}
 ) {
     val userState by viewModel.userState.collectAsState()
+    val dailyDiscoveryLesson by viewModel.dailyDiscoveryLesson.collectAsState()
+    val isSyncing by viewModel.isSyncing.collectAsState()
     val challengeSelectedIndex by viewModel.challengeSelectedIndex.collectAsState()
 
     Box(
@@ -27,6 +29,8 @@ fun LearnScreen(
     ) {
         DiscoverScreen(
             userState = userState,
+            dailyLearnLesson = dailyDiscoveryLesson,
+            isSyncing = isSyncing,
             challengeSelectedIndex = challengeSelectedIndex,
             onOpenLearnLesson = { lessonId ->
                 navTo(GotMindRoute.LearnLessonDetail(lessonId))

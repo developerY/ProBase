@@ -2,11 +2,13 @@ package com.zoewave.probase.gotmind.database.di
 
 import android.content.Context
 import androidx.room3.Room
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.zoewave.probase.gotmind.database.GotMindDatabase
-import com.zoewave.probase.gotmind.database.dao.ScoreDao
+import com.zoewave.probase.gotmind.database.dao.CalmDao
+import com.zoewave.probase.gotmind.database.dao.LearnCatalogDao
 import com.zoewave.probase.gotmind.database.dao.MemBloxScoreDao
 import com.zoewave.probase.gotmind.database.dao.MindWaveScoreDao
-import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import com.zoewave.probase.gotmind.database.dao.ScoreDao
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -39,7 +41,14 @@ object DatabaseModule {
     @Singleton
     fun provideMindWaveScoreDao(db: GotMindDatabase): MindWaveScoreDao =
         db.mindwaveScoreDao()
+
     @Provides
     @Singleton
-    fun provideCalmDao(database: GotMindDatabase) = database.calmDao()
+    fun provideCalmDao(database: GotMindDatabase): CalmDao =
+        database.calmDao()
+
+    @Provides
+    @Singleton
+    fun provideLearnCatalogDao(database: GotMindDatabase): LearnCatalogDao =
+        database.learnCatalogDao()
 }

@@ -4,7 +4,6 @@ import android.speech.tts.TextToSpeech
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -49,10 +48,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontStyle
@@ -60,6 +57,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zoewave.probase.gotmind.features.learn.R
+import com.zoewave.probase.gotmind.features.learn.ui.components.LearnCdnArtwork
 import com.zoewave.probase.gotmind.model.learn.LearnLesson
 import java.util.Locale
 
@@ -179,14 +177,13 @@ fun LearnLessonDetailScreen(
                         .fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    Image(
-                        painter = painterResource(id = com.zoewave.probase.gotmind.features.learn.ui.components.getLearnLessonDrawableRes(lesson.id)),
+                    LearnCdnArtwork(
+                        imageUrl = lesson.remoteImageUrl,
                         contentDescription = lesson.imageContentDescription,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(184.dp)
-                            .clip(RoundedCornerShape(24.dp)),
-                        contentScale = ContentScale.Crop
+                            .clip(RoundedCornerShape(24.dp))
                     )
 
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {

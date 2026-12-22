@@ -33,7 +33,7 @@ android {
             }
         }
     }
-    
+
     lint {
         disable.add("NotificationPermission")
     }
@@ -56,6 +56,10 @@ dependencies {
     implementation(project(":applications:gotmind:features:calm"))
     implementation(project(":applications:gotmind:features:tea"))
     implementation(project(":applications:gotmind:features:learn"))
+
+    implementation(libs.work.runtime.ktx)
+    implementation(libs.hilt.work)
+    ksp("androidx.hilt:hilt-compiler:${libs.versions.hiltWork.get()}")
 
     implementation(libs.androidx.navigation3.runtime)
     implementation(libs.androidx.navigation3.ui)

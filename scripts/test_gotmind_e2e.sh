@@ -422,7 +422,8 @@ for test_spec in \
   "TeaAudioEngine|ZenTeaAudioEngine|Zen Tea Audio Engine Unit Tests" \
   "TeaPreferencesRepository|ZenSessionHistoryRepository|Zen Tea Preferences / Session Logging Unit Tests" \
   "LearnViewModel|LearnVm|Learn ViewModel Unit Tests" \
-  "LearnCatalog|SampleCatalog|Learn Catalog Unit Tests" \
+  "LearnBundleVerifier|Learn Bundle Crypto Verifier Unit Tests" \
+  "LearnSyncRepository|Learn CDN Sync Repository Unit Tests" \
   "LearnAmbientAudio|LearnAmbientAudioController|AmbientSoundPlayer|Learn Ambient Audio Unit Tests" \
   "LearnPreferencesRepository|UserPreferencesStore|Learn Preferences Repository Unit Tests" \
   "GotMindDatabase|ScoreRepository|Leaderboard|Database / Score Repository Unit Tests"; do
@@ -678,6 +679,18 @@ if [[ -n "$BARE_VALOF" ]]; then
   echo "$BARE_VALOF" | sed 's/^/         | /'
 else
   pass "All data repositories & stores guard enum .valueOf(...) parsing against corrupt DataStore values"
+fi
+
+# 2b. Release OkHttp logging hygiene in gotmind/data (must gate release builds to Level.NONE, never unconditional Level.BODY)
+UNSAFE_HTTP_LOG=$(src_search "HttpLoggingInterceptor\.Level\.BODY" "${GOTMIND_DIR}/data/src/main" || true)
+RELEASE_LOG_NONE=$(src_search "HttpLoggingInterceptor\.Level\.NONE" "${GOTMIND_DIR}/data/src/main" || true)
+if [[ -n "$UNSAFE_HTTP_LOG" ]]; then
+  fail "HttpLoggingInterceptor.Level.BODY found in ${GOTMIND_DIR}/data/src/main (must use Level.NONE in release):"
+  echo "$UNSAFE_HTTP_LOG" | sed 's/^/         | /'
+elif [[ -z "$RELEASE_LOG_NONE" ]]; then
+  fail "OkHttp HttpLoggingInterceptor in ${GOTMIND_DIR}/data/src/main is missing release Level.NONE gate"
+else
+  pass "OkHttp logging in ${GOTMIND_DIR}/data is gated to HttpLoggingInterceptor.Level.NONE in release"
 fi
 
 # 3. Room fallbackToDestructiveMigration, exportSchema & exported schema JSON check
@@ -1071,11 +1084,13 @@ if [[ -f "$MAPPING_FILE" ]]; then
 
   LEARN_MISSING=""
   grep -Eq "LearnViewModel" "$MAPPING_FILE" 2>/dev/null || LEARN_MISSING="${LEARN_MISSING} LearnViewModel"
-  grep -Eq "LearnCatalog|SampleCatalog" "$MAPPING_FILE" 2>/dev/null || LEARN_MISSING="${LEARN_MISSING} LearnCatalog"
+  grep -Eq "LearnSyncRepository" "$MAPPING_FILE" 2>/dev/null || LEARN_MISSING="${LEARN_MISSING} LearnSyncRepository"
+  grep -Eq "LearnBundleVerifier" "$MAPPING_FILE" 2>/dev/null || LEARN_MISSING="${LEARN_MISSING} LearnBundleVerifier"
+  grep -Eq "LearnSyncWorker" "$MAPPING_FILE" 2>/dev/null || LEARN_MISSING="${LEARN_MISSING} LearnSyncWorker"
   grep -Eq "LearnAmbientAudioController|AmbientSoundPlayer" "$MAPPING_FILE" 2>/dev/null || LEARN_MISSING="${LEARN_MISSING} LearnAmbientAudio"
   grep -Eq "LearnPreferencesRepository|UserPreferencesStore" "$MAPPING_FILE" 2>/dev/null || LEARN_MISSING="${LEARN_MISSING} LearnPreferencesRepository"
   if [[ -z "$LEARN_MISSING" ]]; then
-    pass "Learn ViewModel, Catalog, AmbientAudio & Repository classes verified in release R8 mapping.txt"
+    pass "Learn ViewModel, SyncRepository, BundleVerifier, SyncWorker, AmbientAudio & PreferencesRepository classes verified in release R8 mapping.txt"
   else
     fail "Learn class(es) missing from release R8 mapping.txt:${LEARN_MISSING}"
   fi

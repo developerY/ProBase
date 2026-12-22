@@ -1,0 +1,62 @@
+[
+  {
+    "id": "petrichor",
+    "publishDate": "2026-12-21",
+    "word": "Petrichor",
+    "pronunciation": "/ˈpe.trɪ.kɔːr/",
+    "partOfSpeech": "noun",
+    "definition": "The distinctive earthy scent that accompanies rain falling on dry ground—from Greek petra (stone) and ichor.",
+    "exampleSentence": "After the first autumn shower broke over the dry hillside, a calm wave of petrichor drifted through the open window.",
+    "origin": "Greek · coined 1964"
+  },
+  {
+    "id": "komorebi",
+    "publishDate": "2026-12-22",
+    "word": "Komorebi",
+    "pronunciation": "/ko.moˈɾe.bi/",
+    "partOfSpeech": "noun",
+    "definition": "Sunlight filtering gently through tree leaves.",
+    "exampleSentence": "Walking beneath the tall cedars at noon, we paused to watch the shifting patterns of komorebi on the moss.",
+    "origin": "Japanese"
+  },
+  {
+    "id": "apricity",
+    "publishDate": "2026-12-23",
+    "word": "Apricity",
+    "pronunciation": "/əˈprɪs.ɪ.ti/",
+    "partOfSpeech": "noun",
+    "definition": "The gentle warmth of the sun felt on a crisp winter day.",
+    "exampleSentence": "Despite the frost along the garden wall, the afternoon apricity made the stone bench unexpectedly inviting.",
+    "origin": "Latin · apricus"
+  },
+  {
+    "id": "sonder",
+    "publishDate": "2026-12-24",
+    "word": "Sonder",
+    "pronunciation": "/ˈsɒn.dər/",
+    "partOfSpeech": "noun",
+    "definition": "The sudden realization that every passerby lives a story as vivid and complex as your own.",
+    "exampleSentence": "Looking out at lit train windows passing at dusk brought a quiet sense of sonder.",
+    "origin": "Modern coinage"
+  },
+  {
+    "id": "vellichor",
+    "publishDate": "2026-12-25",
+    "word": "Vellichor",
+    "pronunciation": "/ˈvɛl.ɪ.kɔːr/",
+    "partOfSpeech": "noun",
+    "definition": "The wistful, quiet atmosphere of secondhand bookshops filled with aged paper and past readers' notes.",
+    "exampleSentence": "Stepping out of the rain into the narrow wooden bookshop, she felt an immediate wave of vellichor.",
+    "origin": "Modern coinage · echoing vellum + petrichor"
+  },
+  {
+    "id": "eudaimonia",
+    "publishDate": "2026-12-26",
+    "word": "Eudaimonia",
+    "pronunciation": "/ˌjuː.daɪˈmoʊ.ni.ə/",
+    "partOfSpeech": "noun",
+    "definition": "A state of deep human flourishing grounded in curiosity, character, and purposeful living.",
+    "exampleSentence": "Aristotle framed eudaimonia not as fleeting luck, but as the steady practice of wisdom and kindness.",
+    "origin": "Ancient Greek · eu (well) + daimon (spirit)"
+  }
+]

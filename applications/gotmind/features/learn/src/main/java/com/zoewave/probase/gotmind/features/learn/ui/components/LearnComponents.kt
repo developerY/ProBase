@@ -43,7 +43,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -51,6 +55,8 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.zoewave.probase.gotmind.features.learn.R
 import com.zoewave.probase.gotmind.model.learn.GotMindPillar
 
@@ -304,10 +310,51 @@ fun LearnBottomBar(
 }
 
 @Composable
-fun getLearnLessonDrawableRes(lessonId: String?): Int {
-    return when (lessonId) {
-        "japanese_chado", "culture" -> R.drawable.img_learn_japanese_chado
-        "cosmos_path", "galaxies", "stars_born", "solar_system", "science" -> R.drawable.img_learn_cosmos_path
-        else -> R.drawable.img_learn_ocean_tides
+fun LearnCdnArtwork(
+    imageUrl: String,
+    contentDescription: String?,
+    modifier: Modifier = Modifier,
+    fallbackIcon: ImageVector = Icons.Outlined.MenuBook
+) {
+    val context = LocalContext.current
+    Box(
+        modifier = modifier.background(
+            Brush.linearGradient(
+                colors = listOf(
+                    Color(0xFF6EE7B7),
+                    Color(0xFF3B82F6)
+                )
+            )
+        ),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .size(56.dp)
+                .clip(CircleShape)
+                .background(Color.White.copy(alpha = 0.32f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = fallbackIcon,
+                contentDescription = null,
+                tint = Color(0xFF064E3B),
+                modifier = Modifier.size(30.dp)
+            )
+        }
+        if (imageUrl.isNotBlank()) {
+            val request = remember(imageUrl, context) {
+                ImageRequest.Builder(context)
+                    .data(imageUrl)
+                    .crossfade(true)
+                    .build()
+            }
+            AsyncImage(
+                model = request,
+                contentDescription = contentDescription,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.matchParentSize()
+            )
+        }
     }
 }

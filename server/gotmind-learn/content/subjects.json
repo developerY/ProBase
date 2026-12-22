@@ -1,0 +1,83 @@
+[
+  {
+    "id": "science",
+    "sortOrder": 0,
+    "title": "Science & Discovery",
+    "subtitle": "Physics, astronomy, biology, the brain",
+    "iconType": "science",
+    "containerTone": "SURFACE_VARIANT_PRIMARY",
+    "defaultLessonId": "galaxies"
+  },
+  {
+    "id": "history",
+    "sortOrder": 1,
+    "title": "History & Civilization",
+    "subtitle": "Ancient worlds, inventions, artifacts",
+    "iconType": "history",
+    "containerTone": "SECONDARY_CONTAINER",
+    "defaultLessonId": "ancient_egypt"
+  },
+  {
+    "id": "nature",
+    "sortOrder": 2,
+    "title": "Nature & Environment",
+    "subtitle": "Oceans, ecosystems, weather, geology",
+    "iconType": "nature",
+    "containerTone": "SURFACE_VARIANT_PRIMARY",
+    "defaultLessonId": "ocean_tides"
+  },
+  {
+    "id": "technology",
+    "sortOrder": 3,
+    "title": "Technology & Innovation",
+    "subtitle": "Computers, AI, robotics, space",
+    "iconType": "technology",
+    "containerTone": "SURFACE_CONTAINER_PRIMARY",
+    "defaultLessonId": "neural_networks"
+  },
+  {
+    "id": "language",
+    "sortOrder": 4,
+    "title": "Language & Words",
+    "subtitle": "Etymology, vocabulary, expressions",
+    "iconType": "language",
+    "containerTone": "SECONDARY_CONTAINER",
+    "defaultLessonId": "etymology_roots"
+  },
+  {
+    "id": "culture",
+    "sortOrder": 5,
+    "title": "Art, Music & Culture",
+    "subtitle": "Architecture, literature, tea traditions",
+    "iconType": "culture",
+    "containerTone": "SURFACE_VARIANT_PRIMARY",
+    "defaultLessonId": "japanese_chado"
+  },
+  {
+    "id": "math",
+    "sortOrder": 6,
+    "title": "Mathematics & Patterns",
+    "subtitle": "Geometry, probability, number puzzles",
+    "iconType": "math",
+    "containerTone": "SURFACE_CONTAINER_PRIMARY",
+    "defaultLessonId": "fibonacci_nature"
+  },
+  {
+    "id": "philosophy",
+    "sortOrder": 7,
+    "title": "Ideas & Philosophy",
+    "subtitle": "Critical thinking, ethics, human behavior",
+    "iconType": "philosophy",
+    "containerTone": "SURFACE_CONTAINER_SECONDARY",
+    "defaultLessonId": "stoic_calm"
+  },
+  {
+    "id": "everyday",
+    "sortOrder": 8,
+    "title": "Everyday Knowledge",
+    "subtitle": "How things work, cooking science, myths",
+    "iconType": "everyday",
+    "containerTone": "SURFACE_VARIANT_PRIMARY",
+    "defaultLessonId": "bread_science"
+  }
+]
