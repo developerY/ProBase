@@ -12,7 +12,7 @@ That staging file is then consumed by the Rust Normalization Compiler (Phase 2).
 
 ### 1. Zoe Nude Cosmetics (`/zoe_nude`)
 *   **Type:** Structured API / Deterministic
-*   **Usage:** Zoe Nude provides a structured JSON feed. This adapter maps their fields (`product_name`, `hex_color`, `type`) directly to KoColor's `MacroCategory` and `MicroCategory` enums natively via `serde`. No AI required.
+*   **Usage:** Zoe Nude provides a structured 38-item JSON feed (`raw_api_response.json`). Running `cargo run` maps every SKU to KoColor's canonical `MacroCategory`, `MicroCategory`, and Level-3 cosmetic facets (`Formulation`, `ChemistryBase`, `Finish`, `Coverage`, `Temperature`), outputs `zoe_nude_staging.json`, emits all KPSS v1 authoring triads (`.json` + `.notes.json`) into `../../package/input/ZoeNude/`, and writes 7 collection TOML manifests (`zoenude-*.toml`) into `../../package/input/package_configs/`. No AI required.
 
 ### 2. MAC Cosmetics (`/mac`)
 *   **Type:** Unstructured Text / AI-Parsed

@@ -1,13 +1,18 @@
 package com.zoewave.probase.kocolor.features.store.ui
 
 import androidx.compose.ui.graphics.Color
+import com.zoewave.probase.kocolor.features.starterpack.data.CatalogBrand
 import com.zoewave.probase.kocolor.features.starterpack.data.remote.model.PackInfo
 
 data class StoreProductItem(
     val id: String,
+    val packId: String? = null,
+    val brand: String = "KoColor",
     val title: String,
     val subtitle: String,
     val category: String,
+    val microCategory: String? = null,
+    val colorHex: String? = null,
     val price: String,
     val numericPrice: Double = 48.0,
     val detailTag: String,
@@ -20,6 +25,10 @@ data class StoreProductItem(
 )
 
 data class StoreUiState(
+    val selectedBrand: CatalogBrand = CatalogBrand.KOCOLOR,
+    val koColorVaultCount: Int = 0,
+    val zoeNudeVaultCount: Int = 0,
+    val totalCosmeticsItemCount: Int = 173,
     val cosmeticsPacks: List<PackInfo> = emptyList(),
     val fashionPacks: List<PackInfo> = emptyList(),
     val realCosmeticItems: List<StoreProductItem> = emptyList(),

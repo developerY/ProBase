@@ -113,6 +113,28 @@ pub struct KpssSource {
     pub contains_fragrance: bool,
     pub recycling_instructions: Option<String>,
     pub fda_data_verified: bool,
+
+    // Optional Level-3 Cosmetic Facets (backward compatible with existing KPSS v1 files)
+    #[serde(default)]
+    pub formulation: Option<String>,
+    #[serde(default)]
+    pub chemistry_base: Option<String>,
+    #[serde(default)]
+    pub finish: Option<String>,
+    #[serde(default)]
+    pub coverage: Option<String>,
+    #[serde(default)]
+    pub temperature: Option<String>,
+    #[serde(default)]
+    pub pao_months: Option<u32>,
+    #[serde(default)]
+    pub instructions: Option<String>,
+    #[serde(default)]
+    pub allergens: Vec<String>,
+    #[serde(default)]
+    pub is_vegan: Option<bool>,
+    #[serde(default)]
+    pub is_cruelty_free: Option<bool>,
 }
 
 /// KCPS v1: The Optimized Wire Contract
@@ -213,6 +235,12 @@ pub struct PackageMetadata {
     pub id: String,
     pub name: String,
     pub description: String,
+    #[serde(default)]
+    pub publisher: Option<String>,
+    #[serde(default)]
+    pub pack_type: Option<String>,
+    #[serde(default)]
+    pub hero_product_id: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]

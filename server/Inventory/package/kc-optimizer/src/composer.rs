@@ -95,18 +95,18 @@ pub fn assemble_packages(
                         ingredients: source_data.ingredients.clone(),
                         fda_data_verified: source_data.fda_data_verified,
 
-                        // Defaults for optional fields
-                        formulation: None,
-                        chemistry_base: None,
-                        finish: None,
-                        coverage: None,
-                        temperature: None,
-                        pao_months: None,
+                        // Propagated Level-3 Facets (backward compatible defaults)
+                        formulation: source_data.formulation.clone(),
+                        chemistry_base: source_data.chemistry_base.clone(),
+                        finish: source_data.finish.clone(),
+                        coverage: source_data.coverage.clone(),
+                        temperature: source_data.temperature.clone(),
+                        pao_months: source_data.pao_months,
                         expiry_date: None,
-                        instructions: source_data.recycling_instructions.clone(),
-                        allergens: Vec::new(),
-                        is_vegan: None,
-                        is_cruelty_free: None,
+                        instructions: source_data.instructions.clone().or_else(|| source_data.recycling_instructions.clone()),
+                        allergens: source_data.allergens.clone(),
+                        is_vegan: source_data.is_vegan,
+                        is_cruelty_free: source_data.is_cruelty_free,
                         calculated_chemistry_phase: None,
                         calculated_hero_actives: source_data.hero_ingredient.clone().map(|h| vec![h]).unwrap_or_default(),
                         calculated_unit_price: Some(source_data.price),
@@ -179,13 +179,28 @@ pub fn assemble_packages(
                 });
             }
 
-            // Select Hero Image (Using the first item's THUMBNAIL for faster loading in the Hub)
-            let hero_image_url = package_payload.cosmetics.first()
-                .map(|p| p.thumbnail_url.clone())
+            // Select Hero Image (Prefer explicit hero_product_id's full hero image if configured, else first item's thumbnail)
+            let hero_override = manifest
+                .package_metadata
+                .hero_product_id
+                .as_ref()
+                .and_then(|hero_id| {
+                    package_payload
+                        .cosmetics
+                        .iter()
+                        .find(|p| &p.id == hero_id)
+                        .map(|p| (p.image_url.clone(), p.blurhash.clone()))
+                });
+
+            let hero_image_url = hero_override
+                .as_ref()
+                .map(|(url, _)| url.clone())
+                .or_else(|| package_payload.cosmetics.first().map(|p| p.thumbnail_url.clone()))
                 .or_else(|| package_payload.clothing.first().map(|p| p.thumbnail_url.clone()));
 
-            let hero_blurhash = package_payload.cosmetics.first()
-                .and_then(|p| p.blurhash.clone())
+            let hero_blurhash = hero_override
+                .and_then(|(_, bh)| bh)
+                .or_else(|| package_payload.cosmetics.first().and_then(|p| p.blurhash.clone()))
                 .or_else(|| package_payload.clothing.first().and_then(|p| p.blurhash.clone()));
 
             manifest_records.push(PackInfo {
@@ -193,8 +208,16 @@ pub fn assemble_packages(
                 name: manifest.package_metadata.name.clone(),
                 description: manifest.package_metadata.description.clone(),
                 version: 1,
-                publisher: "Atelier Engineering".to_string(),
-                pack_type: "CORE".to_string(),
+                publisher: manifest
+                    .package_metadata
+                    .publisher
+                    .clone()
+                    .unwrap_or_else(|| "Atelier Engineering".to_string()),
+                pack_type: manifest
+                    .package_metadata
+                    .pack_type
+                    .clone()
+                    .unwrap_or_else(|| "CORE".to_string()),
                 endpoint: format!("{}.kpkg", manifest.package_metadata.id),
                 item_count: package_payload.cosmetics.len() + package_payload.clothing.len(),
                 compressed_size_bytes: compressed_size,
@@ -219,5 +242,6 @@ pub fn assemble_packages(
         }
     }
 
+    manifest_records.sort_by(|a, b| a.id.cmp(&b.id));
     manifest_records
 }

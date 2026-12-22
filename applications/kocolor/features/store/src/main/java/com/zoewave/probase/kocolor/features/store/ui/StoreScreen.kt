@@ -47,8 +47,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.rememberModalBottomSheetState
-import java.text.NumberFormat
-import java.util.Locale
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -65,8 +63,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.zoewave.probase.kocolor.features.starterpack.data.CatalogBrand
+import com.zoewave.probase.kocolor.features.starterpack.ui.synchub.CatalogBrandSwitcher
 import com.zoewave.probase.kocolor.features.store.R
 import com.zoewave.probase.kocolor.model.KoColorRoute
+import java.text.NumberFormat
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -76,21 +78,27 @@ fun StoreScreen(
     onEvent: (StoreEvent) -> Unit,
     navTo: (KoColorRoute) -> Unit
 ) {
+    val isZoeNude = uiState.selectedBrand == CatalogBrand.ZOE_NUDE
+
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { 
+                title = {
                     Text(
-                        stringResource(R.string.applications_kocolor_features_store_title),
+                        if (isZoeNude) "Zoe Nude Boutique" else stringResource(R.string.applications_kocolor_features_store_title),
                         fontFamily = FontFamily.Serif,
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp,
                         color = Color(0xFF1A1A1A)
-                    ) 
+                    )
                 },
                 navigationIcon = {
                     IconButton(onClick = { navTo(KoColorRoute.Back) }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.applications_kocolor_features_store_back), tint = Color.Black)
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.applications_kocolor_features_store_back),
+                            tint = Color.Black
+                        )
                     }
                 },
                 actions = {
@@ -105,7 +113,7 @@ fun StoreScreen(
                         if (uiState.cartCount > 0) {
                             Surface(
                                 shape = CircleShape,
-                                color = Color(0xFF6B3A8B),
+                                color = if (isZoeNude) Color(0xFF6E5338) else Color(0xFF6B3A8B),
                                 modifier = Modifier
                                     .size(18.dp)
                                     .align(Alignment.TopEnd)
@@ -120,16 +128,36 @@ fun StoreScreen(
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor = Color.Transparent)
             )
         },
-        containerColor = Color(0xFFFBF8F9)
+        containerColor = if (isZoeNude) Color(0xFFFAF7F2) else Color(0xFFFBF8F9)
     ) { padding ->
         LazyColumn(
-            modifier = modifier.fillMaxSize().padding(padding),
+            modifier = modifier
+                .fillMaxSize()
+                .padding(padding),
             contentPadding = PaddingValues(top = 8.dp, bottom = 80.dp),
-            verticalArrangement = Arrangement.spacedBy(28.dp)
+            verticalArrangement = Arrangement.spacedBy(24.dp)
         ) {
-            
+            // 0. Effortless 1-Tap Catalog Switcher (KoColor Atelier | Zoe Nude Cosmetics)
+            item {
+                CatalogBrandSwitcher(
+                    selectedBrand = uiState.selectedBrand,
+                    onBrandSelected = { brand -> onEvent(StoreEvent.SelectCatalogBrand(brand)) },
+                    koColorCount = uiState.koColorVaultCount.takeIf { it > 0 },
+                    zoeNudeCount = uiState.zoeNudeVaultCount.takeIf { it > 0 },
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
+            }
+
             // 1. Atelier Boutique Hero Card
             item {
+                val heroGradient = if (isZoeNude) {
+                    listOf(Color(0xFFF6EFE4), Color(0xFFEBDCC8))
+                } else {
+                    listOf(Color(0xFFFCF3F5), Color(0xFFF7E6EC))
+                }
+                val pillBg = if (isZoeNude) Color(0xFFDCC7AD).copy(alpha = 0.72f) else Color(0xFFE8D3D8).copy(alpha = 0.7f)
+                val pillFg = if (isZoeNude) Color(0xFF5C422B) else Color(0xFF6B3A32)
+
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -141,9 +169,7 @@ fun StoreScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .background(
-                                brush = Brush.linearGradient(
-                                    colors = listOf(Color(0xFFFCF3F5), Color(0xFFF7E6EC))
-                                ),
+                                brush = Brush.linearGradient(colors = heroGradient),
                                 shape = RoundedCornerShape(32.dp)
                             )
                             .padding(24.dp)
@@ -151,22 +177,26 @@ fun StoreScreen(
                         Column(
                             verticalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
-                            // DNA Pill Badge
                             Surface(
                                 shape = RoundedCornerShape(50),
-                                color = Color(0xFFE8D3D8).copy(alpha = 0.7f)
+                                color = pillBg
                             ) {
                                 Row(
                                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
-                                    Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(Color(0xFF8B5A52)))
+                                    Box(
+                                        modifier = Modifier
+                                            .size(6.dp)
+                                            .clip(CircleShape)
+                                            .background(pillFg)
+                                    )
                                     Text(
-                                        text = "CHROMATIC DNA: MUTED AUTUMN",
+                                        text = uiState.selectedBrand.badgeLabel,
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.Bold,
-                                        color = Color(0xFF6B3A32),
+                                        color = pillFg,
                                         fontSize = 9.sp,
                                         letterSpacing = 0.8.sp
                                     )
@@ -175,17 +205,17 @@ fun StoreScreen(
 
                             Column {
                                 Text(
-                                    text = stringResource(R.string.applications_kocolor_features_store_boutique_subtitle),
+                                    text = uiState.selectedBrand.subtitle,
                                     style = MaterialTheme.typography.labelSmall,
                                     letterSpacing = 2.sp,
-                                    color = Color.Gray,
+                                    color = Color(0xFF6D625A),
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 10.sp
                                 )
                                 Spacer(Modifier.height(4.dp))
                                 Text(
-                                    text = stringResource(R.string.applications_kocolor_features_store_boutique_title),
-                                    style = MaterialTheme.typography.displaySmall.copy(fontSize = 32.sp),
+                                    text = uiState.selectedBrand.displayName,
+                                    style = MaterialTheme.typography.displaySmall.copy(fontSize = 30.sp),
                                     fontFamily = FontFamily.Serif,
                                     fontWeight = FontWeight.Bold,
                                     color = Color(0xFF1A1A1A)
@@ -193,7 +223,7 @@ fun StoreScreen(
                             }
 
                             Text(
-                                text = "Enter our curated boutique where science meets aesthetics. Tailored formulas and archival silhouettes matched to your chromatic harmony.",
+                                text = uiState.selectedBrand.tagline,
                                 style = MaterialTheme.typography.bodyMedium.copy(
                                     lineHeight = 22.sp,
                                     letterSpacing = 0.2.sp
@@ -222,32 +252,42 @@ fun StoreScreen(
                         horizontalArrangement = Arrangement.SpaceEvenly,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        TrustFeatureItem("SPECTRAL MATCH", "99.4% Accuracy")
-                        VerticalDivider(modifier = Modifier.height(28.dp), color = Color(0xFFE8E2E5))
-                        TrustFeatureItem("CLEAN BIOMETRICS", "Vegan & Pure")
-                        VerticalDivider(modifier = Modifier.height(28.dp), color = Color(0xFFE8E2E5))
-                        TrustFeatureItem("ATELIER COURIER", "Complimentary")
+                        if (isZoeNude) {
+                            TrustFeatureItem("MOSO BAMBOO", "Zero Plastic")
+                            VerticalDivider(modifier = Modifier.height(28.dp), color = Color(0xFFE8E2DA))
+                            TrustFeatureItem("SKIN-FIRST CLEAN", "100% Vegan")
+                            VerticalDivider(modifier = Modifier.height(28.dp), color = Color(0xFFE8E2DA))
+                            TrustFeatureItem("ED25519 SEALED", "Verified Vault")
+                        } else {
+                            TrustFeatureItem("SPECTRAL MATCH", "99.4% Accuracy")
+                            VerticalDivider(modifier = Modifier.height(28.dp), color = Color(0xFFE8E2E5))
+                            TrustFeatureItem("CLEAN BIOMETRICS", "Vegan & Pure")
+                            VerticalDivider(modifier = Modifier.height(28.dp), color = Color(0xFFE8E2E5))
+                            TrustFeatureItem("ATELIER COURIER", "Complimentary")
+                        }
                     }
                 }
             }
 
-            // 3. Cosmetics Vault Section
+            // 3. Cosmetics Vault Section (Responds instantly to KoColor vs Zoe Nude selection)
             item {
-                val cosmeticItems = remember(uiState.realCosmeticItems, uiState.cosmeticsPacks) {
+                val cosmeticItems = remember(uiState.realCosmeticItems, uiState.cosmeticsPacks, uiState.selectedBrand) {
                     if (uiState.realCosmeticItems.isNotEmpty()) {
                         uiState.realCosmeticItems
                     } else if (uiState.cosmeticsPacks.isNotEmpty()) {
                         uiState.cosmeticsPacks.map { pack ->
                             StoreProductItem(
                                 id = pack.id,
+                                packId = pack.id,
+                                brand = pack.publisher,
                                 title = pack.name,
                                 subtitle = pack.description,
                                 category = "COSMETICS",
-                                price = "$${(28..78).random()}",
+                                price = "$36",
                                 detailTag = "${pack.itemCount} items",
-                                badge = "98% Harmony",
+                                badge = if (uiState.selectedBrand == CatalogBrand.ZOE_NUDE) "Bamboo Clean" else "98% Harmony",
                                 shadeName = pack.previewItems.firstOrNull()?.name?.uppercase() ?: "SIGNATURE FORMULA",
-                                shadeColor = Color(0xFFD4AF37),
+                                shadeColor = Color(0xFFC9A97E),
                                 imageModel = pack.heroImageUrl ?: R.drawable.applications_kocolor_features_store_kocolor_fabric_clean
                             )
                         }
@@ -264,16 +304,21 @@ fun StoreScreen(
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(
-                                text = stringResource(R.string.applications_kocolor_features_store_cosmetics_vault),
+                                text = if (isZoeNude) "Zoe Nude Vault" else stringResource(R.string.applications_kocolor_features_store_cosmetics_vault),
                                 style = MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp),
                                 fontFamily = FontFamily.Serif,
                                 fontWeight = FontWeight.Bold,
                                 color = Color(0xFF1A1A1A)
                             )
-                            Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(Color(0xFFE91E63)))
+                            Box(
+                                modifier = Modifier
+                                    .size(6.dp)
+                                    .clip(CircleShape)
+                                    .background(if (isZoeNude) Color(0xFFC9A97E) else Color(0xFFE91E63))
+                            )
                         }
                         Surface(
-                            onClick = { navTo(KoColorRoute.StarterPack(filter = "cosmetics")) },
+                            onClick = { navTo(KoColorRoute.StarterPack(filter = "cosmetics", showHero = true)) },
                             shape = RoundedCornerShape(50),
                             color = Color.White,
                             border = BorderStroke(1.dp, Color(0xFFECE4EE)),
@@ -284,9 +329,11 @@ fun StoreScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                val totalCosmeticsCount = if (uiState.cosmeticsPacks.isNotEmpty()) uiState.cosmeticsPacks.sumOf { it.itemCount } else 173
                                 Text(
-                                    text = stringResource(R.string.applications_kocolor_features_store_view_all_format, totalCosmeticsCount),
+                                    text = stringResource(
+                                        R.string.applications_kocolor_features_store_view_all_format,
+                                        uiState.totalCosmeticsItemCount
+                                    ),
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.Bold,
                                     color = Color(0xFF2C1A2E),
@@ -306,10 +353,17 @@ fun StoreScreen(
                         contentPadding = PaddingValues(horizontal = 16.dp),
                         horizontalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        items(cosmeticItems.take(7)) { item ->
+                        items(cosmeticItems.take(8)) { item ->
                             ProductCard(
                                 item = item,
-                                onClick = { navTo(KoColorRoute.PackPreview(packId = item.id)) },
+                                onClick = {
+                                    navTo(
+                                        KoColorRoute.PackPreview(
+                                            packId = item.packId ?: item.id,
+                                            targetItemId = item.id.takeIf { item.packId != null && item.packId != item.id }
+                                        )
+                                    )
+                                },
                                 onAddClick = { onEvent(StoreEvent.AddProductToInventory(item.id)) },
                                 onFavoriteClick = { onEvent(StoreEvent.ToggleFavorite(item.id)) }
                             )
@@ -327,10 +381,12 @@ fun StoreScreen(
                         uiState.fashionPacks.map { pack ->
                             StoreProductItem(
                                 id = pack.id,
+                                packId = pack.id,
+                                brand = pack.publisher,
                                 title = pack.name,
                                 subtitle = pack.description,
                                 category = "OUTERWEAR",
-                                price = "$${(120..420).random()}",
+                                price = "$185",
                                 detailTag = "${pack.itemCount} items",
                                 badge = "Warm Tone",
                                 imageModel = pack.heroImageUrl ?: R.drawable.applications_kocolor_features_store_kocolor_fabric_clean
@@ -339,77 +395,86 @@ fun StoreScreen(
                     } else emptyList()
                 }
 
-                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 20.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(
-                                text = stringResource(R.string.applications_kocolor_features_store_fashion_archive),
-                                style = MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp),
-                                fontFamily = FontFamily.Serif,
-                                fontWeight = FontWeight.Bold,
-                                color = Color(0xFF1A1A1A)
-                            )
-                            Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(Color(0xFFD4AF37)))
-                        }
-                        Surface(
-                            onClick = { navTo(KoColorRoute.StarterPack(filter = "clothing")) },
-                            shape = RoundedCornerShape(50),
-                            color = Color.White,
-                            border = BorderStroke(1.dp, Color(0xFFECE4EE)),
-                            shadowElevation = 0.dp
+                if (fashionItems.isNotEmpty()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 20.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text(
-                                    text = stringResource(R.string.applications_kocolor_features_store_explore_all),
-                                    style = MaterialTheme.typography.labelSmall,
+                                    text = stringResource(R.string.applications_kocolor_features_store_fashion_archive),
+                                    style = MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp),
+                                    fontFamily = FontFamily.Serif,
                                     fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF2C1A2E),
-                                    fontSize = 11.sp
+                                    color = Color(0xFF1A1A1A)
                                 )
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                                    contentDescription = null,
-                                    tint = Color(0xFF2C1A2E),
-                                    modifier = Modifier.size(12.dp)
-                                )
+                                Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(Color(0xFFD4AF37)))
+                            }
+                            Surface(
+                                onClick = { navTo(KoColorRoute.StarterPack(filter = "clothing", showHero = true)) },
+                                shape = RoundedCornerShape(50),
+                                color = Color.White,
+                                border = BorderStroke(1.dp, Color(0xFFECE4EE)),
+                                shadowElevation = 0.dp
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.applications_kocolor_features_store_explore_all),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color(0xFF2C1A2E),
+                                        fontSize = 11.sp
+                                    )
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                        contentDescription = null,
+                                        tint = Color(0xFF2C1A2E),
+                                        modifier = Modifier.size(12.dp)
+                                    )
+                                }
                             }
                         }
-                    }
 
-                    LazyRow(
-                        contentPadding = PaddingValues(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        items(fashionItems.take(7)) { item ->
-                            ProductCard(
-                                item = item,
-                                onClick = { navTo(KoColorRoute.PackPreview(packId = item.id)) },
-                                onAddClick = { onEvent(StoreEvent.AddProductToInventory(item.id)) },
-                                onFavoriteClick = { onEvent(StoreEvent.ToggleFavorite(item.id)) }
-                            )
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = 16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            items(fashionItems.take(7)) { item ->
+                                ProductCard(
+                                    item = item,
+                                    onClick = {
+                                        navTo(
+                                            KoColorRoute.PackPreview(
+                                                packId = item.packId ?: item.id,
+                                                targetItemId = item.id.takeIf { item.packId != null && item.packId != item.id }
+                                            )
+                                        )
+                                    },
+                                    onAddClick = { onEvent(StoreEvent.AddProductToInventory(item.id)) },
+                                    onFavoriteClick = { onEvent(StoreEvent.ToggleFavorite(item.id)) }
+                                )
+                            }
                         }
                     }
                 }
             }
 
-            // 5. Chromatic Specialist Banner (Bottom Reserve Session)
+            // 5. Chromatic Specialist Banner
             item {
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp),
                     shape = RoundedCornerShape(24.dp),
-                    color = Color(0xFF1E111F) // Deep midnight plum
+                    color = if (isZoeNude) Color(0xFF2C221A) else Color(0xFF1E111F)
                 ) {
                     Row(
                         modifier = Modifier
@@ -423,24 +488,28 @@ fun StoreScreen(
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Text(
-                                text = "CHROMATIC SPECIALIST",
+                                text = if (isZoeNude) "CLEAN BEAUTY CONCIERGE" else "CHROMATIC SPECIALIST",
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFFE0A8BB),
+                                color = if (isZoeNude) Color(0xFFDCC29E) else Color(0xFFE0A8BB),
                                 fontSize = 9.sp,
                                 letterSpacing = 1.sp
                             )
                             Text(
-                                text = "Book Virtual Palette Session",
+                                text = if (isZoeNude) "Explore All 7 Zoe Nude Vaults" else "Book Virtual Palette Session",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontFamily = FontFamily.Serif,
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White
                             )
                             Text(
-                                text = "1-on-1 shade calibration with our master stylist.",
+                                text = if (isZoeNude) {
+                                    "Import full or selective bamboo bio-resin vaults into your Vanity."
+                                } else {
+                                    "1-on-1 shade calibration with our master stylist."
+                                },
                                 style = MaterialTheme.typography.bodySmall,
-                                color = Color(0xFFC0B0C4),
+                                color = Color(0xFFD0C4B8),
                                 fontSize = 11.sp
                             )
                         }
@@ -448,12 +517,12 @@ fun StoreScreen(
                         Spacer(Modifier.width(12.dp))
 
                         Surface(
-                            onClick = { /* Reserve Session */ },
+                            onClick = { navTo(KoColorRoute.StarterPack(filter = "cosmetics", showHero = true)) },
                             shape = RoundedCornerShape(50),
                             color = Color.White
                         ) {
                             Text(
-                                text = "Reserve",
+                                text = if (isZoeNude) "Open Vault" else "Explore",
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = Color.Black,
@@ -551,7 +620,7 @@ fun StoreScreen(
                                     }
                                     Column {
                                         Text(item.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        Text(item.subtitle, style = MaterialTheme.typography.bodySmall, color = Color.Gray, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(item.brand, style = MaterialTheme.typography.bodySmall, color = Color.Gray, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     }
                                 }
                                 Row(
@@ -591,7 +660,7 @@ fun StoreScreen(
                         onClick = { onEvent(StoreEvent.CheckoutCart) },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(50),
-                        color = Color(0xFF1E111F)
+                        color = if (isZoeNude) Color(0xFF2C221A) else Color(0xFF1E111F)
                     ) {
                         Row(
                             modifier = Modifier
@@ -615,7 +684,7 @@ fun StoreScreen(
         AlertDialog(
             onDismissRequest = { onEvent(StoreEvent.ClearCheckoutSuccess) },
             title = { Text("Items Added to Vault!", fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold) },
-            text = { Text("Your selected Atelier items have been successfully checked out and ingested into your active Vanity & Wardrobe Vaults.") },
+            text = { Text("Your selected items have been checked out and ingested into your active Vanity & Wardrobe Vaults.") },
             confirmButton = {
                 TextButton(onClick = {
                     onEvent(StoreEvent.ClearCheckoutSuccess)
@@ -731,7 +800,6 @@ private fun ProductCard(
                 modifier = Modifier.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                // Shade / Category Subtitle
                 if (item.shadeName != null) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -746,7 +814,9 @@ private fun ProductCard(
                             fontWeight = FontWeight.Bold,
                             color = Color(0xFF8B5A52),
                             fontSize = 8.sp,
-                            letterSpacing = 0.5.sp
+                            letterSpacing = 0.5.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 } else {
@@ -756,7 +826,9 @@ private fun ProductCard(
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFF8B5A52),
                         fontSize = 8.sp,
-                        letterSpacing = 0.5.sp
+                        letterSpacing = 0.5.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
 
@@ -838,7 +910,7 @@ private fun ProductCard(
 private fun StoreScreenPreview() {
     MaterialTheme {
         StoreScreen(
-            uiState = StoreUiState(),
+            uiState = StoreUiState(selectedBrand = CatalogBrand.ZOE_NUDE),
             onEvent = {},
             navTo = {}
         )
