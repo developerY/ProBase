@@ -22,6 +22,9 @@ interface KocolorApiService {
     @GET
     suspend fun getSearchIndexRaw(@Url url: String): Map<String, List<String>>
 
+    @GET
+    suspend fun getProductNotesRaw(@Url url: String): ProductEditorialNotes
+
     @GET("notes/{id}.notes.json")
     suspend fun getProductNotes(@Path("id") id: String): ProductEditorialNotes
 
@@ -33,6 +36,6 @@ interface KocolorApiService {
     suspend fun downloadPackageBinary(@Url url: String): ResponseBody
 
     companion object {
-        const val BASE_URL = "https://kocolor-cdn.pages.dev/inventory/dist/"
+        const val BASE_URL = "https://kocolor-fashion-cdn.pages.dev/inventory/dist/"
     }
 }

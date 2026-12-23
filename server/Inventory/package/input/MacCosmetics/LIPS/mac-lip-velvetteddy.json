@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "id": "mac-lip-velvetteddy",
+  "name": "Matte Lipstick - Velvet Teddy",
+  "brand": "MAC Cosmetics",
+  "macro_category": "LIPS",
+  "micro_category": "LIPSTICK",
+  "shade_name": "Velvet Teddy",
+  "color_hex": "#B17A66",
+  "raw_image_input": "./mac-lip-velvetteddy.png",
+  "price": 25.0,
+  "volume": "3.0g",
+  "ingredients": ["Octyldodecanol", "Ricinus Communis (Castor) Seed Oil"],
+  "Contains_Fragrance": false,
+  "fda_data_verified": true,
+  "formulation": "SOLID",
+  "finish": "MATTE",
+  "coverage": "FULL",
+  "chromaticBehavior": "OPAQUE",
+  "chemistry_base": "UNKNOWN"
+}

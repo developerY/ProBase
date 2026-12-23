@@ -24,8 +24,8 @@ pub fn process_asset_stream(raw_image_input: &str, output_dir: &Path) -> Optimiz
     let hero_filename = format!("{}.webp", exact_filename);
     let thumb_filename = format!("{}_thumb.webp", exact_filename);
 
-    let hero_out_path = output_dir.join(&hero_filename);
-    let thumb_out_path = output_dir.join(&thumb_filename);
+    let hero_out_path = output_dir.join("hero").join(&hero_filename);
+    let thumb_out_path = output_dir.join("thumb").join(&thumb_filename);
 
     // 1. Load Image
     let img = image::open(source_path).unwrap_or_else(|err| {

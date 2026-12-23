@@ -24,8 +24,10 @@ import com.zoewave.probase.kocolor.features.starterpack.data.remote.model.PackIt
 import com.zoewave.probase.kocolor.features.starterpack.data.remote.model.PackManifest
 import com.zoewave.probase.kocolor.features.starterpack.data.remote.model.ProductEditorialNotes
 import com.zoewave.probase.kocolor.features.starterpack.data.remote.model.SignedPayloadEnvelope
+import com.zoewave.probase.kocolor.features.starterpack.di.StarterPackCdnClient
 import com.zoewave.probase.kocolor.features.starterpack.domain.security.SignatureVerifier
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -36,11 +38,11 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.Call
 import okhttp3.Callback
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
 import okio.HashingSink
-import okio.Source
 import okio.buffer
 import okio.sink
 import okio.source
@@ -55,24 +57,44 @@ class StarterPackRepository @Inject constructor(
     private val apiService: KocolorApiService,
     private val verifier: SignatureVerifier,
     private val json: Json,
-    @ApplicationContext private val context: Context
+    @ApplicationContext private val context: Context,
+    @StarterPackCdnClient private val httpClient: OkHttpClient
 ) {
     private var searchIndexCache: Map<String, List<String>>? = null
-    private val httpClient = OkHttpClient()
     private val packKeyIdByPackId = ConcurrentHashMap<String, String>()
+    private val packBaseUrlByPackId = ConcurrentHashMap<String, String>()
+    private val productBaseUrlByProductId = ConcurrentHashMap<String, String>()
 
-    private companion object {
-        const val TAG = "StarterPackRepo"
-        const val MAX_PACKAGE_SIZE = 32 * 1024 * 1024L // 32 MB safety limit
-        const val BUNDLED_ZOENUDE_ROOT = "zoenude"
-        const val CDN_DIST_PREFIX = "https://kocolor-cdn.pages.dev/inventory/dist/"
-        const val ASSET_ZOENUDE_PREFIX = "file:///android_asset/zoenude/"
+    companion object {
+        private const val TAG = "StarterPackRepo"
+        private const val MAX_PACKAGE_SIZE = 32 * 1024 * 1024L // 32 MB safety limit
+        private const val LEGACY_CDN_DIST_PREFIX = "https://kocolor-cdn.pages.dev/inventory/dist/"
+
+        const val FASHION_CDN_ENDPOINT = "https://kocolor-fashion-cdn.pages.dev/inventory/dist/"
+        const val COSMETICS_CDN_ENDPOINT = "https://kocolor-cosmetics-cdn.pages.dev/inventory/dist/"
+        const val ZOENUDE_CDN_ENDPOINT = "https://zoenude-cdn.pages.dev/inventory/dist/"
+
         val CDN_ENDPOINTS = listOf(
-            "https://kocolor-fashion-cdn.pages.dev/inventory/dist/",
-            "https://kocolor-cosmetics-cdn.pages.dev/inventory/dist/",
-            "https://zoenude-cdn.pages.dev/inventory/dist/"
+            FASHION_CDN_ENDPOINT,
+            COSMETICS_CDN_ENDPOINT,
+            ZOENUDE_CDN_ENDPOINT
         )
-        val ZSTD_MAGIC = byteArrayOf(0x28.toByte(), 0xB5.toByte(), 0x2F.toByte(), 0xFD.toByte())
+
+        val TRUSTED_CDN_HOSTS: Set<String> = buildSet {
+            CDN_ENDPOINTS.mapNotNullTo(this) { it.toHttpUrlOrNull()?.host }
+            add("cdn.kocolor.com")
+        }
+
+        private val FASHION_SKU_PREFIXES = listOf(
+            "kc-active-",
+            "kc-dresses-",
+            "kc-outerwear-",
+            "kc-pants-",
+            "kc-shirts-",
+            "kc-shoes-"
+        )
+
+        private val ZSTD_MAGIC = byteArrayOf(0x28.toByte(), 0xB5.toByte(), 0x2F.toByte(), 0xFD.toByte())
     }
 
     suspend fun getSearchIndex(): Map<String, List<String>> = withContext(Dispatchers.IO) {
@@ -80,76 +102,60 @@ class StarterPackRepository @Inject constructor(
 
         val remoteIndex = LinkedHashMap<String, List<String>>()
         CDN_ENDPOINTS.forEach { endpoint ->
+            val normalizedBase = normalizeBaseUrl(endpoint)
             try {
-                val index = apiService.getSearchIndexRaw("${endpoint}search_index.json")
+                val index = apiService.getSearchIndexRaw("${normalizedBase}search_index.json")
+                index.keys.forEach { productId ->
+                    productBaseUrlByProductId[productId] = normalizedBase
+                }
                 remoteIndex.putAll(index)
-            } catch (e: kotlinx.coroutines.CancellationException) {
+            } catch (e: CancellationException) {
                 throw e
-            } catch (_: Exception) {
-                // Ignore failure for a single endpoint
+            } catch (e: Exception) {
+                Log.w(TAG, "getSearchIndex: Failed to fetch search_index.json from $normalizedBase", e)
             }
         }
-        val bundledIndex = loadBundledSearchIndex()
-        val merged = LinkedHashMap<String, List<String>>(remoteIndex.size + bundledIndex.size).apply {
-            putAll(bundledIndex)
-            putAll(remoteIndex)
+
+        if (remoteIndex.isNotEmpty()) {
+            searchIndexCache = remoteIndex
         }
-        searchIndexCache = merged
-        merged
+        remoteIndex
     }
 
-    private fun loadBundledSearchIndex(): Map<String, List<String>> = runCatching {
-        val raw = openBundledAssetText("$BUNDLED_ZOENUDE_ROOT/search_index.json") ?: return emptyMap()
-        json.decodeFromString<Map<String, List<String>>>(raw)
-    }.getOrDefault(emptyMap())
-
     suspend fun getManifest(): SignedPayloadEnvelope<PackManifest> = withContext(Dispatchers.IO) {
-        val bundledResult = runCatching { loadVerifiedBundledZoeNudeManifest() }
-        val remoteEnvelopes = mutableListOf<SignedPayloadEnvelope<PackManifest>>()
-        
+        val remoteEnvelopes = mutableListOf<Pair<String, SignedPayloadEnvelope<PackManifest>>>()
+
         CDN_ENDPOINTS.forEach { endpoint ->
+            val normalizedBase = normalizeBaseUrl(endpoint)
             try {
-                val responseBody = apiService.getManifestRaw("${endpoint}manifest.json")
-                remoteEnvelopes.add(verifyAndDecodeManifestEnvelope(responseBody.string()))
-            } catch (e: kotlinx.coroutines.CancellationException) {
+                val responseBody = apiService.getManifestRaw("${normalizedBase}manifest.json")
+                val rawJson = responseBody.use { it.string() }
+                val verifiedEnvelope = verifyAndDecodeManifestEnvelope(rawJson)
+                remoteEnvelopes.add(normalizedBase to verifiedEnvelope)
+            } catch (e: CancellationException) {
                 throw e
-            } catch (_: Exception) {
-                // Ignore failure for a single endpoint
+            } catch (e: Exception) {
+                Log.w(TAG, "getManifest: Failed to load manifest from $normalizedBase", e)
             }
         }
 
-        val bundledEnvelope = bundledResult.getOrNull()
-
-        // Early return if nothing fetched
-        if (remoteEnvelopes.isEmpty() && bundledEnvelope == null) {
-            throw PackException.ManifestException("Unable to load catalog manifest from any CDN or local bundle.")
+        if (remoteEnvelopes.isEmpty()) {
+            throw PackException.ManifestException("Unable to load verified catalog manifest from any configured CDN.")
         }
 
         val mergedPacksById = LinkedHashMap<String, PackInfo>()
-        val baseEnvelope = remoteEnvelopes.firstOrNull() ?: bundledEnvelope!!
-        
-        remoteEnvelopes.forEach { env ->
+        val baseEnvelope = remoteEnvelopes.first().second
+
+        remoteEnvelopes.forEach { (cdnBaseUrl, env) ->
             env.data.packs.forEach { pack ->
-                mergedPacksById[pack.id] = pack // Keep URL intact as it will be downloaded from the respective CDN
-            }
-        }
-        
-        if (bundledEnvelope != null) {
-            bundledEnvelope.data.packs.forEach { pack ->
-                if (!mergedPacksById.containsKey(pack.id)) {
-                    mergedPacksById[pack.id] = localizeBundledPackUrls(pack)
-                }
+                packBaseUrlByPackId[pack.id] = cdnBaseUrl
+                mergedPacksById[pack.id] = resolvePackUrls(pack, cdnBaseUrl)
             }
         }
 
         baseEnvelope.copy(
             data = baseEnvelope.data.copy(packs = mergedPacksById.values.toList())
         )
-    }
-
-    private fun loadVerifiedBundledZoeNudeManifest(): SignedPayloadEnvelope<PackManifest>? {
-        val rawJson = openBundledAssetText("$BUNDLED_ZOENUDE_ROOT/manifest.json") ?: return null
-        return verifyAndDecodeManifestEnvelope(rawJson)
     }
 
     internal fun verifyAndDecodeManifestEnvelope(rawJson: String): SignedPayloadEnvelope<PackManifest> {
@@ -189,39 +195,32 @@ class StarterPackRepository @Inject constructor(
         Log.d(TAG, "fetchVerifiedPackage: Starting secure verification stream for ${packInfo.id}")
 
         val tempFile = File(context.cacheDir, "${packInfo.id}-temp.kpkg")
-        val resolvedKeyId = packKeyIdByPackId[packInfo.id]
-            ?: if (CatalogBrand.isZoeNudePack(packInfo)) {
-                SecurityConstants.ZOENUDE_TRUSTED_KEY_ID
-            } else {
-                SecurityConstants.KOCOLOR_TRUSTED_KEY_ID
-            }
+        val originBaseUrl = resolvePackBaseUrl(packInfo)
+        val downloadUrl = resolveUrlAgainstBase(packInfo.endpoint, originBaseUrl) ?: packInfo.endpoint
+        val resolvedKeyId = packKeyIdByPackId[packInfo.id] ?: inferTrustedKeyIdForPack(packInfo)
 
         try {
-            // 1. Stream binary from bundled Sovereign asset vault (if present) or remote CDN
-            val bundledSource: Source? = openBundledAssetSource("$BUNDLED_ZOENUDE_ROOT/${packInfo.endpoint}")
+            // 1. Stream binary from the pack's origin CDN
             val hashingSink = HashingSink.sha256(tempFile.sink())
             var streamedBytes = 0L
 
-            if (bundledSource != null) {
-                bundledSource.use { source ->
-                    hashingSink.buffer().use { sink ->
-                        streamedBytes = sink.writeAll(source)
-                    }
-                }
-            } else {
-                val responseBody = try {
-                    apiService.downloadPackageBinary(packInfo.endpoint)
-                } catch (e: Exception) {
-                    throw PackException.DownloadException("Failed to download package from ${packInfo.endpoint}", e)
-                }
-                responseBody.source().use { source ->
+            val responseBody = try {
+                apiService.downloadPackageBinary(downloadUrl)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                throw PackException.DownloadException("Failed to download package from $downloadUrl", e)
+            }
+
+            responseBody.use { body ->
+                body.source().use { source ->
                     hashingSink.buffer().use { sink ->
                         streamedBytes = sink.writeAll(source)
                     }
                 }
             }
 
-            // 3. Size Validation (Early rejection)
+            // 2. Size Validation (Early rejection)
             if (streamedBytes != packInfo.compressedSizeBytes) {
                 throw PackException.IntegrityException("Size mismatch! Expected ${packInfo.compressedSizeBytes}, got $streamedBytes")
             }
@@ -229,13 +228,13 @@ class StarterPackRepository @Inject constructor(
                 throw PackException.IntegrityException("Package exceeds maximum allowed size of 32MB.")
             }
 
-            // 4. Integrity Check (SHA-256) - Detect accidental corruption
+            // 3. Integrity Check (SHA-256) - Detect accidental corruption
             val actualHash = hashingSink.hash.hex()
             if (!actualHash.equals(packInfo.sha256, ignoreCase = true)) {
                 throw PackException.IntegrityException("Integrity check failed for ${packInfo.id}. Hash mismatch.")
             }
 
-            // 5. Authenticity Check (Ed25519) - Prove publisher identity
+            // 4. Authenticity Check (Ed25519) - Prove publisher identity
             val isAuthentic = tempFile.source().use { source ->
                 verifier.verifyWithKeyId(source, packInfo.signature, resolvedKeyId)
             }
@@ -243,7 +242,7 @@ class StarterPackRepository @Inject constructor(
                 throw PackException.SignatureException("Authenticity verification failed for ${packInfo.id}. Signature is invalid.")
             }
 
-            // 6. Version Negotiation
+            // 5. Version Negotiation
             if (packInfo.packageFormatVersion > 1) {
                 throw PackException.VersionMismatchException("Unsupported package format version: ${packInfo.packageFormatVersion}")
             }
@@ -251,18 +250,18 @@ class StarterPackRepository @Inject constructor(
                 throw PackException.SchemaException("Schema version ${packInfo.schemaVersion} too new for this client.")
             }
 
-            // 7. Algorithm Validation
+            // 6. Algorithm Validation
             if (packInfo.compressionAlgorithm != "zstd") {
                 throw PackException.VersionMismatchException("Unsupported compression algorithm: ${packInfo.compressionAlgorithm}")
             }
 
-            // 8. Header Check (Zstd Magic Bytes)
+            // 7. Header Check (Zstd Magic Bytes)
             val fileBytes = tempFile.readBytes()
             if (!isZstdHeader(fileBytes)) {
                 throw PackException.IntegrityException("Binary is not a valid Zstd archive.")
             }
 
-            // 9. Decompress (Verify-First Rule enforced: decompression ONLY after successful verification)
+            // 8. Decompress (Verify-First Rule enforced: decompression ONLY after successful verification)
             if (packInfo.uncompressedSizeBytes > MAX_PACKAGE_SIZE) {
                 throw PackException.IntegrityException("Uncompressed payload too large (>32MB). Possible JSON bomb.")
             }
@@ -273,7 +272,7 @@ class StarterPackRepository @Inject constructor(
                 throw PackException.IntegrityException("Decompression failed. Binary might be corrupt.")
             }
 
-            // 10. Parse & Validate
+            // 9. Parse & Validate
             val response: KcpsPayload = try {
                 val jsonString = String(decompressedBytes, Charsets.UTF_8)
                 json.decodeFromString(jsonString)
@@ -285,7 +284,8 @@ class StarterPackRepository @Inject constructor(
                 throw PackException.SchemaException("Payload schema version ${response.schemaVersion} too new for this client.")
             }
 
-            localizeBundledPayloadUrls(response)
+            // 10. Resolve relative asset paths against this pack's origin CDN and remember SKU provenance
+            resolvePayloadAssetUrls(response, originBaseUrl)
         } finally {
             if (tempFile.exists()) {
                 tempFile.delete()
@@ -303,62 +303,115 @@ class StarterPackRepository @Inject constructor(
     }
 
     suspend fun getProductEditorialNotes(productId: String): Result<ProductEditorialNotes> = withContext(Dispatchers.IO) {
-        runCatching {
-            val bundledNotes = openBundledAssetText("$BUNDLED_ZOENUDE_ROOT/notes/$productId.notes.json")
-            if (bundledNotes != null) {
-                json.decodeFromString<ProductEditorialNotes>(bundledNotes)
-            } else {
-                apiService.getProductNotes(productId)
+        val cachedBase = productBaseUrlByProductId[productId]
+        val orderedBases = if (cachedBase != null) {
+            listOf(cachedBase)
+        } else {
+            val primary = inferCdnBaseUrlForProductId(productId)
+            listOf(primary) + CDN_ENDPOINTS.map(::normalizeBaseUrl).filter { it != primary }
+        }
+
+        var lastError: Throwable? = null
+        for (baseUrl in orderedBases) {
+            try {
+                val notes = apiService.getProductNotesRaw("${baseUrl}notes/$productId.notes.json")
+                productBaseUrlByProductId[productId] = baseUrl
+                return@withContext Result.success(notes)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                lastError = e
             }
         }
+
+        Result.failure(lastError ?: IOException("Editorial notes not found for $productId"))
     }
 
-    private fun openBundledAssetText(assetPath: String): String? = runCatching {
-        context.assets?.open(assetPath)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
-    }.getOrNull()
+    private fun normalizeBaseUrl(baseUrl: String): String =
+        if (baseUrl.endsWith("/")) baseUrl else "$baseUrl/"
 
-    private fun openBundledAssetSource(assetPath: String): Source? = runCatching {
-        context.assets?.open(assetPath)?.source()
-    }.getOrNull()
+    internal fun resolveUrlAgainstBase(rawUrl: String?, baseUrl: String): String? {
+        if (rawUrl.isNullOrBlank()) return rawUrl
+        val normalizedBase = normalizeBaseUrl(baseUrl)
+        val trimmed = rawUrl.trim()
 
-    private fun bundledAssetExists(relativeUnderZoeNude: String): Boolean = runCatching {
-        context.assets?.open("$BUNDLED_ZOENUDE_ROOT/$relativeUnderZoeNude")?.use { true } ?: false
-    }.getOrDefault(false)
-
-    private fun localizeImageUrlIfBundled(url: String?): String? {
-        if (url.isNullOrBlank()) return url
-        
-        // Handle both legacy absolute URLs and modern relative paths
-        val relative = if (url.startsWith(CDN_DIST_PREFIX)) url.removePrefix(CDN_DIST_PREFIX) else url
-        
-        return if (bundledAssetExists(relative)) {
-            "$ASSET_ZOENUDE_PREFIX$relative"
-        } else {
-            if (!url.startsWith("http")) "$CDN_DIST_PREFIX$relative" else url
+        if (trimmed.startsWith(LEGACY_CDN_DIST_PREFIX)) {
+            return normalizedBase + trimmed.removePrefix(LEGACY_CDN_DIST_PREFIX).trimStart('/')
         }
+        if (trimmed.startsWith("https://") || trimmed.startsWith("http://")) {
+            return trimmed
+        }
+        return normalizedBase + trimmed.trimStart('/')
     }
 
-    private fun localizeBundledPackUrls(pack: PackInfo): PackInfo {
+    private fun resolvePackUrls(pack: PackInfo, cdnBaseUrl: String): PackInfo {
         return pack.copy(
-            heroImageUrl = localizeImageUrlIfBundled(pack.heroImageUrl)
+            endpoint = resolveUrlAgainstBase(pack.endpoint, cdnBaseUrl) ?: pack.endpoint,
+            heroImageUrl = resolveUrlAgainstBase(pack.heroImageUrl, cdnBaseUrl)
         )
     }
 
-    private fun localizeBundledPayloadUrls(payload: KcpsPayload): KcpsPayload {
+    private fun resolvePayloadAssetUrls(payload: KcpsPayload, cdnBaseUrl: String): KcpsPayload {
         return payload.copy(
             cosmetics = payload.cosmetics.map { item ->
+                productBaseUrlByProductId[item.id] = cdnBaseUrl
                 item.copy(
-                    imageUrl = localizeImageUrlIfBundled(item.imageUrl) ?: item.imageUrl,
-                    thumbnailUrl = localizeImageUrlIfBundled(item.thumbnailUrl) ?: item.thumbnailUrl
+                    imageUrl = resolveUrlAgainstBase(item.imageUrl, cdnBaseUrl) ?: item.imageUrl,
+                    thumbnailUrl = resolveUrlAgainstBase(item.thumbnailUrl, cdnBaseUrl) ?: item.thumbnailUrl
                 )
             },
             clothing = payload.clothing.map { item ->
+                productBaseUrlByProductId[item.id] = cdnBaseUrl
                 item.copy(
-                    imageUrl = localizeImageUrlIfBundled(item.imageUrl) ?: item.imageUrl,
-                    thumbnailUrl = localizeImageUrlIfBundled(item.thumbnailUrl) ?: item.thumbnailUrl
+                    imageUrl = resolveUrlAgainstBase(item.imageUrl, cdnBaseUrl) ?: item.imageUrl,
+                    thumbnailUrl = resolveUrlAgainstBase(item.thumbnailUrl, cdnBaseUrl) ?: item.thumbnailUrl
                 )
             }
         )
+    }
+
+    private fun resolvePackBaseUrl(packInfo: PackInfo): String {
+        packBaseUrlByPackId[packInfo.id]?.let { return it }
+
+        val endpointUrl = packInfo.endpoint.toHttpUrlOrNull()
+        if (endpointUrl != null) {
+            val path = endpointUrl.encodedPath
+            val dirPath = path.substringBeforeLast('/', "") + "/"
+            return "${endpointUrl.scheme}://${endpointUrl.host}$dirPath"
+        }
+
+        return inferCdnBaseUrlForPack(packInfo)
+    }
+
+    private fun inferCdnBaseUrlForPack(packInfo: PackInfo): String {
+        if (CatalogBrand.isZoeNudePack(packInfo)) {
+            return ZOENUDE_CDN_ENDPOINT
+        }
+        if (packInfo.id.contains(".fashion.", ignoreCase = true)) {
+            return FASHION_CDN_ENDPOINT
+        }
+        return COSMETICS_CDN_ENDPOINT
+    }
+
+    private fun inferTrustedKeyIdForPack(packInfo: PackInfo): String {
+        if (CatalogBrand.isZoeNudePack(packInfo)) {
+            return SecurityConstants.ZOENUDE_TRUSTED_KEY_ID
+        }
+        if (packInfo.id.contains(".fashion.", ignoreCase = true)) {
+            return SecurityConstants.KOCOLOR_FASHION_TRUSTED_KEY_ID
+        }
+        return SecurityConstants.KOCOLOR_COSMETICS_TRUSTED_KEY_ID
+    }
+
+    private fun inferCdnBaseUrlForProductId(productId: String): String {
+        val normalized = productId.lowercase()
+        if (normalized.startsWith("zn-")) {
+            return ZOENUDE_CDN_ENDPOINT
+        }
+        if (FASHION_SKU_PREFIXES.any { normalized.startsWith(it) }) {
+            return FASHION_CDN_ENDPOINT
+        }
+        return COSMETICS_CDN_ENDPOINT
     }
 
     private fun isZstdHeader(bytes: ByteArray): Boolean {
@@ -547,9 +600,12 @@ class StarterPackRepository @Inject constructor(
 
     fun prefetchUrls(urls: List<String>) {
         urls.take(24).forEach { url ->
-            if (url.isBlank() || (!url.startsWith("http://") && !url.startsWith("https://"))) return@forEach
+            if (url.isBlank() || !url.startsWith("https://")) return@forEach
+            val parsed = url.toHttpUrlOrNull() ?: return@forEach
+            if (parsed.host !in TRUSTED_CDN_HOSTS) return@forEach
+
             val request = Request.Builder()
-                .url(url)
+                .url(parsed)
                 .head()
                 .build()
 

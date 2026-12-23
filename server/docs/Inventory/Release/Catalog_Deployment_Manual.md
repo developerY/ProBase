@@ -97,7 +97,7 @@ We use Cloudflare Pages to host the static assets for free, guaranteeing sub-mil
 
 2.  **What Happens Automatically:**
     *   **Cleanup:** Strips out intermediate uncompressed JSON artifacts.
-    *   **Headers:** Generates a Cloudflare `_headers` file enforcing `max-age=31536000, immutable` caching for `.kpkg` and `.webp` assets, and `max-age=300` for the `manifest.json`.
+    *   **Headers:** Generates a Cloudflare `_headers` file enforcing `max-age=0, must-revalidate` for `manifest.json`, `search_index.json`, and `.kpkg` files, while keeping `.webp` assets locked at `max-age=31536000, immutable`.
     *   **Wrangler Upload:** Invokes `npx wrangler pages deploy` to push the atomic folder state to `kocolor-cdn.pages.dev`.
 
 ---
