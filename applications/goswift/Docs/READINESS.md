@@ -1,43 +1,41 @@
-# GoSwift Final Release Readiness Report
+# GoSwift Release Readiness Report — Open Pre-Alpha Testing
 
-- **Date:** 2026-11-29
-- **Scope:** `applications/goswift` (mobile + wear, data, database, model, features)
-- **Status:** **READY FOR PRODUCTION**
+- **Last Updated:** 2026-12-23
+- **Release:** `0.1.0-alpha01` — Mobile `versionCode = 1001`, Wear OS `versionCode = 2001` (shared `applicationId = com.zoewave.probase.goswift`)
+- **Track:** Google Play Open Testing (Pre-Alpha)
+- **Scope:** `applications/goswift` (Mobile + Wear OS apps, 6 mobile features, 2 wear features, `data`, `database`, `model`, `features/main`)
+- **Status:** **READY FOR OPEN TESTING** — `scripts/test_goswift_e2e.sh`: **74 PASS / 0 FAIL / 3 WARN / 7 MANUAL**
 
-## Final Verdict
+## Verified Results
 
-| Area | Status | Comment |
+| Area | Status | Evidence |
 |---|---|---|
-| Mobile debug build | Pass | Verified. App size reduced from ~153 MB to standard (< 30 MB) by removing `model_pack` |
-| Wear debug build | Pass | Verified |
-| Release build | Pass | ProGuard rules configured; minify enabled; compiled cleanly |
-| Unit tests | Pass | All feature modules tested and green |
-| Core caffeine math | Pass | Deterministic engine strictly tested with expanded test matrix |
-| Persistence (shots) | Pass | SQLite / Room safely kept at v1 (unreleased strategy); mapped to engine |
-| Settings persistence | Pass | PreferencesRepository / DataStore wired successfully |
-| Health Connect | Pass | Real reads, architecture conforms to bounded data layer, UI reflects state |
-| AI advisory | Pass | UI pills modified, scope clarified to bounded |
-| Insights destination | Removed | Removed per GSP-022 to eliminate fake clinical claims |
-| Nutrition / Input | Pass | Unreachable routes pruned or wired successfully to Log tab |
-| Design system | Pass | Adaptive scaffold + Material 3 design system in place |
-| Demo/placeholder data | Removed | Fake profile, fake metrics, fake doses completely eliminated |
-| Store readiness | Complete | HEALTH_CONNECT_DECLARATION, DATA_SAFETY, and STORE_LISTING created |
+| Mobile debug build | Pass | `mobile-debug.apk` = 36 MB (DEX compression enabled) |
+| Wear debug build | Pass | `wear-debug.apk` = 40 MB |
+| Mobile release (R8) | Pass | `mobile-release.aab` = 10 MB, minify + shrinkResources, `mapping.txt` generated, Nav3 + core engine symbols retained |
+| Wear release (R8) | Pass | `wear-release.aab` = 11 MB, minify + shrinkResources |
+| Release lint | Pass | Mobile & Wear `lintRelease`: 0 Fatal, 0 Error, no baseline |
+| Unit tests | Pass | 54 tests / 12 suites, 0 failures, 0 skipped, zero placeholder assertions |
+| Instrumented tests | Pass | `GoSwiftSmokeTest` (2 tests) passed on emulator; `CalculatorProfileSectionTest` compiles |
+| Caffeine decay engine | Pass | Config validation, multi-dose superposition, past/future timeline continuity, DST/timezone coverage |
+| Persistence | Pass | Room v1 (`deleteAllShots`, `sourceName`, `isPlanned`) + Jetpack DataStore (PK config, theme, units, calculator profile) |
+| Health Connect | Pass | 8 foreground permissions, 30-day clamp, no history/background permissions, rationale + Android 14 usage intents, in-app revoke |
+| AI advisory | Pass | 100% on-device deterministic 7-day summary; `SanitizedCaffeineContext` Privacy Wall excludes all HC + profile data |
+| Fake / clinical content | Removed | Zero fabricated metrics, fake peripherals, or banned clinical vocabulary in code or Play docs |
+| Disclosures | Pass | Launch-time **Open Pre-Alpha Testing** notice (`PreAlphaNoticeDialog`), dismissible General Wellness banner, hosted Privacy Policy link |
+| Backup / privacy | Pass | `allowBackup="false"` + `database` and `datastore/` exclusions on Mobile & Wear |
+| 16 KB page alignment | Pass | All 64-bit native `.so` files (12) aligned to 16 KB |
+| Wear OS | Pass | Shared `CaffeineDecayEngine`, `NonCancellable` quick-log writes, standalone meta-data, `POST_NOTIFICATIONS`, saveable Nav3 back stack |
 
-## Production Checkpoints Cleared
-- **Phase 0:** Green build and tests (Fixed Home and HealthSync test suites).
-- **Phase 1:** Single source of truth (Room + DataStore).
-- **Phase 2:** Fake data / dead screens eliminated (Cleaned UI Routes, removed Insights).
-- **Phase 3:** Health Connect Architecture (Data Layer Bounded HC reads).
-- **Phase 4:** Bounded AI (Pills removed).
-- **Phase 5:** Safety Copy (Scrubbed clinical copy for compliance).
-- **Phase 6:** Release Engineering (Minify/R8, version bumps, stripped model pack).
-- **Phase 7:** Store artifacts created.
-- **Phase 8:** Wear OS parity (Test placeholders created, packages aligned).
-- **Phase 9:** Quality hardening (Test suites expanded).
-- **Phase 10:** Docs reconciled.
+## Known Warnings (Non-Blocking)
+1. `--fast` mode warning (Gradle steps were run separately in Android Studio).
+2. `@Ignore` text matches in `Docs/Archive/Dev/*.md` prose only — no ignored tests.
+3. AAB has no bundled native debug symbols for prebuilt third-party `.so` files (`libsqliteJni.so`); `ndk.debugSymbolLevel = "FULL"` is configured.
 
-## Next Human Steps
-1. Push branch to remote.
-2. Sign release AAB in Android Studio.
-3. Submit Play Console Health Connect Declaration with `HEALTH_CONNECT_DECLARATION.md`.
-4. Submit Data Safety form using `DATA_SAFETY_ANSWERS.md`.
+## Remaining Human Sign-Offs
+1. Sign release AABs in Android Studio and upload to the Open Testing track (Mobile + Wear).
+2. Smoke test on a physical phone and Pixel Watch: log intake → ring updates → force-stop → data persists.
+3. Verify Health Connect hydration/nutrition round-trip on a physical device.
+4. Check 200% font scale, TalkBack, and tablet/foldable navigation rail.
+5. Submit the Health Connect declaration (`PlayStore/HEALTH_CONNECT_DECLARATION.md`), Data Safety form (`PlayStore/DATA_SAFETY_ANSWERS.md`), and store listing (`PlayStore/STORE_LISTING.md`).
+6. Push to `main` so the hosted Privacy Policy stays byte-identical (live parity check needs network access).
