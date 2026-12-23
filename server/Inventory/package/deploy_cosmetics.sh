@@ -29,12 +29,16 @@ cat << 'HEADERS' > "$DIST_DIR/_headers"
 /inventory/dist/search_index.json
   Content-Type: application/json
   Cache-Control: public, max-age=0, must-revalidate
-/inventory/dist/assets/*
-  Cache-Control: public, max-age=31536000, immutable
 /inventory/dist/notes/*
+  Content-Type: application/json
+  Cache-Control: public, max-age=0, must-revalidate
+/inventory/dist/assets/*
   Cache-Control: public, max-age=31536000, immutable
 HEADERS
 
 echo "🚀 Deploying to Cloudflare Pages (kocolor-cosmetics-cdn)..."
-npx wrangler pages deploy "$DIST_DIR" --project-name kocolor-cosmetics-cdn
+npx -y wrangler pages deploy "$DIST_DIR" \
+  --project-name kocolor-cosmetics-cdn \
+  --branch main \
+  --commit-dirty=true
 echo "✅ Deployment completed successfully."

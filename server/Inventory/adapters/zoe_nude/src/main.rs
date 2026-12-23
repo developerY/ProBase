@@ -7,7 +7,7 @@ const BRAND_NAME: &str = "Zoe Nude Cosmetics";
 const INPUT_FILE: &str = "raw_api_response.json";
 const OUTPUT_FILE: &str = "zoe_nude_staging.json";
 const PACKAGE_INPUT_ROOT: &str = "../../package/input/ZoeNude";
-const PACKAGE_CONFIGS_ROOT: &str = "../../package/input/package_configs";
+const PACKAGE_CONFIGS_ROOT: &str = "../../package/input/package_configs/zoenude";
 
 #[derive(Debug, Deserialize, Clone)]
 struct ZoeNudeItem {

@@ -8,6 +8,14 @@ echo "========================================"
 echo " Cloudflare Pages Deployment (Zoe Nude)"
 echo "========================================"
 
+# Prefer dedicated Zoe Nude signing seed when exported; fall back to shared KOCOLOR_SIGNING_SEED_HEX if unified.
+if [[ -n "${ZOENUDE_SIGNING_SEED_HEX:-}" ]]; then
+  export KOCOLOR_SIGNING_SEED_HEX="$ZOENUDE_SIGNING_SEED_HEX"
+elif [[ -z "${KOCOLOR_SIGNING_SEED_HEX:-}" ]]; then
+  echo "❌ ERROR: Neither ZOENUDE_SIGNING_SEED_HEX nor KOCOLOR_SIGNING_SEED_HEX is set." >&2
+  exit 1
+fi
+
 export CATALOG_TARGET="zoenude"
 export KOCOLOR_KEY_ID="zoenude-prod-01"
 
@@ -29,12 +37,16 @@ cat << 'HEADERS' > "$DIST_DIR/_headers"
 /inventory/dist/search_index.json
   Content-Type: application/json
   Cache-Control: public, max-age=0, must-revalidate
-/inventory/dist/assets/*
-  Cache-Control: public, max-age=31536000, immutable
 /inventory/dist/notes/*
+  Content-Type: application/json
+  Cache-Control: public, max-age=0, must-revalidate
+/inventory/dist/assets/*
   Cache-Control: public, max-age=31536000, immutable
 HEADERS
 
 echo "🚀 Deploying to Cloudflare Pages (zoenude-cdn)..."
-npx wrangler pages deploy "$DIST_DIR" --project-name zoenude-cdn
+npx -y wrangler pages deploy "$DIST_DIR" \
+  --project-name zoenude-cdn \
+  --branch main \
+  --commit-dirty=true
 echo "✅ Deployment completed successfully."

@@ -1,9 +1,48 @@
 use crate::models::{KcpsPackagePayload, KpssSource, PackageManifest, PackInfo, PreviewItem, CosmeticItemDto, ClothingItemDto};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::Path;
 use ed25519_dalek::SigningKey;
 use crate::packager;
+
+/// Collects the exact set of product IDs referenced by all `.toml` package manifests
+/// in `config_dir`, ensuring asset transcoding and search index generation stay
+/// strictly isolated to the active `CATALOG_TARGET`.
+pub fn collect_target_product_ids(config_dir: &str) -> HashSet<String> {
+    let config_path = Path::new(config_dir);
+    if !config_path.exists() {
+        panic!("❌ Target config directory '{}' does not exist.", config_dir);
+    }
+
+    let mut target_ids = HashSet::new();
+    let mut toml_count = 0usize;
+
+    for entry in fs::read_dir(config_path).expect("Failed to read config directory").flatten() {
+        let path = entry.path();
+        if path.is_file() && path.extension().and_then(|s| s.to_str()) == Some("toml") {
+            toml_count += 1;
+            let toml_content = fs::read_to_string(&path)
+                .unwrap_or_else(|err| panic!("❌ Failed to read TOML {:?}: {}", path, err));
+            let manifest: PackageManifest = toml::from_str(&toml_content)
+                .unwrap_or_else(|err| panic!("❌ Invalid TOML structure in {:?}: {}", path, err));
+            for product_id in manifest.assortment.includes {
+                target_ids.insert(product_id);
+            }
+        }
+    }
+
+    if toml_count == 0 {
+        panic!("❌ No .toml package manifests found in '{}'.", config_dir);
+    }
+
+    println!(
+        "🎯 Scoped target '{}' ({} manifests -> {} unique SKUs).",
+        config_dir,
+        toml_count,
+        target_ids.len()
+    );
+    target_ids
+}
 
 /// Parses TOML manifests, resolves product IDs from the canonical index,
 /// and assembles the final KCPS wire payloads for distribution.

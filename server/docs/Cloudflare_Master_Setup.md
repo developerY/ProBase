@@ -152,13 +152,15 @@ Open `SecurityConstants.kt` and pin the 64-character hex **public keys** and **K
 
 ```kotlin
 const val KOCOLOR_ROOT_PUBLIC_KEY = "<64_char_public_key_for_fashion_and_cosmetics>"
-const val KOCOLOR_TRUSTED_KEY_ID = "fashion-prod-01" // Must match manifest.json key_id for fashion & cosmetics
+const val KOCOLOR_FASHION_TRUSTED_KEY_ID = "fashion-prod-01"
+const val KOCOLOR_COSMETICS_TRUSTED_KEY_ID = "cosmetics-prod-01"
+const val KOCOLOR_TRUSTED_KEY_ID = KOCOLOR_FASHION_TRUSTED_KEY_ID
 
 const val ZOENUDE_ROOT_PUBLIC_KEY = "<64_char_public_key_for_zoe_nude>"
-const val ZOENUDE_TRUSTED_KEY_ID = "zoenude-prod-01" // Must match manifest.json key_id for Zoe Nude
+const val ZOENUDE_TRUSTED_KEY_ID = "zoenude-prod-01"
 ```
 
-*(If `deploy_all.sh` signs all three catalogs with a single shared seed, set both public key constants to that same public key and match the single `key_id` emitted in `manifest.json`.)*
+*(If `deploy_all.sh` signs all three catalogs with a single shared seed, set both public key constants to that same public key; `SecurityConstants.TRUSTED_KEYS` maps `fashion-prod-01`, `cosmetics-prod-01`, and `zoenude-prod-01` automatically.)*
 
 ### Step 4: Configure Firebase App Check (Debug & Production)
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Delegate to deploy_cdn.sh
+# Delegate to deploy_all.sh
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-exec "$SCRIPT_DIR/deploy_cdn.sh" "$@"
+exec "$SCRIPT_DIR/deploy_all.sh" "$@"

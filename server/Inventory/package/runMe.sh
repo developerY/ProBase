@@ -3,13 +3,14 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$ROOT"
 
 # Fail fast BEFORE wiping dist/: the optimizer signs every bundle and refuses to
 # run without a seed. Get the seed from your secret manager, never from the repo.
 # See docs/Guides/Deployment_Pipeline_Manual.md for the rotation procedure.
 export KOCOLOR_SIGNING_SEED_HEX="${KOCOLOR_SIGNING_SEED_HEX:?Please export KOCOLOR_SIGNING_SEED_HEX (64 hex chars)}"
-# Requires a valid key_id (e.g. "atelier-prod-01") stamped into manifest.json.
-export KOCOLOR_KEY_ID="${KOCOLOR_KEY_ID:-atelier-prod-01}"
+# Requires a valid key_id (e.g. "fashion-prod-01") stamped into manifest.json.
+export KOCOLOR_KEY_ID="${KOCOLOR_KEY_ID:-fashion-prod-01}"
 
 echo "========================================"
 echo " KoColor Sovereign Distribution Pipeline"

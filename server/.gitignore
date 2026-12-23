@@ -10,7 +10,6 @@ Inventory/adapters/*/Cargo.lock
 # ==========================================
 Inventory/adapters/*/*_staging.json
 Inventory/package/input/ZoeNude/
-Inventory/package/input/package_configs/zoenude-*.toml
 
 # ==========================================
 # Compiled Distribution Packages, Build & Manifests
