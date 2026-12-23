@@ -13,7 +13,8 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.Instant
-import java.time.temporal.ChronoUnit
+import java.time.LocalDate
+import java.time.ZoneId
 import javax.inject.Inject
 
 @HiltViewModel
@@ -37,18 +38,22 @@ class NutritionViewModel @Inject constructor(
 
     private fun getDailyNutritionFlow() = flow {
         val now = Instant.now()
-        val startOfDay = now.truncatedTo(ChronoUnit.DAYS)
+        val zoneId = ZoneId.systemDefault()
+        val startOfDay = LocalDate.now(zoneId).atStartOfDay(zoneId).toInstant()
         val records = nutritionRepository.getNutritionRecords(startOfDay, now)
-        
-        val logs = records.map { 
-            MealLog(
-                id = it.metadata.id,
-                name = it.name ?: "Unknown Food",
-                calories = it.energy?.inKilocalories ?: 0.0,
-                timestamp = it.startTime.toEpochMilli()
-            )
-        }.sortedByDescending { it.timestamp }
-        
+
+        val logs = records
+            .filter { (it.energy?.inKilocalories ?: 0.0) > 0.0 || it.caffeine == null }
+            .map {
+                MealLog(
+                    id = it.metadata.id,
+                    name = it.name ?: "Meal",
+                    calories = it.energy?.inKilocalories ?: 0.0,
+                    timestamp = it.startTime.toEpochMilli()
+                )
+            }
+            .sortedByDescending { it.timestamp }
+
         emit(NutritionUiState.Success(logs.sumOf { it.calories }, logs))
     }
 

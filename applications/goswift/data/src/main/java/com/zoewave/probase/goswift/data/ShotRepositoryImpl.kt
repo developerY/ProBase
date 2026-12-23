@@ -24,4 +24,8 @@ class ShotRepositoryImpl @Inject constructor(
     override suspend fun deleteShot(id: String) {
         shotDao.deleteShot(id)
     }
+
+    override suspend fun deleteAllShots() {
+        shotDao.deleteAllShots()
+    }
 }

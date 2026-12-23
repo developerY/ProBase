@@ -1,88 +1,125 @@
 package com.zoewave.probase.goswift.mobile.settings.ui
 
-
 import android.content.Intent
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material.icons.filled.Watch
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.PermissionController
-import androidx.health.connect.client.permission.HealthPermission
-import androidx.health.connect.client.records.HeartRateRecord
-import androidx.health.connect.client.records.HeartRateVariabilityRmssdRecord
-import androidx.health.connect.client.records.NutritionRecord
-import androidx.health.connect.client.records.SleepSessionRecord
-import androidx.health.connect.client.records.StepsRecord
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zoewave.probase.goswift.data.ThemeMode
+import com.zoewave.probase.goswift.data.caffeine.BodyMeasurementConverter
+import com.zoewave.probase.goswift.data.caffeine.MeasurementUnitSystem
+import java.util.Locale
+import kotlin.math.roundToInt
 
-private const val PRIVACY_POLICY_URL = "https://github.com/developerY/ProBase/blob/main/applications/goswift/Docs/PlayStore/Legal/PRIVACY_POLICY.md"
+private const val PRIVACY_POLICY_URL =
+    "https://github.com/developerY/ProBase/blob/main/applications/goswift/Docs/PlayStore/Legal/PRIVACY_POLICY.md"
 
+@Suppress("UNUSED_PARAMETER")
 @Composable
 fun SettingsUiRoute(
     onNavigateBack: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
-    val uiState by viewModel.uiState.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
-    val healthConnectPermissions = remember {
-        setOf(
-            HealthPermission.getReadPermission(SleepSessionRecord::class),
-            HealthPermission.getReadPermission(HeartRateVariabilityRmssdRecord::class),
-            HealthPermission.getReadPermission(HeartRateRecord::class),
-            HealthPermission.getReadPermission(StepsRecord::class),
-            HealthPermission.getReadPermission(NutritionRecord::class),
-            HealthPermission.getWritePermission(NutritionRecord::class)
-        )
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        viewModel.refreshHealthPermissions()
     }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = PermissionController.createRequestPermissionResultContract()
     ) { grantedPermissions ->
-        if (grantedPermissions.containsAll(healthConnectPermissions)) {
-            Toast.makeText(context, "Health Connect Permissions Granted", Toast.LENGTH_SHORT).show()
+        viewModel.refreshHealthPermissions()
+        val message = if (uiState.requiredHealthPermissions.isNotEmpty() &&
+            grantedPermissions.containsAll(uiState.requiredHealthPermissions)
+        ) {
+            "Health Connect permissions granted"
         } else {
-            Toast.makeText(context, "Health Connect Permissions Updated", Toast.LENGTH_SHORT).show()
+            "Health Connect permissions updated"
         }
+        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
     }
 
     fun requestHealthPermissions() {
-        try {
-            permissionLauncher.launch(healthConnectPermissions)
-        } catch (_: Exception) {
-            val intent = Intent(HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS)
+        val perms = uiState.requiredHealthPermissions
+        if (perms.isNotEmpty() && !uiState.isHealthConnectConnected) {
             try {
-                context.startActivity(intent)
+                permissionLauncher.launch(perms)
+                return
             } catch (_: Exception) {
-                Toast.makeText(context, "Opening Health Connect settings...", Toast.LENGTH_SHORT).show()
+                // Fall back to system Health Connect settings screen
             }
+        }
+        try {
+            context.startActivity(
+                Intent(HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+            )
+        } catch (_: Exception) {
+            Toast.makeText(context, "Health Connect is not available on this device", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -93,49 +130,104 @@ fun SettingsUiRoute(
         }
     }
 
+    LaunchedEffect(uiState.exportJsonPayload) {
+        val payload = uiState.exportJsonPayload ?: return@LaunchedEffect
+        viewModel.clearExportPayload()
+        try {
+            val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                type = "application/json"
+                putExtra(Intent.EXTRA_SUBJECT, "GoSwift Caffeine Logs Export")
+                putExtra(Intent.EXTRA_TEXT, payload)
+            }
+            context.startActivity(
+                Intent.createChooser(shareIntent, "Export GoSwift Caffeine Logs").apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+            )
+        } catch (_: Exception) {
+            Toast.makeText(context, "Unable to open share sheet", Toast.LENGTH_SHORT).show()
+        }
+    }
+
     SettingsUiScreen(
         uiState = uiState,
-        onRequestHealthPermissions = { requestHealthPermissions() },
+        onUpdateThemeMode = viewModel::updateThemeMode,
+        onUnitSystemSelected = viewModel::onUnitSystemSelected,
+        onAgeChanged = viewModel::onAgeChanged,
+        onWeightKgChanged = viewModel::onWeightKgChanged,
+        onHeightCmChanged = viewModel::onHeightCmChanged,
+        onApplySuggestedLimit = viewModel::onApplySuggestedLimit,
         onUpdateMicrodoseQuantum = { viewModel.updateMicrodoseQuantum(MicrodoseQuantum.fromMgText(it)) },
-        onUpdateCaffeineCeiling = { viewModel.updateCaffeineCeiling(it) },
-        onToggleCurfew = { viewModel.toggleCurfew(it) },
-        onToggleOnDeviceInference = { viewModel.toggleOnDeviceInference(it) },
-        onUpdateHrvSensitivity = { viewModel.updateHrvSensitivity(HrvSensitivity.fromLabel(it)) },
-        onTogglePostPrandial = { viewModel.togglePostPrandialResponse(it) },
-        onToggleCalendarAnticipation = { viewModel.toggleCalendarAnticipation(it) },
-        onUpdateHapticPattern = { viewModel.updateHapticPattern(HapticPattern.fromLabel(it)) },
-        onToggleBioPrompts = { viewModel.toggleBioPrompts(it) },
-        onToggleSlumpInterventions = { viewModel.toggleSlumpInterventions(it) },
-        onPurgeCache = { viewModel.purgeCache() },
-        onExportLog = { Toast.makeText(context, "Exporting Clinical PK Log (PDF)...", Toast.LENGTH_SHORT).show() },
-        onCalibrateSensor = { Toast.makeText(context, "Sensor Latency Calibrated (Zero-drift)", Toast.LENGTH_SHORT).show() },
-        onGenerateDebugData = { viewModel.generateDebugData() }
+        onUpdateDailyLimitMg = viewModel::updateDailyLimitMg,
+        onUpdateHalfLifeHours = viewModel::updateHalfLifeHours,
+        onUpdateSleepThresholdMg = viewModel::updateSleepThresholdMg,
+        onUpdateHydrationTargetMl = viewModel::updateHydrationTargetMl,
+        onToggleCurfew = viewModel::toggleCurfew,
+        onToggleOnDeviceInference = viewModel::toggleOnDeviceInference,
+        onToggleHaptics = viewModel::toggleHaptics,
+        onRequestHealthPermissions = ::requestHealthPermissions,
+        onExportLog = viewModel::exportLogsAsJson,
+        onDeleteAllLogs = viewModel::deleteAllLogs,
+        onGenerateDebugData = viewModel::generateDebugData
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsUiScreen(
     uiState: SettingsUiState,
-    onRequestHealthPermissions: () -> Unit,
+    onUpdateThemeMode: (ThemeMode) -> Unit,
+    onUnitSystemSelected: (MeasurementUnitSystem) -> Unit,
+    onAgeChanged: (Int?) -> Unit,
+    onWeightKgChanged: (Double?) -> Unit,
+    onHeightCmChanged: (Double?) -> Unit,
+    onApplySuggestedLimit: (Double, Int?) -> Unit,
     onUpdateMicrodoseQuantum: (String) -> Unit,
-    onUpdateCaffeineCeiling: (Float) -> Unit,
+    onUpdateDailyLimitMg: (Double) -> Unit,
+    onUpdateHalfLifeHours: (Double) -> Unit,
+    onUpdateSleepThresholdMg: (Double) -> Unit,
+    onUpdateHydrationTargetMl: (Int) -> Unit,
     onToggleCurfew: (Boolean) -> Unit,
     onToggleOnDeviceInference: (Boolean) -> Unit,
-    onUpdateHrvSensitivity: (String) -> Unit,
-    onTogglePostPrandial: (Boolean) -> Unit,
-    onToggleCalendarAnticipation: (Boolean) -> Unit,
-    onUpdateHapticPattern: (String) -> Unit,
-    onToggleBioPrompts: (Boolean) -> Unit,
-    onToggleSlumpInterventions: (Boolean) -> Unit,
-    onPurgeCache: () -> Unit,
+    onToggleHaptics: (Boolean) -> Unit,
+    onRequestHealthPermissions: () -> Unit,
     onExportLog: () -> Unit,
-    onCalibrateSensor: () -> Unit,
+    onDeleteAllLogs: () -> Unit,
     onGenerateDebugData: () -> Unit
 ) {
+    var showDeleteConfirmDialog by remember { mutableStateOf(false) }
+
+    if (showDeleteConfirmDialog) {
+        AlertDialog(
+            onDismissRequest = { showDeleteConfirmDialog = false },
+            title = { Text("Delete All Local Logs?") },
+            text = {
+                Text(
+                    "This permanently deletes all ${uiState.loggedShotCount} caffeine intake entries stored in GoSwift on this device. Records previously written to Health Connect can be managed in Android Health Connect settings."
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showDeleteConfirmDialog = false
+                        onDeleteAllLogs()
+                    }
+                ) {
+                    Text("Delete", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteConfirmDialog = false }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF101418))
+            .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp)
@@ -150,20 +242,20 @@ fun SettingsUiScreen(
                 Text(
                     text = "HUMMINGBIRD FUEL",
                     style = MaterialTheme.typography.labelSmall,
-                    color = Color(0xFFFFB4AA),
+                    color = MaterialTheme.colorScheme.primary,
                     letterSpacing = 2.sp
                 )
                 Text(
                     text = "Settings",
                     style = MaterialTheme.typography.headlineLarge,
-                    color = Color(0xFFE1E2E9),
+                    color = MaterialTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.Bold
                 )
             }
             Surface(
-                color = Color(0xFF1C2228),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 shape = RoundedCornerShape(20.dp),
-                border = BorderStroke(1.dp, Color(0xFF41474D))
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
@@ -173,151 +265,219 @@ fun SettingsUiScreen(
                     Box(
                         modifier = Modifier
                             .size(8.dp)
-                            .background(Color(0xFFFF6F61), CircleShape)
+                            .background(
+                                if (uiState.onDeviceInferenceEnabled) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                                CircleShape
+                            )
                     )
                     Text(
-                        text = if (uiState.onDeviceInferenceEnabled) "Engine Active" else "Engine Standby",
+                        text = if (uiState.onDeviceInferenceEnabled) "Trends Active" else "Trends Off",
                         style = MaterialTheme.typography.labelMedium,
-                        color = Color(0xFFE1E2E9)
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 }
             }
         }
 
-        // Profile Section
+        // Section 1: APPEARANCE
+        SectionHeader("APPEARANCE", "Material 3")
         Surface(
-            color = Color(0xFF1C2228),
-            shape = RoundedCornerShape(24.dp),
-            border = BorderStroke(1.dp, Color(0xFF242C34)),
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            shape = RoundedCornerShape(20.dp),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
-                modifier = Modifier.padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                Text(
+                    text = "Theme Mode",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.Bold
+                )
+                val themeModes = listOf(
+                    ThemeMode.SYSTEM to "System",
+                    ThemeMode.DARK to "Dark",
+                    ThemeMode.LIGHT to "Light"
+                )
+                SingleChoiceSegmentedButtonRow(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Surface(
-                            color = Color(0xFFFF6F61),
-                            shape = CircleShape,
-                            modifier = Modifier.size(48.dp)
+                    themeModes.forEachIndexed { index, (mode, label) ->
+                        SegmentedButton(
+                            selected = uiState.themeMode == mode,
+                            onClick = { onUpdateThemeMode(mode) },
+                            shape = SegmentedButtonDefaults.itemShape(index = index, count = themeModes.size),
+                            modifier = Modifier.heightIn(min = 48.dp)
                         ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Text("U", style = MaterialTheme.typography.titleMedium, color = Color(0xFF101418), fontWeight = FontWeight.Bold)
-                            }
+                            Text(label)
                         }
-                        Column {
-                            Text("User Profile", style = MaterialTheme.typography.titleMedium, color = Color(0xFFE1E2E9), fontWeight = FontWeight.Bold)
-                        }
-                    }
-                    IconButton(onClick = { }) {
-                        Icon(Icons.Default.Edit, contentDescription = "Edit Profile", tint = Color(0xFF8B9198))
-                    }
-                }
-
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Surface(
-                        color = Color(0xFF693C00),
-                        shape = RoundedCornerShape(8.dp)
-                    ) {
-                        Text(
-                            "ACTIVE TIER",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Color(0xFFFFDCBE),
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                        )
-                    }
-                    Surface(
-                        color = Color(0xFF242C34),
-                        shape = RoundedCornerShape(8.dp)
-                    ) {
-                        Text(
-                            "High Adherence",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Color(0xFFFEF08A),
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                        )
-                    }
-                }
-
-                HorizontalDivider(color = Color(0xFF242C34))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Column {
-                        Text("Daily Ceiling", style = MaterialTheme.typography.labelSmall, color = Color(0xFF8B9198))
-                        Text("${uiState.caffeineCeilingMg.toInt()} mg/day limit", style = MaterialTheme.typography.bodyMedium, color = Color(0xFFE1E2E9), fontWeight = FontWeight.Bold)
-                    }
-                    Column(horizontalAlignment = Alignment.End) {
-                        Text("Receptor Sensitivity", style = MaterialTheme.typography.labelSmall, color = Color(0xFF8B9198))
-                        Text("High (Adaptive)", style = MaterialTheme.typography.bodyMedium, color = Color(0xFFFDBA74), fontWeight = FontWeight.Bold)
                     }
                 }
             }
         }
 
-        // Section 1: DOSING & PHARMACOKINETICS
-        SectionHeader("DOSING & PHARMACOKINETICS", "PK Model v3.2")
+        // Section 2: PERSONAL REFERENCE CALCULATOR
+        SectionHeader("REFERENCE LIMIT CALCULATOR", "Local Only")
+        CalculatorProfileSection(
+            profile = uiState.calculatorProfile,
+            unitSystem = uiState.unitSystem,
+            configuredDailyLimitMg = uiState.dailyLimitMg,
+            suggestion = uiState.referenceSuggestion,
+            onUnitSystemSelected = onUnitSystemSelected,
+            onAgeChanged = onAgeChanged,
+            onWeightKgChanged = onWeightKgChanged,
+            onHeightCmChanged = onHeightCmChanged,
+            onApplySuggestedLimit = onApplySuggestedLimit
+        )
+
+        // Section 3: PHARMACOKINETICS & DOSING
+        SectionHeader("DOSING & PHARMACOKINETICS", "1-Compartment Decay")
         Surface(
-            color = Color(0xFF1C2228),
+            color = MaterialTheme.colorScheme.surfaceContainer,
             shape = RoundedCornerShape(20.dp),
-            border = BorderStroke(1.dp, Color(0xFF242C34)),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                // Daily Caffeine Limit (50..600 mg)
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Metabolic Profile (Clearance Rate)", style = MaterialTheme.typography.labelMedium, color = Color(0xFF8B9198))
-                    Surface(
-                        color = Color(0xFF161B20),
-                        shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, Color(0xFF242C34)),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(modifier = Modifier.padding(12.dp)) {
-                            Text("Fast Metabolizer", style = MaterialTheme.typography.bodyMedium, color = Color(0xFFE1E2E9), fontWeight = FontWeight.Bold)
-                            Text("4.8h Elimination Half-Life", style = MaterialTheme.typography.labelSmall, color = Color(0xFF8B9198))
-                        }
-                    }
-                }
-
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Default Microdose Quantum", style = MaterialTheme.typography.labelMedium, color = Color(0xFF8B9198))
-                        Text("${uiState.microdoseQuantum.mgText} Target Dose", style = MaterialTheme.typography.labelSmall, color = Color(0xFFFF6F61), fontWeight = FontWeight.Bold)
-                    }
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        QuantumChip("10mg\nGentle", uiState.microdoseQuantum.mgText == "10mg") { onUpdateMicrodoseQuantum("10mg") }
-                        QuantumChip("15mg\nStandard", uiState.microdoseQuantum.mgText == "15mg") { onUpdateMicrodoseQuantum("15mg") }
-                        QuantumChip("20mg\nFocus", uiState.microdoseQuantum.mgText == "20mg") { onUpdateMicrodoseQuantum("20mg") }
-                        QuantumChip("25mg\nSprint", uiState.microdoseQuantum.mgText == "25mg") { onUpdateMicrodoseQuantum("25mg") }
-                    }
-                }
-
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Daily Caffeine Ceiling", style = MaterialTheme.typography.labelMedium, color = Color(0xFF8B9198))
-                        Text("${uiState.caffeineCeilingMg.toInt()} mg", style = MaterialTheme.typography.labelSmall, color = Color(0xFFFDBA74), fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                        Text(
+                            text = "Daily Caffeine Limit",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "${uiState.dailyLimitMg.roundToInt()} mg",
+                            style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = FontFamily.Monospace
+                        )
                     }
                     Slider(
-                        value = uiState.caffeineCeilingMg,
-                        onValueChange = { onUpdateCaffeineCeiling(it) },
-                        valueRange = 40f..250f,
-                        colors = SliderDefaults.colors(
-                            thumbColor = Color(0xFFFF6F61),
-                            activeTrackColor = Color(0xFFFF6F61),
-                            inactiveTrackColor = Color(0xFF242C34)
-                        )
+                        value = uiState.dailyLimitMg.toFloat().coerceIn(50f, 600f),
+                        onValueChange = { onUpdateDailyLimitMg(it.toDouble()) },
+                        valueRange = 50f..600f
                     )
+                }
+
+                // Elimination Half-Life (2.0..10.0 h)
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(
+                            text = "Elimination Half-Life",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = String.format(Locale.US, "%.1f h", uiState.halfLifeHours),
+                            style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
+                            color = MaterialTheme.colorScheme.secondary,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = FontFamily.Monospace
+                        )
+                    }
+                    Text(
+                        text = "Typical healthy adult range is 3.0–7.0 hours (default 5.0 h)",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Slider(
+                        value = uiState.halfLifeHours.toFloat().coerceIn(2f, 10f),
+                        onValueChange = { onUpdateHalfLifeHours(it.toDouble()) },
+                        valueRange = 2f..10f,
+                        steps = 15
+                    )
+                }
+
+                // Sleep Readiness Threshold (15..100 mg)
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(
+                            text = "Sleep Readiness Threshold",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "${uiState.sleepThresholdMg.roundToInt()} mg",
+                            style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = FontFamily.Monospace
+                        )
+                    }
+                    Text(
+                        text = "Estimated remaining caffeine level below which sleep readiness is reached",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Slider(
+                        value = uiState.sleepThresholdMg.toFloat().coerceIn(15f, 100f),
+                        onValueChange = { onUpdateSleepThresholdMg(it.toDouble()) },
+                        valueRange = 15f..100f,
+                        steps = 16
+                    )
+                }
+
+                // Daily Hydration Target (1500..4000 mL)
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(
+                            text = "Daily Hydration Goal",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = BodyMeasurementConverter.formatHydrationTarget(
+                                uiState.hydrationTargetMl,
+                                uiState.unitSystem
+                            ),
+                            style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
+                            color = MaterialTheme.colorScheme.secondary,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = FontFamily.Monospace
+                        )
+                    }
+                    Slider(
+                        value = uiState.hydrationTargetMl.toFloat().coerceIn(1500f, 4000f),
+                        onValueChange = { onUpdateHydrationTargetMl(it.roundToInt()) },
+                        valueRange = 1500f..4000f
+                    )
+                }
+
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+                // Microdose Quantum
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(
+                            text = "Quick Microdose Preset",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "${uiState.microdoseQuantum.mgText} quick-add",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        MicrodoseQuantum.entries.forEach { quantum ->
+                            QuantumChip(
+                                label = quantum.label,
+                                selected = uiState.microdoseQuantum == quantum,
+                                onClick = { onUpdateMicrodoseQuantum(quantum.mgText) }
+                            )
+                        }
+                    }
                 }
 
                 Row(
@@ -325,28 +485,33 @@ fun SettingsUiScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("Smart Curfew Buffer", style = MaterialTheme.typography.bodyMedium, color = Color(0xFFE1E2E9), fontWeight = FontWeight.Bold)
-                        Text("Lockout at 7:00 PM • 4.5h pre-bed shield", style = MaterialTheme.typography.labelSmall, color = Color(0xFF8B9198))
+                    Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                        Text(
+                            text = "Evening Curfew Guardrail",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "Highlight late-day intakes that push clearance past evening sleep window",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                     Switch(
                         checked = uiState.curfewEnabled,
-                        onCheckedChange = { onToggleCurfew(it) },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Color(0xFF101418),
-                            checkedTrackColor = Color(0xFFFF6F61)
-                        )
+                        onCheckedChange = onToggleCurfew
                     )
                 }
             }
         }
 
-        // Section 2: ADAPTIVE NEURAL ENGINE
-        SectionHeader("ADAPTIVE NEURAL ENGINE", "Edge TF-Lite 2.4")
+        // Section 4: PRIVACY, TREND SUMMARY & HEALTH CONNECT
+        SectionHeader("PRIVACY & INTEGRATIONS", "On-Device")
         Surface(
-            color = Color(0xFF1C2228),
+            color = MaterialTheme.colorScheme.surfaceContainer,
             shape = RoundedCornerShape(20.dp),
-            border = BorderStroke(1.dp, Color(0xFF242C34)),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -355,27 +520,31 @@ fun SettingsUiScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
+                    Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text("On-Device Inference", style = MaterialTheme.typography.bodyMedium, color = Color(0xFFE1E2E9), fontWeight = FontWeight.Bold)
-                            Icon(Icons.Default.Lock, contentDescription = null, tint = Color(0xFFFEF08A), modifier = Modifier.size(14.dp))
+                            Text(
+                                text = "On-Device Trend Advisory",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Icon(
+                                imageVector = Icons.Default.Lock,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.secondary,
+                                modifier = Modifier.size(14.dp)
+                            )
                         }
-                        Text("Zero telemetry leaves phone. Sub-8ms latency.", style = MaterialTheme.typography.labelSmall, color = Color(0xFF8B9198))
+                        Text(
+                            text = "Deterministic 7-day caffeine pacing summary computed locally on your device",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                     Switch(
                         checked = uiState.onDeviceInferenceEnabled,
-                        onCheckedChange = { onToggleOnDeviceInference(it) },
-                        colors = SwitchDefaults.colors(checkedThumbColor = Color(0xFF101418), checkedTrackColor = Color(0xFFFF6F61))
+                        onCheckedChange = onToggleOnDeviceInference
                     )
-                }
-
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("HRV Dip Sensitivity", style = MaterialTheme.typography.labelMedium, color = Color(0xFF8B9198))
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SensitivityChip("Low", uiState.hrvSensitivity.label == "Low") { onUpdateHrvSensitivity("Low") }
-                        SensitivityChip("Balanced", uiState.hrvSensitivity.label == "Balanced") { onUpdateHrvSensitivity("Balanced") }
-                        SensitivityChip("Aggressive", uiState.hrvSensitivity.label == "Aggressive") { onUpdateHrvSensitivity("Aggressive") }
-                    }
                 }
 
                 Row(
@@ -383,66 +552,62 @@ fun SettingsUiScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("Post-Prandial Response", style = MaterialTheme.typography.bodyMedium, color = Color(0xFFE1E2E9), fontWeight = FontWeight.Bold)
-                        Text("Prompts hydration + microdose during dips", style = MaterialTheme.typography.labelSmall, color = Color(0xFF8B9198))
-                    }
-                    Switch(
-                        checked = uiState.postPrandialResponseEnabled,
-                        onCheckedChange = { onTogglePostPrandial(it) },
-                        colors = SwitchDefaults.colors(checkedThumbColor = Color(0xFF101418), checkedTrackColor = Color(0xFFFF6F61))
-                    )
-                }
-            }
-        }
-
-        // Section 3: HARDWARE & HEALTH CONNECT
-        SectionHeader("HARDWARE & HEALTH CONNECT", "2 Streams Active")
-        Surface(
-            color = Color(0xFF1C2228),
-            shape = RoundedCornerShape(20.dp),
-            border = BorderStroke(1.dp, Color(0xFF242C34)),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("Connected Telemetry Nodes", style = MaterialTheme.typography.bodyMedium, color = Color(0xFFE1E2E9), fontWeight = FontWeight.Bold)
-                    Text(
-                        "Manage Permissions",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Color(0xFFFF6F61),
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.clickable { onRequestHealthPermissions() }
-                    )
-                }
-
-                NodeItem(Icons.Default.Watch, "Pixel Watch 2", "Continuous HR & PPG", "Live", Color(0xFFFEF08A))
-                NodeItem(Icons.Default.Watch, "Whoop 4.0", "Strain Sync", "Optimal", Color(0xFFFFB4AA))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("Calendar Strain Anticipation", style = MaterialTheme.typography.bodyMedium, color = Color(0xFFE1E2E9), fontWeight = FontWeight.Bold)
-                        Text("Schedules focus primes 20m before deep-work blocks", style = MaterialTheme.typography.labelSmall, color = Color(0xFF8B9198))
+                    Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                        Text(
+                            text = "Tactile Haptic Feedback",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "Subtle confirmation haptics when logging shots and hydration",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                     Switch(
-                        checked = uiState.calendarAnticipationEnabled,
-                        onCheckedChange = { onToggleCalendarAnticipation(it) },
-                        colors = SwitchDefaults.colors(checkedThumbColor = Color(0xFF101418), checkedTrackColor = Color(0xFFFF6F61))
+                        checked = uiState.hapticsEnabled,
+                        onCheckedChange = onToggleHaptics
                     )
+                }
+
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                        Text(
+                            text = "Android Health Connect",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontWeight = FontWeight.Bold
+                        )
+                        val hcStatus = when {
+                            uiState.isHealthConnectConnected -> "Authorized (${uiState.grantedHealthPermissionCount} permissions)"
+                            uiState.hasPartialHealthConnect -> "Partial access (${uiState.grantedHealthPermissionCount} permissions)"
+                            else -> "Optional • Sleep, HR, HRV, Steps, Nutrition & Hydration"
+                        }
+                        Text(
+                            text = hcStatus,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = onRequestHealthPermissions,
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text("Manage", style = MaterialTheme.typography.labelMedium)
+                    }
                 }
 
                 Surface(
-                    color = Color(0xFF161B20),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
                     shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, Color(0xFF242C34)),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -450,113 +615,127 @@ fun SettingsUiScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Icon(Icons.Default.Shield, contentDescription = null, tint = Color(0xFFFEF08A), modifier = Modifier.size(20.dp))
+                        Icon(
+                            imageVector = Icons.Default.Shield,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.secondary,
+                            modifier = Modifier.size(20.dp)
+                        )
                         Column {
-                            Text("Zero Biometric Egress", style = MaterialTheme.typography.bodyMedium, color = Color(0xFFE1E2E9), fontWeight = FontWeight.Bold)
-                            Text("Hardware Keystore AES-256 GCM encrypted", style = MaterialTheme.typography.labelSmall, color = Color(0xFF8B9198))
+                            Text(
+                                text = "Local Sandbox & Privacy Wall",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = "Health Connect records and calculator profile measurements never leave your device.",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                     }
                 }
             }
         }
 
-        // Section 4: TACTILE & BIO-PROMPTS
-        SectionHeader("TACTILE & BIO-PROMPTS", "Haptics Engine")
+        // Section 5: DATA PORTABILITY, DELETION & DISCLAIMER
+        SectionHeader("DATA & WELLNESS DISCLOSURE", "${uiState.loggedShotCount} Logs")
         Surface(
-            color = Color(0xFF1C2228),
+            color = MaterialTheme.colorScheme.surfaceContainer,
             shape = RoundedCornerShape(20.dp),
-            border = BorderStroke(1.dp, Color(0xFF242C34)),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Wrist Haptic Pattern (Double Tap)", style = MaterialTheme.typography.labelMedium, color = Color(0xFF8B9198))
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        HapticChip("Subtle", uiState.hapticPattern.label == "Subtle") { onUpdateHapticPattern("Subtle") }
-                        HapticChip("Crisp", uiState.hapticPattern.label == "Crisp") { onUpdateHapticPattern("Crisp") }
-                        HapticChip("Triple-Pulse", uiState.hapticPattern.label == "Triple-Pulse") { onUpdateHapticPattern("Triple-Pulse") }
-                    }
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("Ambient Always-On Prompts", style = MaterialTheme.typography.bodyMedium, color = Color(0xFFE1E2E9), fontWeight = FontWeight.Bold)
-                        Text("Glanceable fuel status on Android lock screen", style = MaterialTheme.typography.labelSmall, color = Color(0xFF8B9198))
-                    }
-                    Switch(
-                        checked = uiState.bioPromptsEnabled,
-                        onCheckedChange = { onToggleBioPrompts(it) },
-                        colors = SwitchDefaults.colors(checkedThumbColor = Color(0xFF101418), checkedTrackColor = Color(0xFFFF6F61))
-                    )
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("Critical Slump Interventions", style = MaterialTheme.typography.bodyMedium, color = Color(0xFFE1E2E9), fontWeight = FontWeight.Bold)
-                        Text("Bypasses Do Not Disturb for critical tasks", style = MaterialTheme.typography.labelSmall, color = Color(0xFF8B9198))
-                    }
-                    Switch(
-                        checked = uiState.slumpInterventionsEnabled,
-                        onCheckedChange = { onToggleSlumpInterventions(it) },
-                        colors = SwitchDefaults.colors(checkedThumbColor = Color(0xFF101418), checkedTrackColor = Color(0xFFFF6F61))
-                    )
-                }
-            }
-        }
-
-        // Section 5: DIAGNOSTICS & DATA
-        SectionHeader("DIAGNOSTICS & DATA", "")
-        Surface(
-            color = Color(0xFF1C2228),
-            shape = RoundedCornerShape(20.dp),
-            border = BorderStroke(1.dp, Color(0xFF242C34)),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Button(
-                    onClick = { onExportLog() },
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF242C34), contentColor = Color(0xFFFF6F61)),
+                    onClick = onExportLog,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                    ),
                     shape = RoundedCornerShape(12.dp)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Text("EXPORT LOG (JSON / PDF)", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                        Text("Export Caffeine Logs (JSON)", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                    }
+                }
+
+                OutlinedButton(
+                    onClick = { showDeleteConfirmDialog = true },
+                    enabled = uiState.loggedShotCount > 0,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Icon(
+                            imageVector = Icons.Default.DeleteForever,
+                            contentDescription = null,
+                            tint = if (uiState.loggedShotCount > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            text = "Delete All Local Logs",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = if (uiState.loggedShotCount > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
                 }
 
                 if (com.zoewave.probase.goswift.mobile.settings.BuildConfig.DEBUG) {
-                    Button(
-                        onClick = { onGenerateDebugData() },
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF693C00), contentColor = Color(0xFFFDBA74)),
+                    OutlinedButton(
+                        onClick = onGenerateDebugData,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                         shape = RoundedCornerShape(12.dp)
                     ) {
-                        Text("Generate 3 Weeks of Seed Data", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                        Text(
+                            text = "Generate 3 Weeks of Seed Data (Debug)",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
                 }
 
-                DiagnosticRow("Calibrate Sensor Latency", "Zero-drift clock sync with Bluetooth nodes") { onCalibrateSensor() }
-                HorizontalDivider(color = Color(0xFF242C34))
-                DiagnosticRow("Purge Local Inference-Cache", "0.0MB stored on-device") { onPurgeCache() }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(12.dp),
+                        verticalAlignment = Alignment.Top,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Info,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            text = "General Wellness Disclaimer: GoSwift provides informational estimates based on standard pharmacokinetic decay formulas for general lifestyle tracking only. Values are not medical advice and do not reflect actual physiological concentrations.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+
                 PrivacyPolicyLink()
+
                 Text(
-                    "Hummingbird OS v2.4.1 (Build 8904)",
+                    text = "GoSwift v0.1.0-alpha01 (Open Testing)",
                     style = MaterialTheme.typography.labelSmall,
-                    color = Color(0xFF8B9198),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontFamily = FontFamily.Monospace,
-                    fontSize = 10.sp
+                    fontSize = 11.sp,
+                    modifier = Modifier.align(Alignment.CenterHorizontally)
                 )
+                Spacer(modifier = Modifier.height(4.dp))
             }
         }
     }
@@ -572,7 +751,7 @@ fun SectionHeader(title: String, subtitle: String) {
         Text(
             text = title,
             style = MaterialTheme.typography.labelSmall,
-            color = Color(0xFFFFB4AA),
+            color = MaterialTheme.colorScheme.primary,
             fontFamily = FontFamily.Monospace,
             fontWeight = FontWeight.Bold
         )
@@ -580,7 +759,7 @@ fun SectionHeader(title: String, subtitle: String) {
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.labelSmall,
-                color = Color(0xFF8B9198),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontFamily = FontFamily.Monospace
             )
         }
@@ -590,110 +769,45 @@ fun SectionHeader(title: String, subtitle: String) {
 @Composable
 fun RowScope.QuantumChip(label: String, selected: Boolean, onClick: () -> Unit) {
     Surface(
-        color = if (selected) Color(0xFFFF6F61) else Color(0xFF161B20),
+        color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
         shape = RoundedCornerShape(12.dp),
-        border = if (!selected) BorderStroke(1.dp, Color(0xFF242C34)) else null,
-        modifier = Modifier.weight(1f).clickable { onClick() }
+        border = BorderStroke(
+            width = 1.dp,
+            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+        ),
+        modifier = Modifier
+            .weight(1f)
+            .heightIn(min = 48.dp)
+            .clickable { onClick() }
     ) {
-        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(vertical = 10.dp)) {
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(vertical = 10.dp, horizontal = 4.dp)) {
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
-                color = if (selected) Color(0xFF101418) else Color(0xFFE1E2E9),
+                color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                textAlign = TextAlign.Center
             )
         }
-    }
-}
-
-@Composable
-fun RowScope.SensitivityChip(label: String, selected: Boolean, onClick: () -> Unit) {
-    Surface(
-        color = if (selected) Color(0xFF693C00) else Color(0xFF161B20),
-        shape = RoundedCornerShape(10.dp),
-        border = BorderStroke(1.dp, if (selected) Color(0xFFFDBA74) else Color(0xFF242C34)),
-        modifier = Modifier.weight(1f).clickable { onClick() }
-    ) {
-        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(vertical = 8.dp)) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                color = if (selected) Color(0xFFFDBA74) else Color(0xFF8B9198),
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
-            )
-        }
-    }
-}
-
-@Composable
-fun RowScope.HapticChip(label: String, selected: Boolean, onClick: () -> Unit) {
-    Surface(
-        color = if (selected) Color(0xFFFF6F61) else Color(0xFF161B20),
-        shape = RoundedCornerShape(10.dp),
-        border = BorderStroke(1.dp, if (selected) Color(0xFFFF6F61) else Color(0xFF242C34)),
-        modifier = Modifier.weight(1f).clickable { onClick() }
-    ) {
-        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(vertical = 8.dp)) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                color = if (selected) Color(0xFF101418) else Color(0xFF8B9198),
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
-            )
-        }
-    }
-}
-
-@Composable
-fun NodeItem(icon: ImageVector, title: String, subtitle: String, status: String, statusColor: Color) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Icon(icon, contentDescription = null, tint = Color(0xFFE1E2E9), modifier = Modifier.size(20.dp))
-            Column {
-                Text(title, style = MaterialTheme.typography.bodyMedium, color = Color(0xFFE1E2E9), fontWeight = FontWeight.Bold)
-                Text(subtitle, style = MaterialTheme.typography.labelSmall, color = Color(0xFF8B9198))
-            }
-        }
-        Text(status, style = MaterialTheme.typography.labelSmall, color = statusColor, fontWeight = FontWeight.Bold)
-    }
-}
-
-@Composable
-fun DiagnosticRow(title: String, subtitle: String, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = { onClick() }),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyMedium, color = Color(0xFFE1E2E9), fontWeight = FontWeight.Bold)
-            Text(subtitle, style = MaterialTheme.typography.labelSmall, color = Color(0xFF8B9198))
-        }
-        Icon(Icons.Default.ChevronRight, contentDescription = null, tint = Color(0xFF8B9198))
     }
 }
 
 @Composable
 fun PrivacyPolicyLink() {
-    val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
-    androidx.compose.foundation.layout.Row(
-        modifier = androidx.compose.ui.Modifier.fillMaxWidth().clickable(onClick = {
-            uriHandler.openUri(PRIVACY_POLICY_URL)
-        }),
-        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
-        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+    val uriHandler = LocalUriHandler.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { uriHandler.openUri(PRIVACY_POLICY_URL) },
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        androidx.compose.material3.Text(
+        Text(
             text = "Privacy Policy",
-            style = androidx.compose.material3.MaterialTheme.typography.labelMedium,
-            color = androidx.compose.ui.graphics.Color(0xFF8B9198),
-            textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline,
-            modifier = androidx.compose.ui.Modifier.padding(vertical = 16.dp)
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.primary,
+            textDecoration = TextDecoration.Underline,
+            modifier = Modifier.padding(vertical = 8.dp)
         )
     }
 }

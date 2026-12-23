@@ -7,4 +7,5 @@ interface ShotRepository {
     fun getAllShots(): Flow<List<CaffeineShot>>
     suspend fun addShot(shot: CaffeineShot)
     suspend fun deleteShot(id: String)
+    suspend fun deleteAllShots()
 }

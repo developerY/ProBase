@@ -1,34 +1,47 @@
 # GoSwift System Architecture (SDS)
 
+- **Last Updated:** 2026-12-23
+- **Release Target:** `0.1.0-alpha01` (Mobile `versionCode = 1001`, Wear OS `versionCode = 2001`)
+
 ## 1. Overview
-GoSwift is a local-first, privacy-focused caffeine and energy tracking application. The system consists of an Android mobile application and a Wear OS companion application. It strictly adheres to Modern Android Development (MAD) principles, relying on Jetpack Compose, Kotlin Coroutines, Hilt (Dependency Injection), and Room (SQLite Persistence).
+GoSwift is a local-first, privacy-focused caffeine, hydration, and general wellness pacing application consisting of an Android smartphone/tablet/foldable application and a Wear OS companion application. It adheres to Modern Android Development (MAD) standards using Jetpack Compose, Material 3, Jetpack Navigation 3, Kotlin Coroutines/Flow, Hilt (KSP), Jetpack DataStore, and Room 3 (`androidx.room3` with `BundledSQLiteDriver`).
 
-## 2. Module Topology
-The application leverages a multi-module architecture to enforce separation of concerns and build time optimization:
+## 2. Module Topology (`applications/goswift`)
+GoSwift is structured into 14 Gradle subprojects to enforce clean architectural boundaries and parallel build execution:
 
-* **`apps/mobile`**: The primary smartphone application host. Wires the `GoSwiftMainScreen`, adaptive navigation suite (`NavigationSuiteScaffold`), and application theme.
-* **`apps/wear`**: The Wear OS companion host. Utilizes `androidx.wear.compose` to deliver glanceable caffeine tracking and quick-logging on the wrist.
-* **`data`**: The centralized repository layer. Handles data orchestration between the local database, AndroidX Health Connect, and DataStore preferences. Contains the core deterministic `CaffeineDecayEngine`.
-* **`database`**: The Room persistence implementation. Contains entities (`ShotEntity`), DAOs, and database migrations.
-* **`model`**: Pure Kotlin domain models (e.g., `CaffeineShot`) completely decoupled from Android frameworks.
-* **`features/*`**: Independent UI modules mapping to specific user journeys:
-    * `home`: The Live Fuel Dashboard and Caffeine Remaining Ring.
-    * `shots`: Daily schedule timeline, past log history, and Bounded AI advisory integration.
-    * `settings`: Pharmacokinetic configuration (half-life, limits), theme selection, and AI opt-in consent.
-    * `healthsync`: Health Connect permission onboarding and data bridging.
+* **Shared Core Modules**
+  * `:applications:goswift:model`: Pure Kotlin domain models (`CaffeineShot`) with zero Android framework dependencies.
+  * `:applications:goswift:database`: Room 3 (`androidx.room3`) SQLite persistence (`GoSwiftDatabase` v1, exported schema `schemas/.../1.json`, `ShotEntity`, `ShotDao` with `getAllShots`, `insertShot`, `deleteShot`, `deleteAllShots`).
+  * `:applications:goswift:data`: Centralized repository and domain math layer:
+    * `caffeine/`: `DeterministicCaffeineDecayEngine`, `PharmacokineticConfig`, `ReferenceLimitCalculator`, `UserCalculatorProfile`, `BodyMeasurementConverter`, and `CaffeineAdvisoryAiService` (`DeterministicAdvisoryFallback` + `SanitizedCaffeineTrendPayload`).
+    * `health/`: `HealthRepository` & `HealthConnectRepositoryImpl` (8 declared Health Connect permissions, 30-day foreground clamp, sleep stage aggregation).
+    * `PreferencesRepositoryImpl` & `ThemeRepositoryImpl` (Jetpack DataStore persistence), `ShotRepositoryImpl`, `HydrationRepositoryImpl`, and `NutritionRepositoryImpl` (with local timezone offset resolution and caffeine `NutritionRecord` dual-write).
+  * `:applications:goswift:features:main`: Shared `@Serializable` Jetpack Navigation 3 route keys (`GoSwiftDestination`: `Home`, `Schedule`, `Log`, `HealthSync`, `Settings`).
+
+* **Mobile Application (`:applications:goswift:apps:mobile`)**
+  * Host shell wiring `MainActivity` (including Health Connect rationale intent routing), `GoSwiftTheme` (Light/Dark/System Material 3 schemes and `tnum` tabular numerals), and `GoSwiftMainScreen` (`NavigationSuiteScaffold` + `NavDisplay` with `rememberSaveable` backstack and ordered `rememberSaveableStateHolderNavEntryDecorator` → `rememberViewModelStoreNavEntryDecorator`).
+  * `:apps:mobile:features:home`: Live Fuel Dashboard with multi-segment `CaffeineRemainingRing`, transparent `"Estimated caffeine remaining"` readout, sleep-ready clearance projection, quick caffeine & water logging, Health Connect context cards, and dismissible first-launch General Wellness Disclaimer banner.
+  * `:apps:mobile:features:shots`: Schedule & Intake History screen with 24-hour clearance sparkline (logged vs. planned), on-device 7-day trend advisory card, custom/planned dose dialog, per-entry deletion, and Today / Yesterday / Earlier History grouping; also provides `AddShotUiRoute` (`CaffeineClock` + presets + custom input).
+  * `:apps:mobile:features:input`: Unified `Log` tab container combining **Caffeine** (`AddShotUiRoute`), **Hydration** (`HydrationRoute`), and **Nutrition** (`NutritionUiRoute`).
+  * `:apps:mobile:features:nutrition`: Daily meal calorie logger backed by Health Connect `NutritionRecord` (filtering zero-calorie caffeine dual-writes from meal lists).
+  * `:apps:mobile:features:healthsync`: Real-time Health Connect permission onboarding, partial/full authorization state, sleep duration & Deep/REM stages, Heart Rate & HRV, daily steps, write-back status, permission revocation, and Privacy Policy link.
+  * `:apps:mobile:features:settings`: Theme selector (`System`/`Dark`/`Light`), `CalculatorProfileSection` (Metric/Imperial age/weight/height reference calculator), PK sliders (Daily Limit `50–600 mg`, Half-Life `2.0–10.0 h`, Sleep Threshold `15–100 mg`, Hydration Goal `1500–4000 mL`), Microdose Quantum selector, Health Connect permission manager, JSON log export (`ACTION_SEND`), `"Delete All Local Logs"` confirmation dialog, `BuildConfig.DEBUG`-gated seed generator, and Non-Medical General Wellness disclosure.
+
+* **Wear OS Companion (`:applications:goswift:apps:wear`)**
+  * Host shell using `androidx.wear.compose.material3` (`AppScaffold`), `androidx.wear.compose.navigation3` (`SwipeDismissableSceneStrategy`), and saveable `NavDisplay` backstack.
+  * `:apps:wear:features:home`: Glanceable wrist dashboard powered by `DeterministicCaffeineDecayEngine` and `PreferencesRepository`, displaying estimated remaining caffeine, daily intake vs. limit, sleep-ready time, water intake vs. goal, sleep duration, steps, and calories.
+  * `:apps:wear:features:input`: `NonCancellable` quick-log actions for Caffeine (`20 / 40 / 80 mg` with Health Connect dual-write), Water (`250 / 500 mL`), and Meals (`200 / 500 kcal`).
 
 ## 3. Data Flow & State Management
-GoSwift employs Unidirectional Data Flow (UDF) via the Model-View-Intent (MVI) pattern:
-1. **UI Layer**: Jetpack Compose observes `StateFlow<UiState>` exposed by Hilt ViewModels.
-2. **Intent**: User actions trigger `UiEvent` objects processed by the ViewModel.
-3. **Data Layer**: Repositories (`ShotRepository`, `PreferencesRepository`) return Kotlin `Flow`s representing the single source of truth.
-4. **Domain Layer**: The `DeterministicCaffeineDecayEngine` acts as a pure function, computing instantaneous caffeine levels across timestamps.
+GoSwift enforces Unidirectional Data Flow (UDF):
+1. **UI Layer**: Stateless Compose screens render `StateFlow<UiState>` collected via `collectAsStateWithLifecycle()` and emit user intents/callbacks to Hilt `@HiltViewModel` instances.
+2. **Single Source of Truth**: All caffeine records flow reactively from Room 3 (`ShotRepository.getAllShots()`), and all user parameters flow from Jetpack DataStore (`PreferencesRepository`).
+3. **Deterministic Domain Evaluation**: Both Mobile and Wear OS compute decay snapshots exclusively through `CaffeineDecayEngine`, ensuring identical clearance math across form factors.
 
-## 4. Bounded AI Architecture
-To ensure deterministic execution and prevent hallucination of clinical data, AI is strictly bounded:
-* **Privacy Wall**: Health Connect data (heart rate, sleep, steps) is strictly isolated to `data/health`. The `SanitizedCaffeineTrendPayload` explicitly guarantees no bio-telemetry crosses into the AI service.
-* **Deterministic Fallback**: If the user revokes cloud consent, goes offline, or disables AI, the `CaffeineAdvisoryAiService` automatically falls back to a safe, offline `DeterministicAdvisoryFallback`.
+## 4. Bounded Advisory & Privacy Wall
+* **Strict Isolation**: Health Connect records (`data/health`) and `UserCalculatorProfile` measurements are never passed into `CaffeineAdvisoryAiService`.
+* **Deterministic On-Device Summary**: In `v0.1.0-alpha01`, `DeterministicAdvisoryFallback` is bound as the production `CaffeineAdvisoryAiService`, generating instant, 100% offline 7-day pacing summaries without network dependencies or LLM hallucination risk.
 
-## 5. Security & Isolation
-* **Local-First**: No centralized backend. Data never leaves the user's device unless explicitly exported or processed via a consented, ephemeral AI proxy.
-* **Backup Exclusion**: `allowBackup="false"` and explicit `data_extraction_rules.xml` ensure sensitive user telemetry is not silently synchronized to cloud accounts.
+## 5. Security & Backup Hardening
+* Both Mobile and Wear OS manifests enforce `android:allowBackup="false"`, `data_extraction_rules.xml`, and `backup_rules.xml` excluding `database`, `sharedpref`, and `datastore/` files from cloud backup and device transfer.
+* Both Mobile and Wear OS release builds enable R8 shrinking, obfuscation, and resource shrinking (`isMinifyEnabled = true`, `isShrinkResources = true`) with Room 3 and Navigation 3 keep rules.

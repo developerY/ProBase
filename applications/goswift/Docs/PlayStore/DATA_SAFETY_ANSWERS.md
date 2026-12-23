@@ -1,16 +1,25 @@
 # Google Play Data Safety Form Answers
 
+**Last Updated:** 2026-12-23
+**Target Release:** `v0.1.0-alpha01` (Mobile `versionCode = 1001`, Wear OS `versionCode = 2001`)
+
 1. **Does your app collect or share any of the required user data types?**
-   No. GoSwift processes data on-device. If the user explicitly opts into the Cloud AI feature, a sanitized, anonymous payload of basic numbers (with no PII, Account Info, or Health Data) is generated. Because no Health/Fitness data, identifiable data, or personal info is collected off-device, the app does not "collect" data per Google's definition (off-device transmission). 
+   **No.** GoSwift is a local-first application that stores and processes user logs, preferences, optional Reference Limit Calculator inputs (age, weight, height), and Health Connect records exclusively on the user's device.
+   - In `v0.1.0-alpha01` Open Testing, the 7-day trend summary runs **100% on-device** (`DeterministicAdvisoryFallback`) with zero network transmission.
+   - Even when an optional future Cloud AI provider is bound, a compile-time `SanitizedCaffeineContext` Privacy Wall restricts payloads to anonymous numeric caffeine aggregates (stripped of PII, account identifiers, calculator profile fields, and all Health Connect records). Because no personal, identifiable, or Health Connect data is transmitted off-device, GoSwift does not "collect" or "share" required user data types under Google Play's Data Safety definition.
 
 2. **Is all of the user data collected by your app encrypted in transit?**
-   Yes. The optional Cloud AI request operates strictly over HTTPS.
+   **Yes / N/A (No data collected).** Network cleartext traffic is disabled (`usesCleartextTraffic="false"` in release), and any future opt-in Cloud AI request operates strictly over TLS/HTTPS.
 
 3. **Do you provide a way for users to request that their data be deleted?**
-   Yes. Because GoSwift is a local-first application, users can delete all of their data instantly by clearing the app's data in system settings or uninstalling the app.
+   **Yes.** Because GoSwift stores data exclusively on-device with Android cloud backups disabled (`android:allowBackup="false"` and explicit `database` + `datastore/` exclusion rules), users have immediate self-service deletion:
+   - **In-App One-Tap Wipe:** Open **Settings → Delete All Local Logs** to permanently erase all local Room caffeine logs.
+   - **Per-Entry Deletion:** Delete individual caffeine entries directly from the **Schedule** timeline.
+   - **System Storage Wipe / Uninstall:** Clear app storage in **Android Settings → Apps → GoSwift → Storage & cache → Clear storage**, or uninstall GoSwift to permanently remove both the SQLite database and Jetpack DataStore preferences.
 
-## Data Types (Health Connect)
-- **Health info (Health Connect)**: Processed On-Device only. Not transmitted off-device. Not shared. Purpose: App functionality.
-- **Fitness info (Health Connect)**: Processed On-Device only. Not transmitted off-device. Not shared. Purpose: App functionality.
+## Data Types (On-Device Processing Summary)
+- **Health info (Health Connect — Sleep, Heart Rate, HRV, Nutrition, Hydration):** Processed On-Device only. Never transmitted off-device. Never shared with third parties. Purpose: App functionality.
+- **Fitness info (Health Connect — Steps):** Processed On-Device only. Never transmitted off-device. Never shared with third parties. Purpose: App functionality.
+- **Optional Calculator Profile (Age, Weight, Height in Jetpack DataStore):** Stored On-Device only (`files/datastore/goswift_preferences.preferences_pb`, excluded from cloud backup). Used solely on-device to compute an informational weight-based daily caffeine reference limit. Never transmitted off-device.
 
-*Note: Since Health Connect data never leaves the user's device, under Google Play's Data Safety guidelines, this data is not considered "Collected" or "Shared."*
+*Note: Under Google Play's Data Safety guidelines, data processed exclusively on the user's device and never transmitted off-device is not classified as "Collected" or "Shared."*

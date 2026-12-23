@@ -16,4 +16,7 @@ interface ShotDao {
 
     @Query("DELETE FROM shots WHERE id = :id")
     suspend fun deleteShot(id: String)
+
+    @Query("DELETE FROM shots")
+    suspend fun deleteAllShots()
 }
