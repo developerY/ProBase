@@ -1,0 +1,13 @@
+[package_metadata]
+id = "mac-lips"
+name = "MAC Lipstick Collection"
+description = "Iconic matte and satin finishes from MAC Cosmetics."
+publisher = "MAC Cosmetics"
+pack_type = "COSMETICS"
+version = 1
+
+[assortment]
+includes = [
+    "mac-lip-rubywoo",
+    "mac-lip-velvetteddy"
+]

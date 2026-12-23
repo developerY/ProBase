@@ -20,16 +20,19 @@ echo "📝 Writing Cloudflare _headers file..."
 cat << 'HEADERS' > "$DIST_DIR/_headers"
 /*
   Access-Control-Allow-Origin: *
-/inventory/dist/assets/*
-  Cache-Control: public, max-age=31536000, immutable
+/inventory/dist/*manifest.json
+  Content-Type: application/json
+  Cache-Control: public, max-age=0, must-revalidate
 /inventory/dist/*.kpkg
+  Content-Type: application/octet-stream
+  Cache-Control: public, max-age=0, must-revalidate
+/inventory/dist/search_index.json
+  Content-Type: application/json
+  Cache-Control: public, max-age=0, must-revalidate
+/inventory/dist/assets/*
   Cache-Control: public, max-age=31536000, immutable
 /inventory/dist/notes/*
   Cache-Control: public, max-age=31536000, immutable
-/inventory/dist/search_index.json
-  Cache-Control: public, max-age=300
-/inventory/dist/*manifest.json
-  Cache-Control: public, max-age=300
 HEADERS
 
 echo "🚀 Deploying to Cloudflare Pages (zoenude-cdn)..."
