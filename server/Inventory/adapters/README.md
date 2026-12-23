@@ -18,7 +18,11 @@ That staging file is then consumed by the Rust Normalization Compiler (Phase 2).
 *   **Type:** Unstructured Text / AI-Parsed
 *   **Usage:** Parses MAC's plain-text AI endpoint (`/llms-full.txt`). Since the data lacks strict JSON framing and HEX codes, this adapter uses a server-side Gemini prompt (via `tokio`) to extract shade names, infer HEX codes, and output the canonical schema.
 
-### 3. Generic Template (`/generic`)
+### 3. LunaSea Cosmetics (`/lunasea`)
+*   **Type:** Shopify GraphQL / Deterministic
+*   **Usage:** Queries the Shopify GraphQL Admin API to extract product tags and variant metadata. It maps custom tags to KoColor's taxonomy and extracts precise HEX codes from variant metafields, ensuring a clean sync without AI reliance.
+
+### 4. Generic Template (`/generic`)
 *   **Type:** Boilerplate
 *   **Usage:** Copy this directory when onboarding a new brand (e.g., Sephora, Fenty, Nike). It contains the standard Rust structs (`#[derive(Serialize, Deserialize)]`), async runtime (`#[tokio::main]`), and file I/O scaffolding required to integrate with the compiler.
 
