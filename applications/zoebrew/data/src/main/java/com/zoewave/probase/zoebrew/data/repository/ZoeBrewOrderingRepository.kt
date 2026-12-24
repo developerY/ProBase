@@ -24,18 +24,17 @@ import com.zoewave.probase.zoebrew.model.ServiceMode
 import com.zoewave.probase.zoebrew.model.SupportCase
 import com.zoewave.probase.zoebrew.model.SupportIssueType
 import com.zoewave.probase.zoebrew.model.ZoeBrewLocation
-import java.util.UUID
-import javax.inject.Inject
-import javax.inject.Singleton
-import kotlin.math.roundToLong
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import java.util.UUID
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlin.math.roundToLong
 
 sealed interface PlaceOrderResult {
     data class Confirmed(val order: Order, val wasDeduplicated: Boolean = false) : PlaceOrderResult
@@ -47,28 +46,29 @@ class ZoeBrewOrderingRepository @Inject constructor(
     private val dao: ZoeBrewDao,
     private val catalogRepository: ZoeBrewCatalogSyncRepository,
     private val preferencesRepository: ZoeBrewPreferencesRepository,
-    @ZoeBrewJson private val json: Json
+    @ZoeBrewJson private val json: Json,
+    private val monitor: DataCorruptionMonitor
 ) {
     private val checkoutMutex = Mutex()
 
     companion object {
-        private const val SF_TAX_RATE = 0.094118 // Matches $10.20 taxable -> $0.96 estimated tax
+         // Matches $10.20 taxable -> $0.96 estimated tax
     }
 
     val cartItemsFlow: Flow<List<CartItem>> = dao.observeCartItems().map { rows ->
-        rows.mapNotNull { runCatching { json.decodeFromString<CartItem>(it.payloadJson) }.getOrNull() }
+        rows.mapNotNull { try { json.decodeFromString<CartItem>(it.payloadJson) } catch (e: Exception) { monitor.reportCorruption(e); null } }
     }
 
     val ordersFlow: Flow<List<Order>> = dao.observeOrders().map { rows ->
-        rows.mapNotNull { runCatching { json.decodeFromString<Order>(it.payloadJson) }.getOrNull() }
+        rows.mapNotNull { try { json.decodeFromString<Order>(it.payloadJson) } catch (e: Exception) { monitor.reportCorruption(e); null } }
     }
 
     val pointsTransactionsFlow: Flow<List<PointsTransaction>> = dao.observePointsTransactions().map { rows ->
-        rows.mapNotNull { runCatching { json.decodeFromString<PointsTransaction>(it.payloadJson) }.getOrNull() }
+        rows.mapNotNull { try { json.decodeFromString<PointsTransaction>(it.payloadJson) } catch (e: Exception) { monitor.reportCorruption(e); null } }
     }
 
     val favoritesFlow: Flow<List<FavoriteDrinkPreset>> = dao.observeFavorites().map { rows ->
-        rows.mapNotNull { runCatching { json.decodeFromString<FavoriteDrinkPreset>(it.payloadJson) }.getOrNull() }
+        rows.mapNotNull { try { json.decodeFromString<FavoriteDrinkPreset>(it.payloadJson) } catch (e: Exception) { monitor.reportCorruption(e); null } }
     }
 
     val completedAcademyLessonIdsFlow: Flow<Set<String>> = dao.observeAcademyProgress().map { rows ->
@@ -80,7 +80,7 @@ class ZoeBrewOrderingRepository @Inject constructor(
     }
 
     val supportCasesFlow: Flow<List<SupportCase>> = dao.observeSupportCases().map { rows ->
-        rows.mapNotNull { runCatching { json.decodeFromString<SupportCase>(it.payloadJson) }.getOrNull() }
+        rows.mapNotNull { try { json.decodeFromString<SupportCase>(it.payloadJson) } catch (e: Exception) { monitor.reportCorruption(e); null } }
     }
 
     val selectedLocationFlow: Flow<ZoeBrewLocation?> = combine(
@@ -133,7 +133,7 @@ class ZoeBrewOrderingRepository @Inject constructor(
             0L
         }
         val taxable = (subtotal - discount).coerceAtLeast(0L)
-        val estimatedTax = (taxable * SF_TAX_RATE).roundToLong()
+        val estimatedTax = (taxable * (resolvedLocation?.taxRate ?: 0.094118)).roundToLong()
         val total = taxable + estimatedTax
 
         CartQuote(
@@ -156,8 +156,11 @@ class ZoeBrewOrderingRepository @Inject constructor(
         selectedOptionsByGroup: Map<String, List<String>>,
         quantity: Int = 1,
         editingCartItemId: String? = null
-    ): CartItem {
+    ): Result<CartItem> {
         val evaluated = CustomizationCalculator.evaluate(product, selectedOptionsByGroup)
+        if (!evaluated.isValid) {
+            return Result.failure(IllegalArgumentException(evaluated.groupErrors.values.firstOrNull() ?: "Invalid customization"))
+        }
         val itemId = editingCartItemId ?: "cart_${UUID.randomUUID().toString().take(8)}"
         val cartItem = CartItem(
             cartItemId = itemId,
@@ -182,7 +185,7 @@ class ZoeBrewOrderingRepository @Inject constructor(
                 payloadJson = json.encodeToString(cartItem)
             )
         )
-        return cartItem
+        return Result.success(cartItem)
     }
 
     suspend fun updateCartItemQuantity(cartItemId: String, delta: Int) {
@@ -243,8 +246,8 @@ class ZoeBrewOrderingRepository @Inject constructor(
         val paymentMethod = preferencesRepository.selectedPaymentMethodFlow.first()
         val session = preferencesRepository.customerSessionFlow.first()
         val nowMs = System.currentTimeMillis()
-        val shortNumericCode = ((nowMs % 8999L) + 1000L).toString()
-        val orderNumber = "#ZB-$shortNumericCode"
+        val pickupCode = java.security.SecureRandom().nextInt(9000).plus(1000).toString()
+        val orderNumber = "ZB-" + java.util.UUID.randomUUID().toString().take(8).uppercase()
         val opaqueQrToken = "ZB-PKP-" + HashUtils.calculateSha256("$idempotencyKey:$nowMs")
             .take(12)
             .uppercase()
@@ -262,12 +265,12 @@ class ZoeBrewOrderingRepository @Inject constructor(
             ServiceMode.CAFE_TABLE_DELIVERY -> "Table ${tableToken?.removePrefix("ZB-TABLE-") ?: "04"}"
         }
 
-        val pointsEarned = if (session.isGuest) 0 else ((quote.totalCents / 20L).toInt().coerceAtLeast(15))
+        val pointsEarned = if (session.isGuest) 0 else com.zoewave.probase.zoebrew.data.domain.RewardsCalculator.calculateEarnedPoints(quote.totalCents)
 
         val confirmedOrder = Order(
             orderId = "ord_${UUID.randomUUID().toString().take(8)}",
             displayOrderNumber = orderNumber,
-            pickupCode = shortNumericCode,
+            pickupCode = pickupCode,
             rotatingQrToken = opaqueQrToken,
             idempotencyKey = idempotencyKey,
             locationId = location.locationId,
@@ -283,7 +286,7 @@ class ZoeBrewOrderingRepository @Inject constructor(
             pointsEarned = pointsEarned,
             pointsRedeemed = quote.redeemedPoints,
             paymentMethodLabel = paymentMethod.displayName,
-            paymentReference = "pay_${paymentMethod.tokenId}_${shortNumericCode}",
+            paymentReference = "pay_${paymentMethod.tokenId}_${pickupCode}",
             orderStatus = initialConfirmedStatus,
             pickupPointLabel = pickupPoint,
             pickupInstructions = location.pickupInstructionFor(quote.serviceMode),
@@ -429,7 +432,7 @@ class ZoeBrewOrderingRepository @Inject constructor(
      */
     suspend fun reorderValidated(itemsToReorder: List<CartItem>): ReorderValidationResult {
         val productsById = dao.getProductsSnapshot()
-            .mapNotNull { runCatching { json.decodeFromString<Product>(it.payloadJson) }.getOrNull() }
+            .mapNotNull { try { json.decodeFromString<Product>(it.payloadJson) } catch (e: Exception) { monitor.reportCorruption(e); null } }
             .associateBy { it.productId }
         val currentLocation = selectedLocationFlow.first()
 

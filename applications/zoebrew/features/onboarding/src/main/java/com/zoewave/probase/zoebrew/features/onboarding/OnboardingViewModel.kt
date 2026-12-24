@@ -2,93 +2,62 @@ package com.zoewave.probase.zoebrew.features.onboarding
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.zoewave.probase.zoebrew.data.catalog.ZoeBrewSeedCatalog
-import com.zoewave.probase.zoebrew.data.repository.ZoeBrewCatalogSyncRepository
 import com.zoewave.probase.zoebrew.data.repository.ZoeBrewPreferencesRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
-data class OnboardingFeatureHighlight(
-    val id: String,
-    val title: String,
-    val description: String,
-    val isDriveThrough: Boolean
-)
-
 data class OnboardingUiState(
-    val heroImageUrl: String = ZoeBrewSeedCatalog.ONBOARDING_HERO_IMAGE_URL,
-    val heroBlurHash: String = ZoeBrewSeedCatalog.ONBOARDING_HERO_BLURHASH,
-    val highlights: List<OnboardingFeatureHighlight> = listOf(
-        OnboardingFeatureHighlight(
-            id = "drive_through",
-            title = "24/7 Automated Drive-Through",
-            description = "Order ahead, scan your QR at arrival, and collect from the window.",
-            isDriveThrough = true
-        ),
-        OnboardingFeatureHighlight(
-            id = "kiosk_cafe",
-            title = "Walk-Up Kiosk & Flagship Café",
-            description = "Skip the line with counter pickup, locker codes, or table QR ordering.",
-            isDriveThrough = false
-        )
-    ),
-    val showSignInSheet: Boolean = false,
-    val memberNameInput: String = "Maya Lin",
-    val memberEmailInput: String = "maya.lin@zoebrew-member.com"
-)
+    val name: String = "",
+    val email: String = "",
+    val nameError: String? = null,
+    val emailError: String? = null,
+    val isSubmitting: Boolean = false
+) {
+    val canSubmit: Boolean
+        get() = name.isNotBlank() && email.isNotBlank() && nameError == null && emailError == null && !isSubmitting
+}
 
 @HiltViewModel
 class OnboardingViewModel @Inject constructor(
-    private val preferencesRepository: ZoeBrewPreferencesRepository,
-    private val catalogSyncRepository: ZoeBrewCatalogSyncRepository
+    private val prefs: ZoeBrewPreferencesRepository
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(OnboardingUiState())
-    val uiState: StateFlow<OnboardingUiState> = _uiState.asStateFlow()
+    private val _name = MutableStateFlow("")
+    private val _email = MutableStateFlow("")
+    private val _isSubmitting = MutableStateFlow(false)
 
-    init {
+    val uiState = combine(_name, _email, _isSubmitting) { name, email, sub ->
+        val nErr = if (name.isEmpty() || name.isNotBlank()) null else "Name cannot be blank"
+        val eErr = if (email.isEmpty()) null else if (isValidEmail(email)) null else "Invalid email address"
+        OnboardingUiState(name, email, nErr, eErr, sub)
+    }.stateIn(viewModelScope, SharingStarted.Lazily, OnboardingUiState())
+
+    fun updateName(name: String) { _name.value = name }
+    fun updateEmail(email: String) { _email.value = email }
+
+    fun submitSignIn() {
+        if (!uiState.value.canSubmit) return
+        _isSubmitting.value = true
         viewModelScope.launch {
-            catalogSyncRepository.ensureSeeded()
-        }
-    }
-
-    fun openSignInSheet() {
-        _uiState.update { it.copy(showSignInSheet = true) }
-    }
-
-    fun dismissSignInSheet() {
-        _uiState.update { it.copy(showSignInSheet = false) }
-    }
-
-    fun updateMemberName(value: String) {
-        _uiState.update { it.copy(memberNameInput = value) }
-    }
-
-    fun updateMemberEmail(value: String) {
-        _uiState.update { it.copy(memberEmailInput = value) }
-    }
-
-    fun confirmSignIn(onComplete: () -> Unit) {
-        viewModelScope.launch {
-            val state = _uiState.value
-            preferencesRepository.signInMember(
-                displayName = state.memberNameInput,
-                email = state.memberEmailInput
+            prefs.signInMember(
+                displayName = _name.value,
+                email = _email.value
             )
-            _uiState.update { it.copy(showSignInSheet = false) }
-            onComplete()
+            _isSubmitting.value = false
         }
     }
 
-    fun continueAsGuest(onComplete: () -> Unit) {
+    fun submitGuest() {
+        _isSubmitting.value = true
         viewModelScope.launch {
-            preferencesRepository.completeOnboardingAsGuest()
-            onComplete()
+            prefs.completeOnboardingAsGuest()
+            _isSubmitting.value = false
         }
+    }
+
+    private fun isValidEmail(email: String): Boolean {
+        return email.contains("@") && email.contains(".")
     }
 }

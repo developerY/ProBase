@@ -602,3 +602,29 @@ object ZoeBrewIcons {
         }
     }
 }
+
+val ZoeBrewIcons.CloudOff: ImageVector by lazy {
+    ImageVector.Builder(
+        name = "CloudOff",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f
+    ).apply {
+        path(
+            stroke = SolidColor(androidx.compose.ui.graphics.Color(0xFF1B3629)),
+            strokeLineWidth = 2f,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round
+        ) {
+            moveTo(2f, 2f)
+            lineTo(22f, 22f)
+            moveTo(19.35f, 10.04f)
+            curveTo(18.67f, 6.59f, 15.64f, 4f, 12f, 4f)
+            curveTo(9.11f, 4f, 6.6f, 5.64f, 5.35f, 8.04f)
+            curveTo(2.34f, 8.36f, 0f, 10.91f, 0f, 14f)
+            curveTo(0f, 17.31f, 2.69f, 20f, 6f, 20f)
+            lineTo(19f, 20f)
+        }
+    }.build()
+}

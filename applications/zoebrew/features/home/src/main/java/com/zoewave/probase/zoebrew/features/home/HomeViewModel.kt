@@ -28,24 +28,25 @@ data class ExploreCategoryCardItem(
 )
 
 data class HomeUiState(
-    val greetingOverline: String = "GOOD AFTERNOON, MAYA",
-    val isGuest: Boolean = false,
-    val pointsBalance: Int = 420,
-    val cartCount: Int = 2,
-    val locationName: String = "Marina District Kiosk",
-    val serviceMode: ServiceMode = ServiceMode.DRIVE_THROUGH,
-    val locationStatusSubtitle: String = "Open 24/7 · Est. ready in 4 min",
+    val greetingOverline: String = "",
+    val isGuest: Boolean = true,
+    val pointsBalance: Int = 0,
+    val cartCount: Int = 0,
+    val locationName: String = "",
+    val serviceMode: ServiceMode = ServiceMode.WALK_UP_KIOSK,
+    val locationStatusSubtitle: String = "",
     val stationInterruptionNotice: String? = null,
     val quickReorderItem: CartItem? = null,
     val exploreCategories: List<ExploreCategoryCardItem> = emptyList(),
     val seasonalFeature: Product? = null,
     val featuredAcademyLesson: AcademyLesson? = null,
-    val bannerFeedback: String? = null
+    val bannerFeedback: String? = null,
+    val isLoading: Boolean = true
 )
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
-    private val catalogSyncRepository: ZoeBrewCatalogSyncRepository,
+    val catalogSyncRepository: ZoeBrewCatalogSyncRepository,
     private val orderingRepository: ZoeBrewOrderingRepository,
     private val preferencesRepository: ZoeBrewPreferencesRepository
 ) : ViewModel() {
@@ -80,28 +81,32 @@ class HomeViewModel @Inject constructor(
             location?.primaryFormat ?: mode
         }
 
-        val greetingName = if (session.isGuest) "WELCOME TO ZOEBREW" else "GOOD AFTERNOON, ${session.firstName.uppercase()}"
+        val hour = java.time.LocalTime.now().hour
+        val timeGreeting = when {
+            hour < 12 -> "Good morning"
+            hour in 12..16 -> "Good afternoon"
+            else -> "Good evening"
+        }
+        val greetingName = if (session.isGuest) timeGreeting.uppercase() else "${timeGreeting.uppercase()}, ${session.firstName.uppercase()}"
         val subtitle = if (location != null) {
             "${location.hoursLabel} · Est. ready in ${location.estimatedPrepMinutes} min"
         } else {
             "Open 24/7 · Est. ready in 4 min"
         }
 
-        val exploreOrder = listOf(
-            MenuCategoryId.COFFEE to "Coffee",
-            MenuCategoryId.MATCHA_GREEN_TEA to "Matcha",
-            MenuCategoryId.BOBA to "Boba Tea",
-            MenuCategoryId.KOMBUCHA to "Kombucha",
-            MenuCategoryId.BOTANICAL_FLORAL to "Botanical",
-            MenuCategoryId.MOCKTAILS to "Mocktails"
-        )
-        val exploreCards = exploreOrder.mapNotNull { (catId, label) ->
+        val availableCategories = snap.products
+            .filter { p -> !p.isSoldOut && (location == null || location.supportsEquipment(p.requiredEquipment)) }
+            .map { it.categoryId }
+            .distinct()
+            .sortedBy { it.sortOrder }
+
+        val exploreCards = availableCategories.mapNotNull { catId ->
             val hero = snap.products.firstOrNull { it.categoryId == catId && it.isExploreCategoryHero }
                 ?: snap.products.firstOrNull { it.categoryId == catId }
             hero?.let {
                 ExploreCategoryCardItem(
                     categoryId = catId,
-                    label = label,
+                    label = it.detailCategoryOverline,
                     imageUrl = it.imageUrl,
                     blurHash = it.blurHash,
                     artworkPaletteKey = it.artworkPaletteKey
@@ -109,15 +114,14 @@ class HomeViewModel @Inject constructor(
             }
         }
 
-        val quickReorder = snap.priorOrderItems.firstOrNull { it.productId == "prod_golden_hour_latte" }
-            ?: snap.priorOrderItems.firstOrNull()
+        val quickReorder = snap.priorOrderItems.firstOrNull()
 
         HomeUiState(
             greetingOverline = greetingName,
             isGuest = session.isGuest,
             pointsBalance = rewards.pointsBalance,
             cartCount = snap.cartCount,
-            locationName = location?.displayName ?: "Marina District Kiosk",
+            locationName = location?.displayName ?: "",
             serviceMode = resolvedMode,
             locationStatusSubtitle = subtitle,
             stationInterruptionNotice = location?.stationInterruptionNotice,
@@ -126,7 +130,8 @@ class HomeViewModel @Inject constructor(
             seasonalFeature = snap.products.firstOrNull { it.isSeasonalFeatured }
                 ?: snap.products.firstOrNull(),
             featuredAcademyLesson = snap.lessons.firstOrNull(),
-            bannerFeedback = snap.feedback
+            bannerFeedback = snap.feedback,
+            isLoading = snap.products.isEmpty()
         )
     }.stateIn(
         scope = viewModelScope,

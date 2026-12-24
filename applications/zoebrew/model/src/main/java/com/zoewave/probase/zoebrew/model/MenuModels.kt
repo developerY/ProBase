@@ -100,6 +100,7 @@ data class Product(
     val badgeAttribute: String,
     val basePriceCents: Long,
     val imageUrl: String,
+    val imageAltText: String = name,
     val blurHash: String,
     val artworkPaletteKey: String,
     val recipeId: String,
@@ -115,5 +116,6 @@ data class Product(
     val academyLessonId: String? = null,
     val isSeasonalFeatured: Boolean = false,
     val isExploreCategoryHero: Boolean = false,
-    val isSoldOut: Boolean = false
+    val isSoldOut: Boolean = false,
+    val isPlaceholder: Boolean = false
 )

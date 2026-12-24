@@ -1,6 +1,9 @@
 package com.zoewave.probase.zoebrew.features.onboarding
 
-import androidx.compose.foundation.BorderStroke
+ 
+ 
+ 
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -14,25 +17,25 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.zoewave.probase.zoebrew.designsystem.components.ZoeBrewBeverageImage
 import com.zoewave.probase.zoebrew.designsystem.components.ZoeBrewIcons
@@ -40,22 +43,19 @@ import com.zoewave.probase.zoebrew.designsystem.components.ZoeBrewOutlinedButton
 import com.zoewave.probase.zoebrew.designsystem.components.ZoeBrewPrimaryButton
 import com.zoewave.probase.zoebrew.designsystem.components.ZoeBrewWordmark
 import com.zoewave.probase.zoebrew.designsystem.theme.ZoeBrewPalette
-import com.zoewave.probase.zoebrew.designsystem.theme.ZoeBrewTheme
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OnboardingScreen(
     uiState: OnboardingUiState,
-    modifier: Modifier = Modifier,
     onContinueAsGuest: () -> Unit = {},
-    onOpenSignIn: () -> Unit = {},
-    onDismissSignIn: () -> Unit = {},
-    onNameChange: (String) -> Unit = {},
-    onEmailChange: (String) -> Unit = {},
     onConfirmSignIn: () -> Unit = {},
     onFindLocationFirst: () -> Unit = {}
 ) {
+    var showSignInSheet by remember { mutableStateOf(false) }
+
     Column(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxSize()
             .background(ZoeBrewPalette.CreamBackground)
             .verticalScroll(rememberScrollState())
@@ -85,8 +85,8 @@ fun OnboardingScreen(
         }
 
         ZoeBrewBeverageImage(
-            imageUrl = uiState.heroImageUrl,
-            blurHash = uiState.heroBlurHash,
+            imageUrl = "",
+            blurHash = "",
             artworkPaletteKey = "seasonal_blossom",
             contentDescription = "ZoeBrew signature non-alcoholic beverages",
             modifier = Modifier
@@ -125,22 +125,16 @@ fun OnboardingScreen(
         )
 
         Text(
-            text = "Discover a nearby location, customize every sip, pay ahead, and pick up seamlessly—whether you visit a walk-up kiosk, 24/7 drive-through, or flagship café.",
+            text = "Discover a nearby location, customize every sip, pay ahead, and pick up seamlessly.",
             style = MaterialTheme.typography.bodyLarge,
             color = ZoeBrewPalette.MutedText
         )
-
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            uiState.highlights.forEach { item ->
-                OnboardingHighlightCard(highlight = item)
-            }
-        }
 
         Spacer(modifier = Modifier.height(4.dp))
 
         ZoeBrewPrimaryButton(
             text = "Create Account or Sign In",
-            onClick = onOpenSignIn
+            onClick = { showSignInSheet = true }
         )
 
         ZoeBrewOutlinedButton(
@@ -160,110 +154,49 @@ fun OnboardingScreen(
         )
     }
 
-    if (uiState.showSignInSheet) {
-        AlertDialog(
-            onDismissRequest = onDismissSignIn,
-            title = {
+    if (showSignInSheet) {
+        ModalBottomSheet(
+            onDismissRequest = { showSignInSheet = false },
+            containerColor = ZoeBrewPalette.CreamBackground
+        ) {
+            Column(
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp).padding(bottom = 32.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
                 Text(
                     text = "Sign In to ZoeBrew Rewards",
-                    style = MaterialTheme.typography.titleLarge
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = ZoeBrewPalette.DeepGreen
                 )
-            },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(
-                        text = "Sync your Botanical Member rewards, favorite drink customizations, and pickup receipts.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = ZoeBrewPalette.MutedText
-                    )
-                    OutlinedTextField(
-                        value = uiState.memberNameInput,
-                        onValueChange = onNameChange,
-                        label = { Text("Full Name") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    OutlinedTextField(
-                        value = uiState.memberEmailInput,
-                        onValueChange = onEmailChange,
-                        label = { Text("Verified Email") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = onConfirmSignIn) {
-                    Text(
-                        text = "Continue",
-                        fontWeight = FontWeight.Bold,
-                        color = ZoeBrewPalette.DeepGreen
-                    )
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = onDismissSignIn) {
-                    Text("Cancel", color = ZoeBrewPalette.MutedText)
-                }
-            }
-        )
-    }
-}
-
-@Composable
-private fun OnboardingHighlightCard(
-    highlight: OnboardingFeatureHighlight,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        color = ZoeBrewPalette.StoneSurface,
-        border = BorderStroke(1.dp, ZoeBrewPalette.BorderSubtle)
-    ) {
-        Row(
-            modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(42.dp)
-                    .clip(CircleShape)
-                    .background(
-                        if (highlight.isDriveThrough) ZoeBrewPalette.SkyBlue
-                        else ZoeBrewPalette.MintPill
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = if (highlight.isDriveThrough) ZoeBrewIcons.Car else ZoeBrewIcons.Storefront,
-                    contentDescription = null,
-                    tint = if (highlight.isDriveThrough) ZoeBrewPalette.SkyBlueText else ZoeBrewPalette.MintPillText,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-            Spacer(modifier = Modifier.width(14.dp))
-            Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = highlight.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = ZoeBrewPalette.BotanicalText
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = highlight.description,
+                    text = "Sync your Botanical Member rewards, favorite drink customizations, and pickup receipts.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = ZoeBrewPalette.MutedText
                 )
+
+                OutlinedTextField(
+                    value = uiState.name,
+                    onValueChange = { /* update in VM */ },
+                    label = { Text("Full Name") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = uiState.email,
+                    onValueChange = { /* update in VM */ },
+                    label = { Text("Verified Email") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                
+                ZoeBrewPrimaryButton(
+                    text = "Continue",
+                    onClick = {
+                        showSignInSheet = false
+                        onConfirmSignIn()
+                    }
+                )
             }
         }
-    }
-}
-
-@Preview(showBackground = true, widthDp = 390, heightDp = 920)
-@Composable
-private fun OnboardingScreenPreview() {
-    ZoeBrewTheme {
-        OnboardingScreen(uiState = OnboardingUiState())
     }
 }

@@ -51,6 +51,7 @@ class ZoeBrewPreferencesRepository(
         val QUIET_HOURS = booleanPreferencesKey("quiet_hours")
         val SYNCED_CATALOG_VERSION = intPreferencesKey("synced_catalog_version")
         val LAST_CDN_SYNC_STATUS = stringPreferencesKey("last_cdn_sync_status")
+        val CATALOG_ORIGIN = stringPreferencesKey("catalog_origin")
     }
 
     val customerSessionFlow: Flow<CustomerSession> = dataStore.data.map { prefs ->
@@ -134,6 +135,21 @@ class ZoeBrewPreferencesRepository(
 
     val lastCdnSyncStatusFlow: Flow<String> = dataStore.data.map { prefs ->
         prefs[Keys.LAST_CDN_SYNC_STATUS] ?: "Verified Seed Catalog v1 (Ed25519 + Zstd Ready)"
+    }
+
+    val catalogOriginFlow: Flow<com.zoewave.probase.zoebrew.model.CatalogOrigin> = dataStore.data.map { prefs ->
+        val raw = prefs[Keys.CATALOG_ORIGIN]
+        if (raw != null) {
+            runCatching { com.zoewave.probase.zoebrew.model.CatalogOrigin.valueOf(raw) }.getOrDefault(com.zoewave.probase.zoebrew.model.CatalogOrigin.NONE)
+        } else {
+            com.zoewave.probase.zoebrew.model.CatalogOrigin.NONE
+        }
+    }
+
+    suspend fun setCatalogOrigin(origin: com.zoewave.probase.zoebrew.model.CatalogOrigin) {
+        dataStore.edit { prefs ->
+            prefs[Keys.CATALOG_ORIGIN] = origin.name
+        }
     }
 
     suspend fun completeOnboardingAsGuest() {

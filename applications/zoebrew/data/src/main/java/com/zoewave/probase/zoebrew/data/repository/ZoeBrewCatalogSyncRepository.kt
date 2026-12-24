@@ -1,11 +1,13 @@
 package com.zoewave.probase.zoebrew.data.repository
 
+import com.zoewave.probase.zoebrew.data.catalog.ZoeBrewOfflinePreviewProvider
 import com.zoewave.probase.zoebrew.data.catalog.ZoeBrewSeedCatalog
 import com.zoewave.probase.zoebrew.data.cdn.ZoeBrewBundleVerifier
 import com.zoewave.probase.zoebrew.data.cdn.ZoeBrewCdnApi
 import com.zoewave.probase.zoebrew.data.cdn.ZoeBrewCdnVerificationException
 import com.zoewave.probase.zoebrew.data.cdn.ZoeBrewSecurityConstants
 import com.zoewave.probase.zoebrew.data.di.ZoeBrewJson
+import com.zoewave.probase.zoebrew.data.monitor.ConnectivityMonitor
 import com.zoewave.probase.zoebrew.db.AcademyLessonEntity
 import com.zoewave.probase.zoebrew.db.AcademyProgressEntity
 import com.zoewave.probase.zoebrew.db.CartItemEntity
@@ -17,26 +19,28 @@ import com.zoewave.probase.zoebrew.db.RewardCatalogueEntity
 import com.zoewave.probase.zoebrew.db.RewardOfferEntity
 import com.zoewave.probase.zoebrew.db.ZoeBrewDao
 import com.zoewave.probase.zoebrew.model.AcademyLesson
+import com.zoewave.probase.zoebrew.model.AppAvailabilityMode
+import com.zoewave.probase.zoebrew.model.CatalogOrigin
 import com.zoewave.probase.zoebrew.model.Product
 import com.zoewave.probase.zoebrew.model.RewardCatalogueItem
 import com.zoewave.probase.zoebrew.model.RewardOffer
 import com.zoewave.probase.zoebrew.model.ZoeBrewCatalogBundle
 import com.zoewave.probase.zoebrew.model.ZoeBrewLocation
-import java.io.ByteArrayOutputStream
-import javax.inject.Inject
-import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import java.io.ByteArrayOutputStream
+import javax.inject.Inject
+import javax.inject.Singleton
 
 sealed interface ZoeBrewCdnSyncOutcome {
     data class SyncedFromCdn(val catalogVersion: Int, val endpoint: String) : ZoeBrewCdnSyncOutcome
@@ -56,9 +60,12 @@ class ZoeBrewCatalogSyncRepository(
     private val preferencesRepository: ZoeBrewPreferencesRepository,
     private val cdnApi: ZoeBrewCdnApi,
     private val bundleVerifier: ZoeBrewBundleVerifier,
+    private val monitor: DataCorruptionMonitor,
+    private val connectivityMonitor: ConnectivityMonitor,
     private val json: Json,
     private val cdnEndpoints: List<String> = ZoeBrewSecurityConstants.CDN_ENDPOINTS,
     private val allowLoopbackHttpForTests: Boolean = false,
+    private val demoFixturesEnabled: Boolean = false,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 ) {
     @Inject
@@ -67,36 +74,71 @@ class ZoeBrewCatalogSyncRepository(
         preferencesRepository: ZoeBrewPreferencesRepository,
         cdnApi: ZoeBrewCdnApi,
         bundleVerifier: ZoeBrewBundleVerifier,
-        @ZoeBrewJson json: Json
+        monitor: DataCorruptionMonitor,
+        connectivityMonitor: ConnectivityMonitor,
+        @ZoeBrewJson json: Json,
+        @javax.inject.Named("demoFixturesEnabled") demoFixturesEnabled: Boolean
     ) : this(
         dao = dao,
         preferencesRepository = preferencesRepository,
         cdnApi = cdnApi,
         bundleVerifier = bundleVerifier,
+        monitor = monitor,
+        connectivityMonitor = connectivityMonitor,
         json = json,
-        cdnEndpoints = ZoeBrewSecurityConstants.CDN_ENDPOINTS
+        cdnEndpoints = ZoeBrewSecurityConstants.CDN_ENDPOINTS,
+        demoFixturesEnabled = demoFixturesEnabled
     )
 
     private val syncMutex = Mutex()
 
-    val locationsFlow: Flow<List<ZoeBrewLocation>> = dao.observeLocations().map { rows ->
-        rows.mapNotNull { runCatching { json.decodeFromString<ZoeBrewLocation>(it.payloadJson) }.getOrNull() }
+    val availabilityModeFlow: Flow<AppAvailabilityMode> = combine(
+        connectivityMonitor.isOnlineFlow,
+        preferencesRepository.catalogOriginFlow
+    ) { isOnline, origin ->
+        when {
+            origin == CatalogOrigin.NONE -> AppAvailabilityMode.OFFLINE_FIRST_BOOT
+            isOnline -> AppAvailabilityMode.ONLINE_LIVE
+            else -> AppAvailabilityMode.OFFLINE_CACHED
+        }
+    }
+    private val _lastCdnSyncStatusFlow = kotlinx.coroutines.flow.MutableStateFlow<ZoeBrewCdnSyncOutcome?>(null)
+    val lastCdnSyncStatusFlow: kotlinx.coroutines.flow.StateFlow<ZoeBrewCdnSyncOutcome?> = _lastCdnSyncStatusFlow
+
+    val rawLocationsFlow: Flow<List<ZoeBrewLocation>> = dao.observeLocations().map { rows ->
+        rows.mapNotNull { try { json.decodeFromString<ZoeBrewLocation>(it.payloadJson) } catch (e: Exception) { monitor.reportCorruption(e); null } }
     }
 
-    val productsFlow: Flow<List<Product>> = dao.observeProducts().map { rows ->
-        rows.mapNotNull { runCatching { json.decodeFromString<Product>(it.payloadJson) }.getOrNull() }
+    val locationsFlow: Flow<List<ZoeBrewLocation>> = combine(rawLocationsFlow, availabilityModeFlow) { locations, mode ->
+        if (mode == AppAvailabilityMode.OFFLINE_FIRST_BOOT && locations.isEmpty()) {
+            ZoeBrewOfflinePreviewProvider.previewLocations
+        } else {
+            locations
+        }
+    }
+
+    val rawProductsFlow: Flow<List<Product>> = dao.observeProducts().map { rows ->
+        rows.mapNotNull { try { json.decodeFromString<Product>(it.payloadJson) } catch (e: Exception) { monitor.reportCorruption(e); null } }
+    }
+
+    val productsFlow: Flow<List<Product>> = combine(rawProductsFlow, availabilityModeFlow) { products, mode ->
+        if (mode == AppAvailabilityMode.OFFLINE_FIRST_BOOT && products.isEmpty()) {
+            ZoeBrewOfflinePreviewProvider.previewProducts
+        } else {
+            products
+        }
     }
 
     val rewardOffersFlow: Flow<List<RewardOffer>> = dao.observeRewardOffers().map { rows ->
-        rows.mapNotNull { runCatching { json.decodeFromString<RewardOffer>(it.payloadJson) }.getOrNull() }
+        rows.mapNotNull { try { json.decodeFromString<RewardOffer>(it.payloadJson) } catch (e: Exception) { monitor.reportCorruption(e); null } }
     }
 
     val rewardCatalogueFlow: Flow<List<RewardCatalogueItem>> = dao.observeRewardCatalogue().map { rows ->
-        rows.mapNotNull { runCatching { json.decodeFromString<RewardCatalogueItem>(it.payloadJson) }.getOrNull() }
+        rows.mapNotNull { try { json.decodeFromString<RewardCatalogueItem>(it.payloadJson) } catch (e: Exception) { monitor.reportCorruption(e); null } }
     }
 
     val academyLessonsFlow: Flow<List<AcademyLesson>> = dao.observeAcademyLessons().map { rows ->
-        rows.mapNotNull { runCatching { json.decodeFromString<AcademyLesson>(it.payloadJson) }.getOrNull() }
+        rows.mapNotNull { try { json.decodeFromString<AcademyLesson>(it.payloadJson) } catch (e: Exception) { monitor.reportCorruption(e); null } }
     }
 
     suspend fun ensureSeeded(): Unit = withContext(ioDispatcher) {
@@ -115,7 +157,20 @@ class ZoeBrewCatalogSyncRepository(
                 val baseUrl = if (rawBase.endsWith("/")) rawBase else "$rawBase/"
                 try {
                     val manifestUrl = validateCdnUrl("${baseUrl}manifest.json")
-                    val manifestJson = cdnApi.getManifestRaw(manifestUrl).use { it.string() }
+                    var manifestJson: String? = null
+                    var retryCount = 0
+                    while (retryCount < 3) {
+                        try {
+                            manifestJson = cdnApi.getManifestRaw(manifestUrl).use { it.string() }
+                            break
+                        } catch (e: Exception) {
+                            if (e is CancellationException) throw e
+                            retryCount++
+                            if (retryCount >= 3) throw e
+                            kotlinx.coroutines.delay((1000L * (1 shl retryCount)))
+                        }
+                    }
+                    if (manifestJson == null) throw Exception("Failed to fetch manifest")
                     val verifiedManifest = bundleVerifier.verifyAndDecodeManifest(manifestJson)
 
                     val catalogPack = verifiedManifest.data.packs.firstOrNull()
@@ -126,7 +181,9 @@ class ZoeBrewCatalogSyncRepository(
                             version = localVersion,
                             statusSummary = "Verified CDN Up-to-Date · v$localVersion (${verifiedManifest.data.keyId})"
                         )
-                        return@withLock ZoeBrewCdnSyncOutcome.UpToDate(localVersion)
+                        val outcome = ZoeBrewCdnSyncOutcome.UpToDate(localVersion)
+                    _lastCdnSyncStatusFlow.value = outcome
+                    return@withLock outcome
                     }
 
                     val packUrl = resolvePackUrl(baseUrl, catalogPack.endpoint)
@@ -142,10 +199,12 @@ class ZoeBrewCatalogSyncRepository(
                         version = verifiedBundle.catalogVersion,
                         statusSummary = "Synced Verified .kpkg v${verifiedBundle.catalogVersion} from CDN"
                     )
-                    return@withLock ZoeBrewCdnSyncOutcome.SyncedFromCdn(
+                    val outcome = ZoeBrewCdnSyncOutcome.SyncedFromCdn(
                         catalogVersion = verifiedBundle.catalogVersion,
                         endpoint = baseUrl
                     )
+                    _lastCdnSyncStatusFlow.value = outcome
+                    return@withLock outcome
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: ZoeBrewCdnVerificationException) {
@@ -160,10 +219,12 @@ class ZoeBrewCatalogSyncRepository(
                 version = localVersion,
                 statusSummary = "Offline Cached Catalog v$localVersion ($lastFailureReason)"
             )
-            ZoeBrewCdnSyncOutcome.CachedFallback(
+            val outcome = ZoeBrewCdnSyncOutcome.CachedFallback(
                 catalogVersion = localVersion,
                 reason = lastFailureReason
             )
+            _lastCdnSyncStatusFlow.value = outcome
+            outcome
         }
     }
 
@@ -172,49 +233,51 @@ class ZoeBrewCatalogSyncRepository(
             val defaultBundle = ZoeBrewSeedCatalog.buildDefaultBundle()
             persistBundleLocked(defaultBundle)
 
-            val now = System.currentTimeMillis()
-            ZoeBrewSeedCatalog.initialSeedCartItems().forEachIndexed { index, item ->
-                dao.upsertCartItem(
-                    CartItemEntity(
-                        cartItemId = item.cartItemId,
-                        addedAtEpochMs = now + index,
-                        payloadJson = json.encodeToString(item)
-                    )
-                )
-            }
-            ZoeBrewSeedCatalog.initialSeedOrders(now).forEach { order ->
-                dao.upsertOrder(
-                    OrderEntity(
-                        orderId = order.orderId,
-                        idempotencyKey = order.idempotencyKey,
-                        createdAtEpochMs = order.createdAtEpochMs,
-                        statusName = order.orderStatus.name,
-                        payloadJson = json.encodeToString(order)
-                    )
-                )
-            }
-            if (dao.getPointsTransactionCount() == 0) {
-                dao.insertPointsTransactions(
-                    ZoeBrewSeedCatalog.initialPointsLedger(now).map { tx ->
-                        PointsTransactionEntity(
-                            transactionId = tx.transactionId,
-                            epochMs = tx.epochMs,
-                            payloadJson = json.encodeToString(tx)
+            if (demoFixturesEnabled) {
+                val now = System.currentTimeMillis()
+                ZoeBrewSeedCatalog.initialSeedCartItems().forEachIndexed { index, item ->
+                    dao.upsertCartItem(
+                        CartItemEntity(
+                            cartItemId = item.cartItemId,
+                            addedAtEpochMs = now + index,
+                            payloadJson = json.encodeToString(item)
                         )
-                    }
-                )
-            }
-            if (dao.getAcademyProgressCount() == 0) {
-                dao.upsertAcademyProgressList(
-                    listOf("acad_ceremonial_matcha", "acad_espresso_oat", "acad_zero_proof_balance").map { id ->
-                        AcademyProgressEntity(
-                            lessonId = id,
-                            isCompleted = true,
-                            isBookmarked = id == "acad_ceremonial_matcha",
-                            updatedAtEpochMs = now
+                    )
+                }
+                ZoeBrewSeedCatalog.initialSeedOrders(now).forEach { order ->
+                    dao.upsertOrder(
+                        OrderEntity(
+                            orderId = order.orderId,
+                            idempotencyKey = order.idempotencyKey,
+                            createdAtEpochMs = order.createdAtEpochMs,
+                            statusName = order.orderStatus.name,
+                            payloadJson = json.encodeToString(order)
                         )
-                    }
-                )
+                    )
+                }
+                if (dao.getPointsTransactionCount() == 0) {
+                    dao.insertPointsTransactions(
+                        ZoeBrewSeedCatalog.initialPointsLedger(now).map { tx ->
+                            PointsTransactionEntity(
+                                transactionId = tx.transactionId,
+                                epochMs = tx.epochMs,
+                                payloadJson = json.encodeToString(tx)
+                            )
+                        }
+                    )
+                }
+                if (dao.getAcademyProgressCount() == 0) {
+                    dao.upsertAcademyProgressList(
+                        listOf("acad_ceremonial_matcha", "acad_espresso_oat", "acad_zero_proof_balance").map { id ->
+                            AcademyProgressEntity(
+                                lessonId = id,
+                                isCompleted = true,
+                                isBookmarked = id == "acad_ceremonial_matcha",
+                                updatedAtEpochMs = now
+                            )
+                        }
+                    )
+                }
             }
         }
     }

@@ -602,11 +602,11 @@ private fun AcademySpotlightCard(
 @Preview(showBackground = true, widthDp = 390, heightDp = 1280)
 @Composable
 private fun HomeScreenPreview() {
-    val bundle = ZoeBrewSeedCatalog.buildDefaultBundle()
+    val bundle = com.zoewave.probase.zoebrew.data.catalog.ZoeBrewSeedCatalog.buildDefaultBundle()
     ZoeBrewTheme {
         HomeScreen(
             uiState = HomeUiState(
-                quickReorderItem = ZoeBrewSeedCatalog.initialSeedCartItems()[1].copy(unitPriceCents = 625L),
+                quickReorderItem = com.zoewave.probase.zoebrew.data.catalog.ZoeBrewSeedCatalog.initialSeedCartItems()[1].copy(unitPriceCents = 625L),
                 exploreCategories = listOf(
                     ExploreCategoryCardItem(MenuCategoryId.COFFEE, "Coffee", "", "", "coffee_amber"),
                     ExploreCategoryCardItem(MenuCategoryId.MATCHA_GREEN_TEA, "Matcha", "", "", "matcha_emerald"),

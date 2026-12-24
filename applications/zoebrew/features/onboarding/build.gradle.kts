@@ -8,6 +8,13 @@ android {
 }
 
 dependencies {
+    testImplementation(libs.junit)
+    testImplementation(libs.turbine)
+    testImplementation(libs.mockk)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.robolectric)
+
+
     implementation(project(":applications:zoebrew:model"))
     implementation(project(":applications:zoebrew:data"))
     implementation(project(":applications:zoebrew:designsystem"))
