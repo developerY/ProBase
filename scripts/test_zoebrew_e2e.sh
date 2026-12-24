@@ -1,28 +1,29 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# ZoeBrew — Full End-to-End Verification & Alpha/Pilot Readiness Suite
+# ZoeBrew — Full End-to-End Verification & Alpha/Pilot Readiness Suite (v3)
 # ==============================================================================
 # Covers:
 #   0. Tooling & Auto-ADB Resolution (reads local.properties sdk.dir)
 #   1. Git Scope, Module Graph (13 Modules), Tree Hygiene & Secret/Key Guards
 #   2. Full Gradle Build, Unit Tests (Settings-Verified ZoeBrew Modules),
 #      Lint & R8 Release AAB
-#   3. JUnit Scoreboard, Mandatory ZB-T-01..06 Suite Tally & Room 3 Schema Check
+#   3. JUnit Scoreboard, Mandatory ZB-T-01..10 Suite Tally & Room 3 Schema Check
 #   4. Deep Merged Release Manifest XML Audit (minSdk 34+, targetSdk 36+,
-#      Permissions, No Equipment-Control Perms, Camera optional, Backup Rules)
-#   5. ZoeBrew Architecture, Correctness, Security & 16 KB Packaging Audit
-#      (useLegacyPackaging, Nav3-only / zero Nav2, repo-boundary enforcement,
-#       no direct equipment control, demo seed gating, no hardcoded SF tax,
-#       no Unsplash in trusted CDN hosts, CustomizationCalculator over-max fix,
-#       order-number collision fix, debug-gated lifecycle sim & table shortcut,
-#       edge-to-edge, collectAsStateWithLifecycle)
-#   6. Spec/Screenshot Docs, Allergen & Legal Disclosures, Live Privacy URL
+#      INTERNET, ACCESS_NETWORK_STATE, CAMERA optional, No Equipment Perms,
+#      Backup/Data-Extraction Rules)
+#   5. ZoeBrew Architecture, Offline Foundation, Correctness & 16 KB Audit
+#      (useLegacyPackaging, Nav3-only / zero Nav2, repo & ConnectivityManager
+#       boundary enforcement, zero direct equipment control, separated seed
+#       flags, AppAvailabilityMode/CatalogOrigin/AvailabilityState, preview
+#       provider, offline grayed-out primitives, ZB-FIX-01..07, edge-to-edge,
+#       collectAsStateWithLifecycle)
+#   6. Spec/Screenshot Docs, Allergen/Estimated/Offline Disclosures & Privacy URL
 #   7. Lint Baseline & Release Lint XML Audit
 #   8. Release AAB Binary Inspection, 16 KB ELF Alignment (Zstd/Tink/CameraX),
 #      Baseline Profile, ProGuard Hygiene & R8 Symbol Survival (+ --signed-aab)
 #   9. On-Device Instrumented Tests + 16 KB Page Size & Cold-Launch Smoke Test
 #  10. Play Console Manifest Reference Snapshot
-#  11. Human-Only Alpha/Pilot Sign-Offs & Final Scoreboard
+#  11. Human-Only Alpha/Pilot Sign-Offs (incl. ZB-T-11 Airplane-Mode Drill)
 #
 # Compatible with macOS (Bash 3.2+ / Zsh / Python 3.8+) and Linux.
 # ==============================================================================
@@ -75,7 +76,7 @@ Options:
   (default)            Full Gradle build, unit tests across all 13 ZoeBrew
                        modules, lintRelease, bundleRelease (R8), AAB + 16 KB
                        ELF alignment inspection, merged manifest audit, ZoeBrew
-                       architecture/correctness/security audits, and doc checks.
+                       architecture/offline/correctness/security audits, and doc checks.
   --fast               Skip Gradle build/test execution; audit existing outputs only.
   --device             Auto-resolve adb (including local.properties), check device
                        PAGE_SIZE (16 KB), run connectedDebugAndroidTest, and run
@@ -163,7 +164,7 @@ if ! command -v python3 >/dev/null 2>&1; then
   exit 1
 fi
 
-printf "${BOLD}ZoeBrew — Full End-to-End Verification & Alpha/Pilot Readiness Suite${NC}\n"
+printf "${BOLD}ZoeBrew — Full End-to-End Verification & Alpha/Pilot Readiness Suite (v3)${NC}\n"
 printf "Timestamp    : %s\n" "$(date '+%Y-%m-%d %H:%M:%S %Z')"
 printf "Branch       : %s\n" "$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo 'unknown')"
 printf "Commit       : %s\n" "$(git rev-parse --short HEAD 2>/dev/null || echo 'unknown')"
@@ -184,7 +185,7 @@ else
   pass "No uncommitted edits in sibling apps, :app (ProBase), or XR modules"
 fi
 
-# Version catalog freeze guard (Punchdown: do not upgrade/downgrade catalog to finish alpha)
+# Version catalog freeze guard
 CATALOG_DIFF=$(git status --porcelain gradle/libs.versions.toml 2>/dev/null || true)
 if [[ -n "$CATALOG_DIFF" ]]; then
   warn "gradle/libs.versions.toml has uncommitted changes (Alpha rule: keep pinned catalog versions unless approved)"
@@ -235,7 +236,7 @@ else
   pass "Zero .jks/.keystore files tracked in git under $ZOEBREW_DIR"
 fi
 
-# ZB-P2-02 / ZB-P2-13: Private signing keys, live payment secrets, raw Google API keys
+# Private signing keys, live payment secrets, raw Google API keys
 LEAKED_SECRETS=$(git ls-files "${ZOEBREW_DIR}/" "scripts/" 2>/dev/null | grep -v "google-services\.json$" | while IFS= read -r f; do
   [[ -f "$f" ]] || continue
   if grep -qE 'AIzaSy[0-9A-Za-z_-]{20,}|BEGIN (OPENSSH |EC |RSA )?PRIVATE KEY|sk_live_[0-9A-Za-z]{16,}|rk_live_[0-9A-Za-z]{16,}' "$f" 2>/dev/null; then
@@ -287,7 +288,6 @@ SETTINGS_FILE=""
 [[ -f "settings.gradle.kts" ]] && SETTINGS_FILE="settings.gradle.kts"
 [[ -z "$SETTINGS_FILE" && -f "settings.gradle" ]] && SETTINGS_FILE="settings.gradle"
 
-# Dynamically discover Gradle sub-modules under applications/zoebrew verified against settings.gradle(.kts)
 MODULE_DIRS=()
 while IFS= read -r bfile; do
   mod_dir=$(dirname "$bfile")
@@ -366,9 +366,9 @@ else
 fi
 
 # ==============================================================================
-# 3. JUNIT SCOREBOARD, ZB-T-01..06 & ROOM SCHEMA AUDIT
+# 3. JUNIT SCOREBOARD, ZB-T-01..10 & ROOM SCHEMA AUDIT
 # ==============================================================================
-section "3. JUNIT SCOREBOARD, ZB-T-01..06 & ROOM SCHEMA AUDIT"
+section "3. JUNIT SCOREBOARD, ZB-T-01..10 & ROOM SCHEMA AUDIT"
 
 JUNIT_REPORT=$(python3 - "$ZOEBREW_DIR" <<'PY'
 import sys, os, glob, xml.etree.ElementTree as ET
@@ -430,7 +430,7 @@ done
 if [[ "${TOTAL_T:-0}" -gt 0 && "${FAIL_T:-1}" -eq 0 && "${ERR_T:-1}" -eq 0 && "${SKIP_T:-1}" -eq 0 ]]; then
   pass "All $TOTAL_T executed unit tests across $SUITES suites PASSED (0 failures, 0 errors, 0 skipped)"
 elif [[ "${TOTAL_T:-0}" -eq 0 ]]; then
-  fail "BLOCKER: 0 automated unit tests executed across ZoeBrew (required by ZB-T-01..05)"
+  fail "BLOCKER: 0 automated unit tests executed across ZoeBrew (required by ZB-T-01..05, ZB-T-09)"
 elif [[ "${SKIP_T:-0}" -gt 0 ]]; then
   fail "$SKIP_T unit test(s) were skipped/ignored (tests=$TOTAL_T, failures=$FAIL_T, errors=$ERR_T)"
 else
@@ -438,9 +438,22 @@ else
   echo "$JUNIT_REPORT" | grep "^FAILFILE|" | sed 's/^FAILFILE|/         | /'
 fi
 
-# Verify mandatory ZoeBrew unit test suites (ZB-T-01 .. ZB-T-05)
+# Verify mandatory ZoeBrew unit test suites (ZB-T-01 .. ZB-T-05 & ZB-T-09)
 EXECUTED_SUITES=$(echo "$JUNIT_REPORT" | grep "^SUITE|" || true)
-for req_suite in "CustomizationCalculator" "OrderingRepository" "BundleVerifier" "CatalogSync" "HomeViewModel" "LocationsViewModel" "MenuViewModel" "Customize" "Cart" "OrdersViewModel"; do
+for req_suite in \
+  "CustomizationCalculator" \
+  "OrderingRepository" \
+  "BundleVerifier" \
+  "CatalogSync" \
+  "AppAvailabilityMode" \
+  "OfflinePreviewIsolation" \
+  "OfflineWriteGuard" \
+  "HomeViewModel" \
+  "LocationsViewModel" \
+  "MenuViewModel" \
+  "Customize" \
+  "Cart" \
+  "OrdersViewModel"; do
   if echo "$EXECUTED_SUITES" | grep -qi "$req_suite"; then
     pass "Mandatory ZoeBrew unit test suite executed: *$req_suite*"
   else
@@ -463,12 +476,22 @@ else
   warn "ZB-T-05: 0 unit tests executed directly in ${ZOEBREW_DIR}/db (check whether DAO/migration tests live in :db or androidTest)"
 fi
 
-# Instrumentation / Compose UI golden-path tests (ZB-T-06)
+# Instrumentation / Compose UI golden-path & offline crawl tests (ZB-T-06 / ZB-T-10)
 ANDROID_TEST_COUNT=$(find "$ZOEBREW_DIR" -path "*/src/androidTest/*" -type f -name "*.kt" 2>/dev/null | wc -l | tr -d ' ')
 if [[ "${ANDROID_TEST_COUNT:-0}" -gt 0 ]]; then
-  pass "ZB-T-06: Instrumentation / Compose UI test source(s) present: $ANDROID_TEST_COUNT Kotlin file(s)"
+  pass "ZB-T-06/10: Instrumentation / Compose UI test source(s) present: $ANDROID_TEST_COUNT Kotlin file(s)"
+  if src_search 'OFFLINE_FIRST_BOOT' "$ZOEBREW_DIR" | grep -q '/src/androidTest/'; then
+    pass "ZB-T-10: Offline First-Boot Crawl Compose UI test detected under src/androidTest"
+  else
+    warn "ZB-T-10: No OFFLINE_FIRST_BOOT crawl test found under src/androidTest"
+  fi
+  if src_search 'OFFLINE_CACHED' "$ZOEBREW_DIR" | grep -q '/src/androidTest/'; then
+    pass "ZB-T-10: Offline Cached Active-Order Preservation UI test detected under src/androidTest"
+  else
+    warn "ZB-T-10: No OFFLINE_CACHED active-order preservation UI test found under src/androidTest"
+  fi
 else
-  warn "ZB-T-06: 0 instrumentation test files found under $ZOEBREW_DIR/*/src/androidTest"
+  warn "ZB-T-06/10: 0 instrumentation test files found under $ZOEBREW_DIR/*/src/androidTest"
 fi
 
 IGNORED_TESTS=$(src_search "@(Ignore|Disabled)\b" "$ZOEBREW_DIR" | grep -E '/src/(test|androidTest)/' || true)
@@ -596,15 +619,22 @@ else
   pass "AD_ID, Background Location, Mic, Contacts, SMS, legacy Storage, NFC & Bluetooth permissions all absent"
 fi
 
-# Required & optional permissions check (ZB-P0-09)
+# Required permissions check (ZB-P0-09 & ZB-P0-13)
 HAS_INTERNET=$(py_get 'print(any(p["name"]=="android.permission.INTERNET" for p in d["permissions"]))')
-[[ "$HAS_INTERNET" == "True" ]] && pass "android.permission.INTERNET present" || fail "android.permission.INTERNET missing!"
+[[ "$HAS_INTERNET" == "True" ]] && pass "ZB-P0-09: android.permission.INTERNET present" || fail "ZB-P0-09: android.permission.INTERNET missing!"
+
+HAS_NET_STATE=$(py_get 'print(any(p["name"]=="android.permission.ACCESS_NETWORK_STATE" for p in d["permissions"]))')
+if [[ "$HAS_NET_STATE" == "True" ]]; then
+  pass "ZB-P0-09/13: android.permission.ACCESS_NETWORK_STATE present (required by ConnectivityMonitor)"
+else
+  fail "ZB-P0-09/13 BLOCKER: android.permission.ACCESS_NETWORK_STATE missing (registerDefaultNetworkCallback throws SecurityException!)"
+fi
 
 HAS_CAMERA=$(py_get 'print(any(p["name"]=="android.permission.CAMERA" for p in d["permissions"]))')
 if [[ "$HAS_CAMERA" == "True" ]]; then
-  pass "android.permission.CAMERA present for Drive-Through / Café / Kiosk QR scanning"
+  pass "ZB-P0-09: android.permission.CAMERA present for Drive-Through / Café / Kiosk QR scanning"
 else
-  warn "android.permission.CAMERA missing (required for ZB-P1-15 QR scanner)"
+  warn "ZB-P0-09: android.permission.CAMERA missing (required for ZB-P1-15 QR scanner)"
 fi
 
 CAM_FEAT_REQ=$(py_get '
@@ -642,9 +672,9 @@ else
 fi
 
 # ==============================================================================
-# 5. ZOEBREW ARCHITECTURE, CORRECTNESS, SECURITY & 16 KB PACKAGING AUDIT
+# 5. ZOEBREW ARCHITECTURE, OFFLINE FOUNDATION, CORRECTNESS & 16 KB AUDIT
 # ==============================================================================
-section "5. ZOEBREW ARCHITECTURE, CORRECTNESS, SECURITY & 16 KB AUDIT"
+section "5. ZOEBREW ARCHITECTURE, OFFLINE FOUNDATION, CORRECTNESS & 16 KB AUDIT"
 
 # 5A: 16 KB page-size packaging in AndroidApplicationConventionPlugin.kt
 info "--- 5A. 16 KB Page-Size Convention Plugin Check ---"
@@ -656,7 +686,7 @@ if [[ -n "$APP_CONV_PLUGIN" && -f "$APP_CONV_PLUGIN" ]]; then
     fail "BLOCKER: Contradictory multiple useLegacyPackaging assignments in $APP_CONV_PLUGIN:"
     echo "$LEGACY_LINES" | sed 's/^/         | /'
   elif echo "$LEGACY_LINES" | grep -q "=\s*true"; then
-    fail "BLOCKER: useLegacyPackaging = true breaks 16 KB page-size compliance (enforced Feb 1, 2027)!"
+    fail "BLOCKER: useLegacyPackaging = true breaks 16 KB page-size compliance!"
   elif echo "$LEGACY_LINES" | grep -q "=\s*false"; then
     pass "16 KB packaging: $APP_CONV_PLUGIN cleanly sets useLegacyPackaging = false"
   else
@@ -666,8 +696,8 @@ else
   warn "Could not locate AndroidApplicationConventionPlugin.kt under build-logic/"
 fi
 
-# 5B: Architecture, Security & Punchdown Fix Checks
-info "--- 5B. ZoeBrew Architecture, Security & ZB-FIX Checks ---"
+# 5B: Architecture, Offline Foundation & Punchdown Fix Checks
+info "--- 5B. ZoeBrew Architecture, Offline Foundation & ZB-FIX Checks ---"
 
 # Nav3-only guard (zero Navigation 2 imports)
 NAV2_HITS=$(src_search 'androidx\.navigation\.compose\.|rememberNavController\b' "$ZOEBREW_DIR" \
@@ -685,14 +715,14 @@ else
   fail "ZB-P0-05: NavDisplay not found under $MOBILE_DIR"
 fi
 
-# Repository boundary guard: features/ must NOT touch Room DAO / Database / DataStore directly
-REPO_BYPASS=$(src_search '\b(ZoeBrewDao|ZoeBrewDatabase|DataStore<|preferencesDataStore)\b' "${ZOEBREW_DIR}/features" \
+# Repository & ConnectivityManager boundary guard: features/ must NOT bypass repositories
+REPO_BYPASS=$(src_search '\b(ZoeBrewDao|ZoeBrewDatabase|DataStore<|preferencesDataStore|ConnectivityManager)\b' "${ZOEBREW_DIR}/features" \
   | grep -E '^[^:]+\.kt:' | grep -v '/src/test/' | grep -v '/src/androidTest/' || true)
 if [[ -n "$REPO_BYPASS" ]]; then
-  fail "Architecture boundary violated: feature module touches Room/DataStore directly instead of repositories:"
+  fail "Architecture / Offline.md §1 boundary violated: feature module touches Room/DataStore/ConnectivityManager directly:"
   echo "$REPO_BYPASS" | head -n 8 | sed 's/^/         | /'
 else
-  pass "Repository boundary clean: zero direct Room DAO / DataStore calls inside features/"
+  pass "Boundary clean: zero direct Room DAO, DataStore, or ConnectivityManager calls inside features/"
 fi
 
 # §23.18: Zero direct equipment control
@@ -703,6 +733,45 @@ if [[ -n "$EQUIP_CTRL" ]]; then
   echo "$EQUIP_CTRL" | sed 's/^/         | /'
 else
   pass "Spec §23.18: Zero direct equipment/hardware control APIs in ZoeBrew"
+fi
+
+# ZB-P0-10 & ZB-P0-19: Separated BuildConfig flags check
+if [[ -f "$MOBILE_DIR/build.gradle.kts" ]]; then
+  for flag_name in "DEMO_USER_FIXTURES" "ALLOW_ALPHA_SEED_CATALOG" "ALLOW_OFFLINE_SIMULATED_ORDERING"; do
+    if grep -q "$flag_name" "$MOBILE_DIR/build.gradle.kts"; then
+      pass "ZB-P0-10/19: BuildConfig flag declared in mobile build.gradle.kts: $flag_name"
+    else
+      fail "ZB-P0-10/19: Missing expected BuildConfig flag in $MOBILE_DIR/build.gradle.kts: $flag_name"
+    fi
+  done
+fi
+
+# ZB-P0-13..18: Offline foundation symbols present in model/data/designsystem/mobile
+if src_search '\benum class AppAvailabilityMode\b' "${ZOEBREW_DIR}/model" | grep -q . \
+  && src_search '\benum class CatalogOrigin\b' "${ZOEBREW_DIR}/model" | grep -q .; then
+  pass "ZB-P0-13: AppAvailabilityMode and CatalogOrigin defined in :model"
+else
+  fail "ZB-P0-13: AppAvailabilityMode and/or CatalogOrigin missing from ${ZOEBREW_DIR}/model"
+fi
+
+if src_search '\bval isPlaceholder\s*:\s*Boolean\s*=\s*false' "${ZOEBREW_DIR}/model" | grep -q .; then
+  pass "ZB-P0-14: isPlaceholder: Boolean = false present on :model entities"
+else
+  fail "ZB-P0-14: isPlaceholder: Boolean = false missing from ${ZOEBREW_DIR}/model"
+fi
+
+if src_search '\bZoeBrewOfflineStatusBar\b' "${ZOEBREW_DIR}/designsystem" | grep -q . \
+  && src_search '\bofflineGrayedOut\b' "${ZOEBREW_DIR}/designsystem" | grep -q . \
+  && src_search '\bZoeBrewOfflineActionButton\b' "${ZOEBREW_DIR}/designsystem" | grep -q .; then
+  pass "ZB-P0-17: Offline design-system primitives present (ZoeBrewOfflineStatusBar, offlineGrayedOut, ZoeBrewOfflineActionButton)"
+else
+  fail "ZB-P0-17: Missing one or more offline primitives in ${ZOEBREW_DIR}/designsystem"
+fi
+
+if src_search '\bZoeBrewOfflineStatusBar\b' "$MOBILE_DIR" | grep -q .; then
+  pass "ZB-P0-18: ZoeBrewOfflineStatusBar wired at top-level scaffold in $MOBILE_DIR"
+else
+  fail "ZB-P0-18: ZoeBrewOfflineStatusBar not wired into $MOBILE_DIR scaffold"
 fi
 
 # ZB-FIX-01: Order number collision formula removed
@@ -745,7 +814,7 @@ else
   pass "ZB-FIX-05: No one-line silent JSON decode drops found in data/"
 fi
 
-# ZB-P0-10 / ZB-P0-11 / ZB-P1-21 / ZB-P1-26: Hardcoded demo user / auto-applied reward checks
+# ZB-P1-21 / ZB-P1-26: Hardcoded demo user / greeting checks
 HARDCODED_MAYA=$(src_search 'GOOD AFTERNOON,\s*MAYA|maya\.lin@zoebrew-member\.com' "${ZOEBREW_DIR}/features" \
   | grep -E '^[^:]+\.kt:' | grep -v '/src/test/' | grep -v '/src/androidTest/' || true)
 if [[ -n "$HARDCODED_MAYA" ]]; then
@@ -765,7 +834,7 @@ else
   pass "ZB-P1-22/23: Locations search hack and fake canvas map removed"
 fi
 
-# ZB-P0-12: Room 3 exportSchema = true and no unconditional destructive migration
+# ZB-P0-12: Room 3 exportSchema = true
 DB_FILE=$(find "${ZOEBREW_DIR}/db" -type f -name "ZoeBrewDatabase.kt" -not -path "*/build/*" 2>/dev/null | head -n 1 || true)
 if [[ -n "$DB_FILE" && -f "$DB_FILE" ]]; then
   if grep -qE 'exportSchema\s*=\s*true' "$DB_FILE"; then
@@ -775,9 +844,11 @@ if [[ -n "$DB_FILE" && -f "$DB_FILE" ]]; then
   fi
 fi
 
-# Core Alpha components present across modules
+# Core Alpha + Offline components present across modules
 for key_class in \
   "ZoeBrewDatabase" \
+  "ConnectivityMonitor" \
+  "ZoeBrewOfflinePreviewProvider" \
   "CustomizationCalculator" \
   "ZoeBrewBundleVerifier" \
   "ZoeBrewOrderingRepository" \
@@ -816,7 +887,7 @@ else
 fi
 
 # ==============================================================================
-# 6. DOCS, SCREENSHOTS, ALLERGEN/LEGAL DISCLOSURES & LIVE PRIVACY URL
+# 6. DOCS, SCREENSHOTS, ALLERGEN/OFFLINE DISCLOSURES & LIVE PRIVACY URL
 # ==============================================================================
 section "6. DOCS, SCREENSHOTS, DISCLOSURES & PRIVACY URL"
 
@@ -826,7 +897,6 @@ else
   warn "docs/ZoeBrew_Mobile_App_Full_Specification.md not found at repo root"
 fi
 
-# Allergen shared-equipment disclaimer & Estimate label check (ZB-P1-04 / ZB-P1-20)
 if src_search_i "shared equipment" "${ZOEBREW_DIR}/features" | grep -q .; then
   pass "ZB-P1-04: Shared-equipment severe allergy disclaimer present in feature UI"
 else
@@ -839,7 +909,12 @@ else
   warn "ZB-P1-04 / ZB-FIX-03: Verify calories/caffeine and tax are explicitly labeled 'Estimated'"
 fi
 
-# Optional hosted Privacy Policy URL parity check (required before Play closed/production track)
+if src_search_i "Unavailable offline" "${ZOEBREW_DIR}/designsystem" | grep -q .; then
+  pass "ZB-P0-17: TalkBack offline disabled stateDescription ('Unavailable offline') present in :designsystem"
+else
+  fail "ZB-P0-17: Missing TalkBack 'Unavailable offline' stateDescription in ${ZOEBREW_DIR}/designsystem"
+fi
+
 PRIV_URL=$(src_search "https://[^\"'[:space:])<>]+" "$ZOEBREW_DIR" \
   | grep -E '^[^:]+\.(kt|xml):' | grep -v '/src/test/' | grep -i "privacy" | grep -oE 'https://[^"'\''[:space:])<>]+' | head -n 1 || true)
 if [[ -n "$PRIV_URL" ]]; then
@@ -912,7 +987,6 @@ SEEDS_FILE="$MOBILE_DIR/build/outputs/mapping/release/seeds.txt"
 if [[ -n "$AAB_FILE" && -f "$AAB_FILE" ]]; then
   pass "Release AAB present: $AAB_FILE ($(du -h "$AAB_FILE" | awk '{print $1}'))"
 
-  # Structural + Baseline Profile + Pure-Python 16 KB ELF64 PT_LOAD alignment check
   AAB_REPORT=$(python3 - "$AAB_FILE" <<'PY'
 import sys, struct, zipfile
 
@@ -937,7 +1011,7 @@ with zipfile.ZipFile(aab_path, "r") as z:
             continue
         ei_class = data[4]
         ei_data = data[5]
-        if ei_class != 2:  # 64-bit ELF only
+        if ei_class != 2:
             continue
         endian = "<" if ei_data == 1 else ">"
         e_phoff = struct.unpack_from(endian + "Q", data, 32)[0]
@@ -988,7 +1062,6 @@ else
   fail "Release AAB not found under $MOBILE_DIR/build/outputs/bundle/release/"
 fi
 
-# ProGuard rules & R8 symbol survival for Serialization, Room 3, Nav3 & Ordering Core
 PROGUARD_FILE="$MOBILE_DIR/proguard-rules.pro"
 if [[ -f "$PROGUARD_FILE" ]]; then
   pass "proguard-rules.pro present"
@@ -1016,9 +1089,9 @@ if [[ -f "$MAPPING_FILE" ]]; then
     warn "Could not find ZoeBrewRoute symbols in R8 seeds.txt/mapping.txt — verify Nav3 keep rules"
   fi
 
-  CORE_R8_HITS=$(grep -E "CustomizationCalculator|ZoeBrewOrderingRepository|ZoeBrewCatalogSyncRepository|ZoeBrewBundleVerifier|ZoeBrewDatabase" "$MAPPING_FILE" 2>/dev/null | head -n 12 || true)
+  CORE_R8_HITS=$(grep -E "CustomizationCalculator|ZoeBrewOrderingRepository|ZoeBrewCatalogSyncRepository|ZoeBrewBundleVerifier|ZoeBrewDatabase|ZoeBrewOfflinePreviewProvider" "$MAPPING_FILE" 2>/dev/null | head -n 12 || true)
   if [[ -n "$CORE_R8_HITS" ]]; then
-    pass "Core ZoeBrew ordering, CDN verifier & Room 3 DB classes compiled into release AAB"
+    pass "Core ZoeBrew ordering, offline preview, CDN verifier & Room 3 DB classes compiled into release AAB"
   else
     fail "Core ZoeBrew repository/database classes NOT found in release R8 mapping.txt!"
   fi
@@ -1033,7 +1106,6 @@ else
   fail "R8 mapping.txt missing"
 fi
 
-# Optional verification of signed release AAB
 if [[ -n "$SIGNED_AAB" ]]; then
   if [[ -f "$SIGNED_AAB" ]]; then
     if command -v jarsigner >/dev/null 2>&1; then
@@ -1110,6 +1182,12 @@ if [[ "$RUN_DEVICE" -eq 1 ]]; then
           pass "Zero SerializationException / JsonDecodingException errors on cold launch"
         fi
 
+        if echo "$MAIN_LOG" | grep -q "SecurityException.*ACCESS_NETWORK_STATE"; then
+          fail "Logcat detected SecurityException for ACCESS_NETWORK_STATE during cold launch!"
+        else
+          pass "Zero ConnectivityManager SecurityException errors on cold launch"
+        fi
+
         if echo "$MAIN_LOG" | grep -qE "Davey! duration=[3-9][0-9]{3}ms|Skipped [1-9][0-9]{2} frames"; then
           warn "Main-thread jank (Davey / skipped frames) detected during cold launch — inspect logcat"
         else
@@ -1121,7 +1199,7 @@ if [[ "$RUN_DEVICE" -eq 1 ]]; then
     fi
   fi
 else
-  manual "Run with --device while a current Pixel/Galaxy or 16 KB emulator is connected to execute connectedDebugAndroidTest + live cold-launch smoke test"
+  manual "Run with --device while a current Pixel/Galaxy or 16 KB emulator is connected to execute connectedDebugAndroidTest (ZB-T-06 + ZB-T-10) + live cold-launch smoke test"
 fi
 
 # ==============================================================================
@@ -1153,10 +1231,11 @@ for c in sorted(d["exported_components"]):
 # ==============================================================================
 section "11. REMAINING HUMAN-ONLY SIGN-OFFS"
 manual "Fresh-Install Clean State (ZB-P0-10/11): verify cold start shows Onboarding/Home with 0 cart items, 0 orders, 0 points, no auto-applied reward, and explicit 'Select a location' state"
-manual "Physical Device Golden Path (ZB-T-06/07): verify on current Pixel + Galaxy (API 35-37) across Walk-Up, Drive-Through, and Café (counter + table QR / wrong-table-token rejection), double-tap checkout dedup, sold-out blocking, station outage banner, offline relaunch, reorder skipping unavailable items, and Account Deletion wipe"
-manual "Accessibility & Display (ZB-P2-16): test TalkBack traversal, 48dp touch targets, font scale 2.0 clipping, and predictive back gestures"
+manual "Physical Airplane-Mode Drill (ZB-T-11): on current Pixel + Galaxy, fresh install with Airplane Mode ON -> walk all 11 routes (generic art, 10 preview categories, grayed CTAs, offline banner) -> disable Airplane Mode -> banner dismisses & live menu hydrates with NO restart -> place order -> enable Airplane Mode -> pickup code & real QR remain full-contrast and readable while Place Order/Cancel are disabled"
+manual "Physical Device Golden Path (ZB-T-06/07): verify Walk-Up, Drive-Through, and Café (counter + table QR / wrong-table-token rejection), double-tap checkout dedup, sold-out blocking, station outage banner, reorder skipping unavailable items, and Account Deletion wipe"
+manual "Accessibility & Display (ZB-P2-16): test TalkBack traversal (incl. 'Unavailable offline' announcements), 48dp touch targets, font scale 2.0 clipping, and predictive back gestures"
 manual "Screenshots & Assets (§1.4 / ZB-P1-28): fix docs/screens/ filenames (Home.png / Menu.png swapped), add Customize/Cart/Orders/Rewards/Account captures, and replace Unsplash placeholders before external pilot"
-manual "Play Console & Signing (ZB-R-01/02): sign AAB with upload keystore outside repo, re-run with --signed-aab <path>, verify versionCode ($M_VC), Data Safety disclosures, in-app account deletion, and confirm 16 KB page-size compliance ahead of Google Play's Feb 1, 2027 enforcement"
+manual "Play Console & Signing (ZB-R-01/02/03): sign AAB with upload keystore outside repo, re-run with --signed-aab <path>, verify versionCode ($M_VC), Data Safety disclosures, in-app account deletion, 16 KB compliance, and document any alpha simulation flags in ZB-R-03"
 
 section "FINAL END-TO-END SCOREBOARD"
 printf "${GREEN}PASS${NC}   : %d\n" "$PASS"
