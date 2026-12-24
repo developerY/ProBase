@@ -21,17 +21,22 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.zoewave.probase.goswift.data.ThemeMode
 import com.zoewave.probase.goswift.mobile.ui.theme.GoSwiftTheme
 
+private const val FEEDBACK_URL = "https://www.hummingbirdfuel.com"
+
 object PreAlphaNoticeTestTags {
     const val DIALOG = "pre_alpha_notice_dialog"
     const val CONFIRM = "pre_alpha_notice_confirm"
+    const val FEEDBACK_LINK = "pre_alpha_notice_feedback_link"
 }
 
 /**
@@ -44,6 +49,8 @@ fun PreAlphaNoticeDialog(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val uriHandler = LocalUriHandler.current
+
     AlertDialog(
         onDismissRequest = onDismiss,
         modifier = modifier.testTag(PreAlphaNoticeTestTags.DIALOG),
@@ -75,11 +82,23 @@ fun PreAlphaNoticeDialog(
                 )
                 Text(
                     text = "Features, screens, and caffeine estimates may change between builds. " +
-                        "Thanks for testing! Please share feedback through the Google Play testing page.",
+                            "Thanks for testing! Please share feedback through the Google Play testing page or at:",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
                 )
+                TextButton(
+                    onClick = { runCatching { uriHandler.openUri(FEEDBACK_URL) } },
+                    modifier = Modifier.testTag(PreAlphaNoticeTestTags.FEEDBACK_LINK)
+                ) {
+                    Text(
+                        text = "www.hummingbirdfuel.com",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium,
+                        textDecoration = TextDecoration.Underline,
+                        textAlign = TextAlign.Center
+                    )
+                }
                 if (!versionName.isNullOrBlank()) {
                     Text(
                         text = "Version $versionName",
