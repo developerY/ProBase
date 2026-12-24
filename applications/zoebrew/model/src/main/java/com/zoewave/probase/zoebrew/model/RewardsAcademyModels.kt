@@ -31,6 +31,7 @@ data class RewardCatalogueItem(
     val rewardId: String,
     val title: String,
     val pointsCost: Int,
+    val isPlaceholder: Boolean = false,
     val discountCents: Long
 )
 

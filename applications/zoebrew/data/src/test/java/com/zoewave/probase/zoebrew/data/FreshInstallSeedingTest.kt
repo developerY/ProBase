@@ -29,6 +29,7 @@ class FreshInstallSeedingTest {
             bundleVerifier = verifier,
             json = Json,
             monitor = mockk<com.zoewave.probase.zoebrew.data.repository.DataCorruptionMonitor>(relaxed = true),
+            connectivityMonitor = mockk(relaxed = true),
             demoFixturesEnabled = false,
             ioDispatcher = kotlinx.coroutines.Dispatchers.Unconfined
         )

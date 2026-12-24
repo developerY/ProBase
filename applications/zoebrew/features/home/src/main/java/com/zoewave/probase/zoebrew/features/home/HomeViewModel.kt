@@ -46,7 +46,7 @@ data class HomeUiState(
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
-    private val catalogSyncRepository: ZoeBrewCatalogSyncRepository,
+    val catalogSyncRepository: ZoeBrewCatalogSyncRepository,
     private val orderingRepository: ZoeBrewOrderingRepository,
     private val preferencesRepository: ZoeBrewPreferencesRepository
 ) : ViewModel() {

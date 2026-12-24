@@ -116,5 +116,6 @@ data class Product(
     val academyLessonId: String? = null,
     val isSeasonalFeatured: Boolean = false,
     val isExploreCategoryHero: Boolean = false,
-    val isSoldOut: Boolean = false
+    val isSoldOut: Boolean = false,
+    val isPlaceholder: Boolean = false
 )

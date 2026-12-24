@@ -34,7 +34,16 @@ import com.zoewave.probase.zoebrew.model.navigation.ZoeBrewRoute
 fun ZoeBrewNavHost(appState: ZoeBrewAppState = remember { ZoeBrewAppState(false) }) { // Should inject completed state
     val activeStack = appState.getActiveStack()
 
+    val catalogSyncRepo = hiltViewModel<HomeViewModel>().catalogSyncRepository
+    val availabilityMode by catalogSyncRepo.availabilityModeFlow.collectAsStateWithLifecycle(com.zoewave.probase.zoebrew.model.AppAvailabilityMode.ONLINE_LIVE)
+
     Scaffold(
+        topBar = {
+            com.zoewave.probase.zoebrew.designsystem.components.ZoeBrewOfflineStatusBar(
+                availabilityMode = availabilityMode,
+                isOnline = availabilityMode != com.zoewave.probase.zoebrew.model.AppAvailabilityMode.OFFLINE_FIRST_BOOT
+            )
+        },
         bottomBar = {
             if (!appState.isOnboarding.value) {
                 ZoeBrewBottomNavigationBar(

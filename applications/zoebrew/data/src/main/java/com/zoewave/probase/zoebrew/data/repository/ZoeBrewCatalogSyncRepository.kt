@@ -1,11 +1,13 @@
 package com.zoewave.probase.zoebrew.data.repository
 
+import com.zoewave.probase.zoebrew.data.catalog.ZoeBrewOfflinePreviewProvider
 import com.zoewave.probase.zoebrew.data.catalog.ZoeBrewSeedCatalog
 import com.zoewave.probase.zoebrew.data.cdn.ZoeBrewBundleVerifier
 import com.zoewave.probase.zoebrew.data.cdn.ZoeBrewCdnApi
 import com.zoewave.probase.zoebrew.data.cdn.ZoeBrewCdnVerificationException
 import com.zoewave.probase.zoebrew.data.cdn.ZoeBrewSecurityConstants
 import com.zoewave.probase.zoebrew.data.di.ZoeBrewJson
+import com.zoewave.probase.zoebrew.data.monitor.ConnectivityMonitor
 import com.zoewave.probase.zoebrew.db.AcademyLessonEntity
 import com.zoewave.probase.zoebrew.db.AcademyProgressEntity
 import com.zoewave.probase.zoebrew.db.CartItemEntity
@@ -17,26 +19,28 @@ import com.zoewave.probase.zoebrew.db.RewardCatalogueEntity
 import com.zoewave.probase.zoebrew.db.RewardOfferEntity
 import com.zoewave.probase.zoebrew.db.ZoeBrewDao
 import com.zoewave.probase.zoebrew.model.AcademyLesson
+import com.zoewave.probase.zoebrew.model.AppAvailabilityMode
+import com.zoewave.probase.zoebrew.model.CatalogOrigin
 import com.zoewave.probase.zoebrew.model.Product
 import com.zoewave.probase.zoebrew.model.RewardCatalogueItem
 import com.zoewave.probase.zoebrew.model.RewardOffer
 import com.zoewave.probase.zoebrew.model.ZoeBrewCatalogBundle
 import com.zoewave.probase.zoebrew.model.ZoeBrewLocation
-import java.io.ByteArrayOutputStream
-import javax.inject.Inject
-import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import java.io.ByteArrayOutputStream
+import javax.inject.Inject
+import javax.inject.Singleton
 
 sealed interface ZoeBrewCdnSyncOutcome {
     data class SyncedFromCdn(val catalogVersion: Int, val endpoint: String) : ZoeBrewCdnSyncOutcome
@@ -57,6 +61,7 @@ class ZoeBrewCatalogSyncRepository(
     private val cdnApi: ZoeBrewCdnApi,
     private val bundleVerifier: ZoeBrewBundleVerifier,
     private val monitor: DataCorruptionMonitor,
+    private val connectivityMonitor: ConnectivityMonitor,
     private val json: Json,
     private val cdnEndpoints: List<String> = ZoeBrewSecurityConstants.CDN_ENDPOINTS,
     private val allowLoopbackHttpForTests: Boolean = false,
@@ -70,6 +75,7 @@ class ZoeBrewCatalogSyncRepository(
         cdnApi: ZoeBrewCdnApi,
         bundleVerifier: ZoeBrewBundleVerifier,
         monitor: DataCorruptionMonitor,
+        connectivityMonitor: ConnectivityMonitor,
         @ZoeBrewJson json: Json,
         @javax.inject.Named("demoFixturesEnabled") demoFixturesEnabled: Boolean
     ) : this(
@@ -77,22 +83,50 @@ class ZoeBrewCatalogSyncRepository(
         preferencesRepository = preferencesRepository,
         cdnApi = cdnApi,
         bundleVerifier = bundleVerifier,
-        json = json,
         monitor = monitor,
+        connectivityMonitor = connectivityMonitor,
+        json = json,
         cdnEndpoints = ZoeBrewSecurityConstants.CDN_ENDPOINTS,
         demoFixturesEnabled = demoFixturesEnabled
     )
 
     private val syncMutex = Mutex()
+
+    val availabilityModeFlow: Flow<AppAvailabilityMode> = combine(
+        connectivityMonitor.isOnlineFlow,
+        preferencesRepository.catalogOriginFlow
+    ) { isOnline, origin ->
+        when {
+            origin == CatalogOrigin.NONE -> AppAvailabilityMode.OFFLINE_FIRST_BOOT
+            isOnline -> AppAvailabilityMode.ONLINE_LIVE
+            else -> AppAvailabilityMode.OFFLINE_CACHED
+        }
+    }
     private val _lastCdnSyncStatusFlow = kotlinx.coroutines.flow.MutableStateFlow<ZoeBrewCdnSyncOutcome?>(null)
     val lastCdnSyncStatusFlow: kotlinx.coroutines.flow.StateFlow<ZoeBrewCdnSyncOutcome?> = _lastCdnSyncStatusFlow
 
-    val locationsFlow: Flow<List<ZoeBrewLocation>> = dao.observeLocations().map { rows ->
+    val rawLocationsFlow: Flow<List<ZoeBrewLocation>> = dao.observeLocations().map { rows ->
         rows.mapNotNull { try { json.decodeFromString<ZoeBrewLocation>(it.payloadJson) } catch (e: Exception) { monitor.reportCorruption(e); null } }
     }
 
-    val productsFlow: Flow<List<Product>> = dao.observeProducts().map { rows ->
+    val locationsFlow: Flow<List<ZoeBrewLocation>> = combine(rawLocationsFlow, availabilityModeFlow) { locations, mode ->
+        if (mode == AppAvailabilityMode.OFFLINE_FIRST_BOOT && locations.isEmpty()) {
+            ZoeBrewOfflinePreviewProvider.previewLocations
+        } else {
+            locations
+        }
+    }
+
+    val rawProductsFlow: Flow<List<Product>> = dao.observeProducts().map { rows ->
         rows.mapNotNull { try { json.decodeFromString<Product>(it.payloadJson) } catch (e: Exception) { monitor.reportCorruption(e); null } }
+    }
+
+    val productsFlow: Flow<List<Product>> = combine(rawProductsFlow, availabilityModeFlow) { products, mode ->
+        if (mode == AppAvailabilityMode.OFFLINE_FIRST_BOOT && products.isEmpty()) {
+            ZoeBrewOfflinePreviewProvider.previewProducts
+        } else {
+            products
+        }
     }
 
     val rewardOffersFlow: Flow<List<RewardOffer>> = dao.observeRewardOffers().map { rows ->

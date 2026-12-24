@@ -64,6 +64,7 @@ data class ZoeBrewLocation(
     val pickupInstructionsByMode: Map<ServiceMode, String>,
     val validTableTokens: List<String> = emptyList(),
     val contactPhone: String = "(415) 555-0192",
+    val isPlaceholder: Boolean = false,
     val accessibilityNote: String = "ADA step-free approach, tactile keypad & screen-reader QR guidance."
 ) {
     fun supportsEquipment(required: List<EquipmentCapability>): Boolean {
