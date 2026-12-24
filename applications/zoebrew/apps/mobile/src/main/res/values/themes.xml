@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.ZoeBrew" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.ZoeBrew.Splash" parent="Theme.SplashScreen">
+        <!-- CreamBackground is #FFF9F2, mapping to ZoeBrewPalette.CreamBackground -->
+        <item name="windowSplashScreenBackground">#FFF9F2</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+        <item name="postSplashScreenTheme">@style/Theme.ZoeBrew</item>
+    </style>
+</resources>
