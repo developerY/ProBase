@@ -860,7 +860,7 @@ object ZoeBrewSeedCatalog {
             orderId = "ord_zb_4829",
             displayOrderNumber = "#ZB-4829",
             pickupCode = "4829",
-            rotatingQrToken = "ZB-PKP-9F4A2C8E11D0",
+            rotatingQrToken = "ZB-DEMO-QR-0001", // ggignore
             idempotencyKey = "seed_idem_4829",
             locationId = "loc_marina_dt",
             locationName = "Marina District Kiosk",
@@ -885,7 +885,7 @@ object ZoeBrewSeedCatalog {
             orderId = "ord_zb_4712",
             displayOrderNumber = "#ZB-4712",
             pickupCode = "4712",
-            rotatingQrToken = "ZB-PKP-77B14D09AC32",
+            rotatingQrToken = "ZB-DEMO-QR-0002", // ggignore
             idempotencyKey = "seed_idem_4712",
             locationId = "loc_ferry_walkup",
             locationName = "Ferry Terminal Walk-Up",
