@@ -1,0 +1,18 @@
+plugins {
+    id("composetemplate.android.library.compose")
+    id("composetemplate.android.hilt")
+}
+
+android {
+    namespace = "com.zoewave.probase.zoebrew.features.locations"
+}
+
+dependencies {
+    implementation(project(":applications:zoebrew:model"))
+    implementation(project(":applications:zoebrew:data"))
+    implementation(project(":applications:zoebrew:designsystem"))
+    implementation(project(":core:ui"))
+
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+}
