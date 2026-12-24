@@ -19,10 +19,12 @@ class OnboardingViewModelTest {
             vm.updateName("Test")
             var state2 = awaitItem()
             if (state2.name == "") state2 = awaitItem()
+            if (state2.nameError == "Name cannot be blank") state2 = awaitItem()
 
             vm.updateEmail("invalid")
             var state3 = awaitItem()
             if (state3.email == "") state3 = awaitItem()
+            if (state3.emailError == null) state3 = awaitItem()
             assertEquals("Invalid email address", state3.emailError)
 
             vm.updateEmail("test@example.com")
