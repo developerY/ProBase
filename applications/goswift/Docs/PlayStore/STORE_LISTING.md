@@ -1,17 +1,21 @@
-# Store Listing
+# Google Play Store Listing — GoSwift (Open Testing `v0.1.0-alpha01`)
 
+**Last Updated:** 2026-12-23
+**Release Track:** Open Testing (Alpha)
 **Title:** GoSwift Fuel Tracker
-**Short Description:** A smart, privacy-first caffeine tracker that estimates your metabolic clearance.
+**Short Description:** Privacy-first caffeine, hydration, and sleep-clearance tracker for Android & Wear OS.
 
-**Full Description:**
-GoSwift helps you optimize your energy levels and protect your sleep. Log your espresso, coffee, tea, or energy drinks, and GoSwift uses a deterministic decay engine to estimate exactly how much caffeine remains in your system throughout the day.
+## Full Description
+GoSwift helps you pace your daily caffeine, stay hydrated, and protect your sleep window—100% locally on your device. Log espresso, coffee, tea, matcha, or custom servings in seconds, and GoSwift's deterministic half-life decay engine estimates how much caffeine remains active throughout your day and evening.
 
-Features:
-- **Live Fuel Dashboard:** View real-time estimated remaining caffeine levels on the intuitive dashboard ring.
-- **Sleep Clearance Projections:** Know exactly when your caffeine levels will drop below your target sleep threshold.
-- **Health Connect Integration:** Securely syncs with Google Health Connect to read your sleep, steps, and heart rate for physiological context, while writing your hydration and caffeine logs back to your central health profile.
-- **Wear OS Companion:** Log a microdose or check your remaining caffeine directly from your wrist.
-- **AI Advisory:** Opt-in to secure, anonymized AI summaries analyzing your logging patterns.
-- **Local-First Privacy:** 100% of your health data is processed on-device. No required cloud accounts, no data selling, and no remote backups of your personal telemetry.
+### Key Features
+- **Live Fuel Dashboard:** View your real-time estimated remaining caffeine, daily intake against your personal limit, hydration progress, and projected bedtime clearance on an adaptive Material 3 dashboard.
+- **24-Hour Clearance Schedule & What-If Planner:** Visualize your 24-hour caffeine curve, test planned future servings before you drink them, and see exact projected clearance times for your target sleep threshold.
+- **Personal Reference Limit Calculator:** Customize your daily caffeine limit (`50–600 mg`), elimination half-life (`2.0–10.0 h`), sleep-ready threshold (`15–100 mg`), hydration goal (`1,500–4,000 mL`), and preferred unit system (`Metric` or `Imperial`), or compute an informational weight-based reference ceiling (`EFSA 3 mg/kg/day`, capped at `400 mg`).
+- **On-Device 7-Day Trend Summary:** Review deterministic 7-day intake averages, daily pacing, and clearance timing insights generated directly on your device.
+- **Google Health Connect Integration:** Optionally connect with Health Connect (foreground, 30-day window) to view recent sleep duration and stages, steps, heart rate, and HRV alongside your caffeine timeline, while dual-writing caffeine and hydration entries to your central health store.
+- **Unified Quick-Log Hub:** Log caffeine presets or custom timestamped doses, water intake (`+250 mL`, `+500 mL`, `+750 mL`), and nutrition macros from a single streamlined screen.
+- **Wear OS Companion App:** Check remaining caffeine, sleep-ready status, hydration, and daily steps—or quick-log caffeine, water, and calories—directly from your watch.
+- **Local-First Privacy & Data Portability:** No account required, no ad SDKs, and no cloud backup of personal logs. Export your caffeine history as standard JSON or wipe all local logs in one tap at any time.
 
-*Disclaimer: GoSwift is a general wellness tool designed for fitness and energy tracking. It is not a medical device and is not intended to diagnose, cure, mitigate, treat, or prevent any disease or medical condition.*
+*General Wellness Disclaimer: GoSwift is a general wellness tool intended solely for informational lifestyle, hydration, and caffeine habit tracking. Estimates use a population-average mathematical half-life model and cannot measure actual biological concentrations. GoSwift is not a medical device and is not intended to diagnose, cure, mitigate, treat, or prevent any disease or condition.*

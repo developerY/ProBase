@@ -1,19 +1,31 @@
 package com.zoewave.probase.goswift.wear.home.ui
 
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.wear.compose.material3.*
+import androidx.wear.compose.material3.Button
+import androidx.wear.compose.material3.Card
+import androidx.wear.compose.material3.CardDefaults
+import androidx.wear.compose.material3.CircularProgressIndicator
+import androidx.wear.compose.material3.ListHeader
+import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.Text
 import com.google.android.horologist.annotations.ExperimentalHorologistApi
 import com.google.android.horologist.compose.layout.ScalingLazyColumn
 import com.google.android.horologist.compose.layout.ScalingLazyColumnState
 import com.google.android.horologist.compose.layout.rememberColumnState
 import com.zoewave.probase.goswift.features.main.navigation.GoSwiftDestination
+import java.util.Locale
 
 @OptIn(ExperimentalHorologistApi::class)
 @Composable
@@ -24,6 +36,10 @@ fun HomeRoute(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val columnState = rememberColumnState()
+
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        viewModel.onEvent(HomeUiEvent.Refresh)
+    }
 
     HomeDashboard(
         modifier = modifier,
@@ -59,7 +75,29 @@ fun HomeDashboard(
             }
             is HomeUiState.Success -> {
                 item {
-                    CaffeineChip(uiState.currentCaffeineMg)
+                    CaffeineChip(
+                        remainingMg = uiState.currentCaffeineMg,
+                        dailyConsumedMg = uiState.dailyConsumedMg,
+                        dailyLimitMg = uiState.dailyLimitMg,
+                        sleepReadyLabel = uiState.sleepReadyLabel
+                    )
+                }
+                item {
+                    Button(
+                        onClick = onLogClick,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Quick Log")
+                    }
+                }
+                item {
+                    Card(
+                        onClick = onLogClick,
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors()
+                    ) {
+                        Text("Water: ${uiState.hydrationMl} / ${uiState.hydrationTargetMl} mL")
+                    }
                 }
                 item {
                     Card(
@@ -70,30 +108,24 @@ fun HomeDashboard(
                         Text("Sleep: ${uiState.sleepDuration}")
                     }
                 }
-                item {
-                    Card(
-                        onClick = {},
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors()
-                    ) {
-                        Text("Exercise: ${uiState.exerciseMinutes}m")
+                if (uiState.stepCount != null) {
+                    item {
+                        Card(
+                            onClick = {},
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = CardDefaults.cardColors()
+                        ) {
+                            Text("Steps: ${String.format(Locale.US, "%,d", uiState.stepCount)}")
+                        }
                     }
                 }
                 item {
                     Card(
-                        onClick = {},
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors()
-                    ) {
-                        Text("Calories: ${String.format(java.util.Locale.getDefault(), "%.0f", uiState.caloriesIntake)} kcal")
-                    }
-                }
-                item {
-                    Button(
                         onClick = onLogClick,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors()
                     ) {
-                        Text("Log Activity")
+                        Text("Calories: ${String.format(Locale.US, "%.0f", uiState.caloriesIntake)} kcal")
                     }
                 }
             }
@@ -102,14 +134,29 @@ fun HomeDashboard(
 }
 
 @Composable
-fun CaffeineChip(mg: Int) {
+fun CaffeineChip(
+    remainingMg: Int,
+    dailyConsumedMg: Int,
+    dailyLimitMg: Int,
+    sleepReadyLabel: String
+) {
     Card(
         onClick = {},
         modifier = Modifier.fillMaxWidth()
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("Caffeine", style = MaterialTheme.typography.labelSmall)
-            Text("${mg}mg", style = MaterialTheme.typography.displaySmall)
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text("Est. Remaining", style = MaterialTheme.typography.labelSmall)
+            Text(
+                text = "$remainingMg mg",
+                style = MaterialTheme.typography.displaySmall.copy(fontFeatureSettings = "tnum")
+            )
+            Text(
+                text = "Today $dailyConsumedMg/$dailyLimitMg mg • $sleepReadyLabel",
+                style = MaterialTheme.typography.labelSmall
+            )
         }
     }
 }

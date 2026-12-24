@@ -2,136 +2,258 @@ package com.zoewave.probase.goswift.mobile.shots.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.zoewave.probase.goswift.data.NutritionRepository
+import com.zoewave.probase.goswift.data.PreferencesRepository
 import com.zoewave.probase.goswift.data.ShotRepository
-import com.zoewave.probase.goswift.model.CaffeineShot
 import com.zoewave.probase.goswift.data.caffeine.CaffeineAdvisoryAiService
+import com.zoewave.probase.goswift.data.caffeine.CaffeineDecayEngine
+import com.zoewave.probase.goswift.data.caffeine.CaffeineIntakeRecord
+import com.zoewave.probase.goswift.data.caffeine.DeterministicCaffeineDecayEngine
+import com.zoewave.probase.goswift.data.caffeine.PharmacokineticConfig
 import com.zoewave.probase.goswift.data.caffeine.SanitizedCaffeineTrendPayload
-import com.zoewave.probase.goswift.data.caffeine.AdvisorySummaryResult
+import com.zoewave.probase.goswift.model.CaffeineShot
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
 import java.util.UUID
 import javax.inject.Inject
 
 @HiltViewModel
-class ShotsViewModel @Inject constructor(
+class ShotsViewModel private constructor(
     private val repository: ShotRepository,
-    private val advisoryAiService: CaffeineAdvisoryAiService
+    private val advisoryAiService: CaffeineAdvisoryAiService,
+    preferencesRepository: PreferencesRepository?,
+    private val decayEngine: CaffeineDecayEngine,
+    private val nutritionRepository: NutritionRepository?,
+    @Suppress("UNUSED_PARAMETER") constructorTag: Int
 ) : ViewModel() {
 
-    private val timeFormatter = DateTimeFormatter.ofPattern("hh:mm a").withZone(ZoneId.systemDefault())
-    private val monthDayFormatter = DateTimeFormatter.ofPattern("MMM dd")
+    @Inject
+    constructor(
+        repository: ShotRepository,
+        advisoryAiService: CaffeineAdvisoryAiService,
+        preferencesRepository: PreferencesRepository,
+        decayEngine: CaffeineDecayEngine,
+        nutritionRepository: NutritionRepository
+    ) : this(
+        repository = repository,
+        advisoryAiService = advisoryAiService,
+        preferencesRepository = preferencesRepository,
+        decayEngine = decayEngine,
+        nutritionRepository = nutritionRepository,
+        constructorTag = 0
+    )
 
-    private val advisoryResultFlow = MutableStateFlow<AdvisorySummaryResult?>(null)
+    constructor(
+        repository: ShotRepository,
+        advisoryAiService: CaffeineAdvisoryAiService
+    ) : this(
+        repository = repository,
+        advisoryAiService = advisoryAiService,
+        preferencesRepository = null,
+        decayEngine = DeterministicCaffeineDecayEngine(),
+        nutritionRepository = null,
+        constructorTag = 1
+    )
+
+    private data class SchedulePrefs(
+        val limitMg: Double,
+        val halfLifeHours: Double,
+        val sleepThresholdMg: Double,
+        val microdoseQuantumMg: Double,
+        val aiEnabled: Boolean,
+        val cloudConsent: Boolean
+    )
+
+    private val prefsFlow: Flow<SchedulePrefs> = if (preferencesRepository != null) {
+        val pkFlow = combine(
+            preferencesRepository.dailyLimitMg,
+            preferencesRepository.halfLifeHours,
+            preferencesRepository.sleepThresholdMg
+        ) { limit, halfLife, sleepThreshold ->
+            Triple(limit, halfLife, sleepThreshold)
+        }
+        val aiFlow = combine(
+            preferencesRepository.microdoseQuantumMg,
+            preferencesRepository.aiAdvisoryEnabled,
+            preferencesRepository.cloudAiConsentGranted
+        ) { quantum, aiEnabled, cloudConsent ->
+            Triple(quantum, aiEnabled, cloudConsent)
+        }
+        combine(pkFlow, aiFlow) { pk, ai ->
+            SchedulePrefs(
+                limitMg = pk.first,
+                halfLifeHours = pk.second,
+                sleepThresholdMg = pk.third,
+                microdoseQuantumMg = ai.first,
+                aiEnabled = ai.second,
+                cloudConsent = ai.third
+            )
+        }
+    } else {
+        flowOf(
+            SchedulePrefs(
+                limitMg = 400.0,
+                halfLifeHours = 5.0,
+                sleepThresholdMg = 50.0,
+                microdoseQuantumMg = 15.0,
+                aiEnabled = false,
+                cloudConsent = false
+            )
+        )
+    }
 
     val uiState: StateFlow<ShotsUiState> = combine(
         repository.getAllShots(),
-        advisoryResultFlow
-    ) { shots, advisoryResult ->
+        prefsFlow
+    ) { shots, prefs ->
         val zoneId = ZoneId.systemDefault()
+        val timeFormatter = DateTimeFormatter.ofPattern("hh:mm a").withZone(zoneId)
+        val dateTimeFormatter = DateTimeFormatter.ofPattern("MMM dd • hh:mm a").withZone(zoneId)
+        val monthDayFormatter = DateTimeFormatter.ofPattern("MMM dd")
+
+        val evalTime = Instant.now()
         val today = LocalDate.now(zoneId)
-        val todayShots = shots.filter { shot ->
-            Instant.ofEpochMilli(shot.timestamp).atZone(zoneId).toLocalDate() == today
+        val yesterday = today.minusDays(1)
+
+        val records = shots.map { shot ->
+            CaffeineIntakeRecord(
+                id = shot.id,
+                timestamp = Instant.ofEpochMilli(shot.timestamp),
+                amountMg = shot.mg.toDouble(),
+                sourceName = shot.sourceName,
+                isPlanned = shot.isPlanned
+            )
         }
 
-        val mappedItems = todayShots.mapIndexed { index, shot ->
-            val doseNum = todayShots.size - index
-            DoseCardItem(
+        val pkConfig = PharmacokineticConfig(
+            halfLife = Duration.ofMinutes((prefs.halfLifeHours * 60.0).toLong().coerceAtLeast(1L)),
+            dailyLimitMg = prefs.limitMg,
+            sleepThresholdMg = prefs.sleepThresholdMg
+        )
+
+        val snapshot = decayEngine.evaluateSnapshot(
+            records = records,
+            evaluationTime = evalTime,
+            userZoneId = zoneId,
+            config = pkConfig
+        )
+
+        val todayShots = shots.filter { shot ->
+            Instant.ofEpochMilli(shot.timestamp).atZone(zoneId).toLocalDate() >= today
+        }
+
+        fun mapDoseCard(shot: CaffeineShot, doseNum: Int, includeDate: Boolean = false): DoseCardItem {
+            val instant = Instant.ofEpochMilli(shot.timestamp)
+            val category = when {
+                shot.isPlanned -> "PLANNED"
+                shot.mg <= 25 -> "MICRODOSE"
+                else -> "STANDARD DOSE"
+            }
+            return DoseCardItem(
                 id = shot.id,
                 doseNumber = doseNum,
-                time = timeFormatter.format(Instant.ofEpochMilli(shot.timestamp)),
+                time = if (includeDate) dateTimeFormatter.format(instant) else timeFormatter.format(instant),
                 doseType = shot.sourceName,
-                doseCategory = if (shot.mg <= 25) "MICRO-DROP" else "BOLUS DOSE",
+                doseCategory = category,
                 amountMg = shot.mg,
-                title = "${shot.mg}mg Fuel Ingestion",
-                description = shot.sourceName,
-                tags = listOf(),
-                accentColorHex = if (shot.mg <= 25) 0xFFFF6F61 else 0xFFFDBA74,
+                title = "${shot.mg}mg ${shot.sourceName}",
+                description = if (shot.isPlanned) "Scheduled future intake" else "Logged intake",
+                tags = if (shot.isPlanned) listOf("Planned") else emptyList(),
+                isPlanned = shot.isPlanned,
+                accentColorHex = when {
+                    shot.isPlanned -> 0xFFFEF08A
+                    shot.mg <= 25 -> 0xFFFF6F61
+                    else -> 0xFFFDBA74
+                },
                 iconType = if (shot.mg <= 25) "bolt" else "coffee"
             )
         }
 
-        val dateLabel = "Today, ${today.format(monthDayFormatter)}"
-        
-        val todayGroup = if (mappedItems.isNotEmpty()) {
+        val mappedTodayItems = todayShots.mapIndexed { index, shot ->
+            mapDoseCard(shot, todayShots.size - index)
+        }
+
+        val todayTotalLoggedMg = todayShots.filter { !it.isPlanned }.sumOf { it.mg }
+        val todayGroup = if (mappedTodayItems.isNotEmpty()) {
             DayDoseGroup(
-                dateLabel = dateLabel,
-                doseCount = mappedItems.size,
-                totalMg = mappedItems.sumOf { it.amountMg },
-                rangeStatus = "Optimal Range",
-                items = mappedItems
+                dateLabel = "Today, ${today.format(monthDayFormatter)}",
+                doseCount = mappedTodayItems.size,
+                totalMg = todayTotalLoggedMg,
+                rangeStatus = if (todayTotalLoggedMg <= prefs.limitMg.toInt()) "Within Limit" else "Over Limit",
+                items = mappedTodayItems
             )
         } else null
 
-        val yesterday = today.minusDays(1)
         val yesterdayShots = shots.filter { shot ->
             Instant.ofEpochMilli(shot.timestamp).atZone(zoneId).toLocalDate() == yesterday
         }
-
         val mappedYesterdayItems = yesterdayShots.mapIndexed { index, shot ->
-            val doseNum = yesterdayShots.size - index
-            DoseCardItem(
-                id = shot.id,
-                doseNumber = doseNum,
-                time = timeFormatter.format(Instant.ofEpochMilli(shot.timestamp)),
-                doseType = shot.sourceName,
-                doseCategory = if (shot.mg <= 25) "MICRO-DROP" else "BOLUS DOSE",
-                amountMg = shot.mg,
-                title = "${shot.mg}mg Fuel Ingestion",
-                description = shot.sourceName,
-                tags = listOf(),
-                accentColorHex = if (shot.mg <= 25) 0xFFFF6F61 else 0xFFFDBA74,
-                iconType = if (shot.mg <= 25) "bolt" else "coffee"
-            )
+            mapDoseCard(shot, yesterdayShots.size - index)
         }
 
-        val totalDoses = shots.size
+        val earlierShots = shots.filter { shot ->
+            Instant.ofEpochMilli(shot.timestamp).atZone(zoneId).toLocalDate() < yesterday
+        }
+        val mappedEarlierItems = earlierShots.mapIndexed { index, shot ->
+            mapDoseCard(shot, earlierShots.size - index, includeDate = true)
+        }
+
+        val sevenDaysAgo = evalTime.minus(7, ChronoUnit.DAYS).toEpochMilli()
+        val last7DaysLogged = shots.filter { !it.isPlanned && it.timestamp >= sevenDaysAgo }
+        val hoursUntilSleep = snapshot.estimatedSleepReadyInstant?.let { readyInstant ->
+            (Duration.between(evalTime, readyInstant).toMinutes().coerceAtLeast(0L)) / 60.0
+        } ?: 0.0
+
+        val advisory = advisoryAiService.generateTrendAdvisory(
+            payload = SanitizedCaffeineTrendPayload(
+                dailyConsumedMg = snapshot.dailyConsumedMg,
+                configuredDailyLimitMg = prefs.limitMg,
+                currentEstimatedRemainingMg = snapshot.estimatedRemainingMg,
+                hoursUntilSleepThreshold = hoursUntilSleep,
+                intakeCountLast7Days = last7DaysLogged.size,
+                averageDailyMgLast7Days = last7DaysLogged.sumOf { it.mg } / 7.0
+            ),
+            isAiEnabled = prefs.aiEnabled,
+            isCloudAiConsentGranted = prefs.cloudConsent
+        )
 
         val yesterdaySummary = if (mappedYesterdayItems.isNotEmpty()) {
-            "#${mappedYesterdayItems.first().doseNumber} - #${mappedYesterdayItems.last().doseNumber} (${mappedYesterdayItems.joinToString(", ") { "${it.amountMg}mg" }})"
+            "${mappedYesterdayItems.size} logs (${mappedYesterdayItems.sumOf { it.amountMg }} mg total)"
         } else "No doses recorded"
 
         ShotsUiState.Success(
             shots = shots,
-            totalTelemetryDoses = totalDoses,
+            totalTelemetryDoses = shots.size,
+            dailyConsumedMg = snapshot.dailyConsumedMg,
+            dailyLimitMg = prefs.limitMg,
+            microdoseQuantumMg = prefs.microdoseQuantumMg.toInt(),
+            estimatedRemainingMg = snapshot.estimatedRemainingMg,
+            timelineSeries = snapshot.timelineSeries,
             todayGroup = todayGroup,
             yesterdayCount = mappedYesterdayItems.size,
             yesterdayTotalMg = mappedYesterdayItems.sumOf { it.amountMg },
             yesterdaySummaryText = yesterdaySummary,
             yesterdayItems = mappedYesterdayItems,
-            advisoryResult = advisoryResult
+            earlierItems = mappedEarlierItems,
+            advisoryResult = advisory
         )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = ShotsUiState.Loading
     )
-
-    init {
-        viewModelScope.launch {
-            val result = advisoryAiService.generateTrendAdvisory(
-                SanitizedCaffeineTrendPayload(
-                    dailyConsumedMg = 0.0, 
-                    configuredDailyLimitMg = 400.0, 
-                    currentEstimatedRemainingMg = 0.0, 
-                    hoursUntilSleepThreshold = 5.0, 
-                    intakeCountLast7Days = 0, 
-                    averageDailyMgLast7Days = 0.0
-                ),
-                isAiEnabled = false,
-                isCloudAiConsentGranted = false
-            )
-            advisoryResultFlow.value = result
-        }
-    }
 
     fun onEvent(event: ShotsUiEvent) {
         when (event) {
@@ -141,16 +263,25 @@ class ShotsViewModel @Inject constructor(
                 }
             }
             is ShotsUiEvent.LogShot -> {
+                if (event.mg <= 0) return
                 viewModelScope.launch {
+                    val timestamp = Instant.now().plus(Duration.ofMinutes(event.offsetMinutes))
                     repository.addShot(
                         CaffeineShot(
                             id = UUID.randomUUID().toString(),
                             mg = event.mg,
-                            timestamp = System.currentTimeMillis(),
-                            sourceName = "Quick Log",
-                            isPlanned = false
+                            timestamp = timestamp.toEpochMilli(),
+                            sourceName = event.sourceName.ifBlank { "Quick Log" },
+                            isPlanned = event.isPlanned
                         )
                     )
+                    if (!event.isPlanned) {
+                        nutritionRepository?.addCaffeineRecord(
+                            amountMg = event.mg.toDouble(),
+                            sourceName = event.sourceName.ifBlank { "Quick Log" },
+                            timestamp = timestamp
+                        )
+                    }
                 }
             }
         }

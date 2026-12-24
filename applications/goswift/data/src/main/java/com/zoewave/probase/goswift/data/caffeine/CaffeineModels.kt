@@ -23,9 +23,12 @@ data class PharmacokineticConfig(
     val negligibleCutoffMg: Double = 1.0
 ) {
     init {
-        require(!halfLife.isZero && !halfLife.isNegative) { "Half-life must be positive." }
+        require(!halfLife.isZero && !halfLife.isNegative && halfLife.toMillis() > 0L) {
+            "Half-life must be at least 1 millisecond."
+        }
         require(dailyLimitMg > 0.0) { "Daily limit must be positive." }
         require(sleepThresholdMg > 0.0) { "Sleep threshold must be positive." }
+        require(negligibleCutoffMg >= 0.0) { "Negligible cutoff cannot be negative." }
     }
 }
 

@@ -10,10 +10,26 @@ android {
 
     defaultConfig {
         applicationId = "com.zoewave.probase.goswift"
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2001
+        versionName = "0.1.0-alpha01"
         minSdk = libs.versions.android.minSdk.get().toInt()
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            ndk {
+                debugSymbolLevel = "FULL"
+            }
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+    }
+    packaging {
+        dex {
+            useLegacyPackaging = true
+        }
     }
 
     buildFeatures {
@@ -31,7 +47,7 @@ dependencies {
     implementation(project(":applications:goswift:data"))
     implementation(project(":applications:goswift:features:main"))
 
-    // Wear Feature Modules (to be created)
+    // Wear Feature Modules
     implementation(project(":applications:goswift:apps:wear:features:home"))
     implementation(project(":applications:goswift:apps:wear:features:input"))
 

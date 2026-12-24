@@ -6,10 +6,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-// Note: Ensure the fonts are available or use default for now with correct styling
-// In a real app we'd load Space Grotesk, Manrope, and JetBrains Mono from res/font.
 val HeadlineTypography = TextStyle(
-    fontFamily = FontFamily.SansSerif, // Replace with Space Grotesk
+    fontFamily = FontFamily.SansSerif,
     fontWeight = FontWeight.Bold,
     fontSize = 32.sp,
     lineHeight = 40.sp,
@@ -18,7 +16,7 @@ val HeadlineTypography = TextStyle(
 )
 
 val BodyTypography = TextStyle(
-    fontFamily = FontFamily.SansSerif, // Replace with Manrope
+    fontFamily = FontFamily.SansSerif,
     fontWeight = FontWeight.Normal,
     fontSize = 16.sp,
     lineHeight = 24.sp,
@@ -26,7 +24,7 @@ val BodyTypography = TextStyle(
 )
 
 val TelemetryTypography = TextStyle(
-    fontFamily = FontFamily.Monospace, // Replace with JetBrains Mono
+    fontFamily = FontFamily.Monospace,
     fontWeight = FontWeight.Medium,
     fontSize = 14.sp,
     lineHeight = 20.sp,
@@ -36,6 +34,20 @@ val TelemetryTypography = TextStyle(
 
 val Typography = Typography(
     headlineLarge = HeadlineTypography,
+    headlineMedium = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.Bold,
+        fontSize = 26.sp,
+        lineHeight = 34.sp,
+        fontFeatureSettings = "tnum"
+    ),
+    headlineSmall = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 22.sp,
+        lineHeight = 28.sp,
+        fontFeatureSettings = "tnum"
+    ),
     bodyLarge = BodyTypography,
     labelLarge = TelemetryTypography
 )

@@ -14,8 +14,8 @@ android {
         applicationId = "com.zoewave.probase.goswift"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 1
-        versionName = "0.0.2"
+        versionCode = 1001
+        versionName = "0.1.0-alpha01"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -23,15 +23,21 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            ndk {
+                debugSymbolLevel = "FULL"
+            }
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+    }
+    packaging {
+        dex {
+            useLegacyPackaging = true
         }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
-    
-
 }
 
 dependencies {
@@ -42,6 +48,7 @@ dependencies {
     implementation(project(":applications:goswift:apps:mobile:features:shots"))
     implementation(project(":applications:goswift:apps:mobile:features:nutrition"))
     implementation(project(":applications:goswift:apps:mobile:features:healthsync"))
+    implementation(project(":applications:goswift:apps:mobile:features:input"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
@@ -56,15 +63,15 @@ dependencies {
     // Health Connect
     implementation(libs.androidx.health.connect.client)
 
-    // Add Navigation Suite
+    // Adaptive Navigation Suite
     implementation(libs.androidx.compose.material3.adaptive.navigationsuite)
     implementation(libs.androidx.compose.material3.adaptive.navigation)
-    
+
     // Navigation 3
     implementation(libs.androidx.navigation3.runtime)
     implementation(libs.androidx.navigation3.ui)
     implementation(libs.androidx.lifecycle.viewmodel.navigation3)
-    
+
     // Hilt
     implementation(libs.hilt.android)
     ksp(libs.hilt.android.compiler)
@@ -77,8 +84,4 @@ dependencies {
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
-}
-
-dependencies {
-    implementation(project(":applications:goswift:apps:mobile:features:input"))
 }

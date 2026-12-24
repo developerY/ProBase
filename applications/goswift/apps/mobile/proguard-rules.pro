@@ -5,11 +5,17 @@
 -keepclassmembers class * {
     @kotlinx.serialization.Serializable *;
 }
+-keep class com.zoewave.probase.goswift.features.main.navigation.GoSwiftDestination** { *; }
 
-# Room
+# Room 2 & Room 3
 -keep class * extends androidx.room.RoomDatabase
 -keep class androidx.room.migration.Migration
 -keepclassmembers class * extends androidx.room.RoomDatabase {
+    <init>();
+}
+-keep class * extends androidx.room3.RoomDatabase
+-keep class androidx.room3.migration.Migration
+-keepclassmembers class * extends androidx.room3.RoomDatabase {
     <init>();
 }
 

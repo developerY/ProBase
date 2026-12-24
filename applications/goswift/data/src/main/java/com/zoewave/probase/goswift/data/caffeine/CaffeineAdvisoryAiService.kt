@@ -32,19 +32,29 @@ class DeterministicAdvisoryFallback : CaffeineAdvisoryAiService {
         if (!isAiEnabled) return AdvisorySummaryResult.DisabledByUser
 
         val summary = buildString {
-            append("You have consumed ${payload.dailyConsumedMg.toInt()}mg today. ")
+            append("Today: ${payload.dailyConsumedMg.toInt()} mg logged ")
             if (payload.dailyConsumedMg > payload.configuredDailyLimitMg) {
-                append("You are over your daily limit. ")
+                append("(above your ${payload.configuredDailyLimitMg.toInt()} mg daily limit). ")
             } else {
-                append("You are within your daily limit. ")
+                append("(within your ${payload.configuredDailyLimitMg.toInt()} mg daily limit). ")
             }
-            if (payload.hoursUntilSleepThreshold > 0) {
-                append("Clearance to sleep threshold in approx ${"%.1f".format(payload.hoursUntilSleepThreshold)} hours.")
+            if (payload.hoursUntilSleepThreshold > 0.0) {
+                append(
+                    "Estimated clearance to sleep threshold in ~${
+                        String.format(java.util.Locale.US, "%.1f", payload.hoursUntilSleepThreshold)
+                    }h."
+                )
             } else {
-                append("You are below the sleep threshold.")
+                append("Currently at or below your sleep threshold.")
+            }
+            if (payload.intakeCountLast7Days > 0) {
+                append(" 7-day average: ${payload.averageDailyMgLast7Days.toInt()} mg/day (${payload.intakeCountLast7Days} logs).")
             }
         }
 
-        return AdvisorySummaryResult.FallbackDeterministic(summary, "AI unavailable or disabled")
+        return AdvisorySummaryResult.FallbackDeterministic(
+            summaryText = summary,
+            reason = "On-device deterministic trend summary"
+        )
     }
 }

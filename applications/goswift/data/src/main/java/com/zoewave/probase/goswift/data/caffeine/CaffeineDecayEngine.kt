@@ -95,15 +95,16 @@ class DeterministicCaffeineDecayEngine @Inject constructor() : CaffeineDecayEngi
         val stepsCount = (timelineWindow.toMillis() / timelineStep.toMillis()).toInt()
         val timelineSeries = (0..stepsCount).map { stepIndex ->
             val pointInstant = startWindow.plus(timelineStep.multipliedBy(stepIndex.toLong()))
+            val isFuturePoint = pointInstant.isAfter(evaluationTime)
             TelemetryPoint(
                 timestamp = pointInstant,
                 estimatedRemainingMg = calculateRemainingMg(
                     records = records,
                     evaluationTime = pointInstant,
                     config = config,
-                    includePlanned = true
+                    includePlanned = isFuturePoint
                 ),
-                includesPlanned = pointInstant.isAfter(evaluationTime)
+                includesPlanned = isFuturePoint
             )
         }
 

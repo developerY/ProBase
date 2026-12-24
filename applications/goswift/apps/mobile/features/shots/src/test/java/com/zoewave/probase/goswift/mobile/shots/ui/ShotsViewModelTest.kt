@@ -1,38 +1,62 @@
 package com.zoewave.probase.goswift.mobile.shots.ui
 
 import com.google.common.truth.Truth.assertThat
+import com.zoewave.probase.goswift.data.NutritionRepository
+import com.zoewave.probase.goswift.data.PreferencesRepository
 import com.zoewave.probase.goswift.data.ShotRepository
-import com.zoewave.probase.goswift.data.caffeine.CaffeineAdvisoryAiService
 import com.zoewave.probase.goswift.data.caffeine.AdvisorySummaryResult
+import com.zoewave.probase.goswift.data.caffeine.DeterministicAdvisoryFallback
+import com.zoewave.probase.goswift.data.caffeine.DeterministicCaffeineDecayEngine
 import com.zoewave.probase.goswift.model.CaffeineShot
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import kotlinx.coroutines.test.advanceUntilIdle
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
+import java.time.Instant
+import java.time.temporal.ChronoUnit
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ShotsViewModelTest {
     private val testDispatcher = StandardTestDispatcher()
     private val repository = mockk<ShotRepository>()
-    private val advisoryAiService = mockk<CaffeineAdvisoryAiService>()
+    private val preferencesRepository = mockk<PreferencesRepository>()
+    private val nutritionRepository = mockk<NutritionRepository>(relaxed = true)
+    private val advisoryAiService = DeterministicAdvisoryFallback()
+    private val decayEngine = DeterministicCaffeineDecayEngine()
+    private val shotsFlow = MutableStateFlow<List<CaffeineShot>>(emptyList())
 
     @Before
     fun setup() {
         Dispatchers.setMain(testDispatcher)
-        coEvery { advisoryAiService.generateTrendAdvisory(any(), any(), any()) } returns AdvisorySummaryResult.DisabledByUser
+        shotsFlow.value = emptyList()
+        every { repository.getAllShots() } returns shotsFlow
+        coEvery { repository.addShot(any()) } answers {
+            shotsFlow.value = shotsFlow.value + firstArg<CaffeineShot>()
+        }
+        coEvery { repository.deleteShot(any()) } answers {
+            val id = firstArg<String>()
+            shotsFlow.value = shotsFlow.value.filterNot { it.id == id }
+        }
+        every { preferencesRepository.dailyLimitMg } returns flowOf(400.0)
+        every { preferencesRepository.halfLifeHours } returns flowOf(5.0)
+        every { preferencesRepository.sleepThresholdMg } returns flowOf(50.0)
+        every { preferencesRepository.microdoseQuantumMg } returns flowOf(20.0)
+        every { preferencesRepository.aiAdvisoryEnabled } returns flowOf(true)
+        every { preferencesRepository.cloudAiConsentGranted } returns flowOf(false)
     }
 
     @After
@@ -42,22 +66,70 @@ class ShotsViewModelTest {
 
     @Test
     fun `empty repository emits emptyList without fake doses`() = runTest(testDispatcher) {
-        val shotsFlow = MutableStateFlow<List<CaffeineShot>>(emptyList())
-        every { repository.getAllShots() } returns shotsFlow
         val viewModel = ShotsViewModel(repository, advisoryAiService)
-
-        // Wait for stateIn to collect
-        val job = launch {
-            viewModel.uiState.first { it is ShotsUiState.Success }
-        }
+        val job = launch { viewModel.uiState.first { it is ShotsUiState.Success } }
         advanceUntilIdle()
-        
-        val state = viewModel.uiState.value
-        assertThat(state).isInstanceOf(ShotsUiState.Success::class.java)
-        val successState = state as ShotsUiState.Success
-        assertThat(successState.shots).isEmpty()
-        assertThat(successState.todayGroup).isNull()
 
+        val state = viewModel.uiState.value as ShotsUiState.Success
+        assertThat(state.shots).isEmpty()
+        assertThat(state.todayGroup).isNull()
+        assertThat(state.earlierItems).isEmpty()
+        job.cancel()
+    }
+
+    @Test
+    fun `groups today and earlier history and generates deterministic advisory`() = runTest(testDispatcher) {
+        val now = Instant.now()
+        val threeDaysAgo = now.minus(3, ChronoUnit.DAYS)
+        shotsFlow.value = listOf(
+            CaffeineShot(id = "today-1", mg = 80, timestamp = now.toEpochMilli(), sourceName = "Espresso"),
+            CaffeineShot(id = "old-1", mg = 65, timestamp = threeDaysAgo.toEpochMilli(), sourceName = "Cold Brew")
+        )
+
+        val viewModel = ShotsViewModel(
+            repository = repository,
+            advisoryAiService = advisoryAiService,
+            preferencesRepository = preferencesRepository,
+            decayEngine = decayEngine,
+            nutritionRepository = nutritionRepository
+        )
+        val job = launch { viewModel.uiState.first { it is ShotsUiState.Success } }
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value as ShotsUiState.Success
+        assertThat(state.todayGroup).isNotNull()
+        assertThat(state.todayGroup!!.totalMg).isEqualTo(80)
+        assertThat(state.earlierItems).hasSize(1)
+        assertThat(state.advisoryResult).isInstanceOf(AdvisorySummaryResult.FallbackDeterministic::class.java)
+        assertThat(state.timelineSeries).isNotEmpty()
+        job.cancel()
+    }
+
+    @Test
+    fun `LogShot and DeleteShot events mutate repository and dual-write logged intakes`() = runTest(testDispatcher) {
+        val viewModel = ShotsViewModel(
+            repository = repository,
+            advisoryAiService = advisoryAiService,
+            preferencesRepository = preferencesRepository,
+            decayEngine = decayEngine,
+            nutritionRepository = nutritionRepository
+        )
+        val job = backgroundScope.launch { viewModel.uiState.collect {} }
+        advanceUntilIdle()
+
+        viewModel.onEvent(ShotsUiEvent.LogShot(mg = 40, sourceName = "Green Tea", isPlanned = false))
+        advanceUntilIdle()
+
+        val afterLog = viewModel.uiState.value as ShotsUiState.Success
+        assertThat(afterLog.shots).hasSize(1)
+        coVerify(exactly = 1) { nutritionRepository.addCaffeineRecord(40.0, "Green Tea", any()) }
+
+        val addedId = afterLog.shots.single().id
+        viewModel.onEvent(ShotsUiEvent.DeleteShot(addedId))
+        advanceUntilIdle()
+
+        val afterDelete = viewModel.uiState.value as ShotsUiState.Success
+        assertThat(afterDelete.shots).isEmpty()
         job.cancel()
     }
 }

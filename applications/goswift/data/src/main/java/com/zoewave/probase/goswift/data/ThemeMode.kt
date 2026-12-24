@@ -7,7 +7,10 @@ enum class ThemeMode(val label: String) {
 
     companion object {
         fun fromLabel(label: String): ThemeMode {
-            return entries.find { it.label.equals(label, ignoreCase = true) } ?: SYSTEM
+            return entries.find {
+                it.name.equals(label, ignoreCase = true) ||
+                    it.label.equals(label, ignoreCase = true)
+            } ?: SYSTEM
         }
     }
 }
