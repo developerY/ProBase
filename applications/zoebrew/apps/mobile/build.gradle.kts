@@ -12,6 +12,9 @@ android {
         versionCode = 1
         versionName = "0.1.0-alpha"
         buildConfigField("boolean", "DEMO_FIXTURES", "false")
+        buildConfigField("boolean", "DEMO_USER_FIXTURES", "false")
+        buildConfigField("boolean", "ALLOW_ALPHA_SEED_CATALOG", "true")
+        buildConfigField("boolean", "ALLOW_OFFLINE_SIMULATED_ORDERING", "false")
     }
     buildFeatures {
         buildConfig = true

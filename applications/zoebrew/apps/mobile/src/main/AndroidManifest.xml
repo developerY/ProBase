@@ -28,5 +28,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+            <service
+            android:name="androidx.health.platform.client.impl.sdkservice.HealthDataSdkService"
+            tools:node="remove" />
+        <service
+            android:name="androidx.health.services.client.VersionApiService"
+            tools:node="remove" />
     </application>
 </manifest>
