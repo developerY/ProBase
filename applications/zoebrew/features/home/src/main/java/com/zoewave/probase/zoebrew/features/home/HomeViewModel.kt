@@ -28,19 +28,20 @@ data class ExploreCategoryCardItem(
 )
 
 data class HomeUiState(
-    val greetingOverline: String = "GOOD AFTERNOON, MAYA",
-    val isGuest: Boolean = false,
-    val pointsBalance: Int = 420,
-    val cartCount: Int = 2,
-    val locationName: String = "Marina District Kiosk",
-    val serviceMode: ServiceMode = ServiceMode.DRIVE_THROUGH,
-    val locationStatusSubtitle: String = "Open 24/7 · Est. ready in 4 min",
+    val greetingOverline: String = "",
+    val isGuest: Boolean = true,
+    val pointsBalance: Int = 0,
+    val cartCount: Int = 0,
+    val locationName: String = "",
+    val serviceMode: ServiceMode = ServiceMode.WALK_UP_KIOSK,
+    val locationStatusSubtitle: String = "",
     val stationInterruptionNotice: String? = null,
     val quickReorderItem: CartItem? = null,
     val exploreCategories: List<ExploreCategoryCardItem> = emptyList(),
     val seasonalFeature: Product? = null,
     val featuredAcademyLesson: AcademyLesson? = null,
-    val bannerFeedback: String? = null
+    val bannerFeedback: String? = null,
+    val isLoading: Boolean = true
 )
 
 @HiltViewModel

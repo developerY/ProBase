@@ -100,6 +100,7 @@ data class Product(
     val badgeAttribute: String,
     val basePriceCents: Long,
     val imageUrl: String,
+    val imageAltText: String = name,
     val blurHash: String,
     val artworkPaletteKey: String,
     val recipeId: String,

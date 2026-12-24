@@ -410,7 +410,7 @@ private fun LocationDetailCard(
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
-                            text = location.stationInterruptionNotice,
+                            text = location.stationInterruptionNotice ?: "",
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.Medium,
                             color = ZoeBrewPalette.WarmGoldText

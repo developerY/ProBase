@@ -16,13 +16,18 @@ object ZoeBrewDatabaseModule {
     @Provides
     @Singleton
     fun provideZoeBrewDatabase(
-        @ApplicationContext context: Context
+        @ApplicationContext context: Context,
+        @javax.inject.Named("isDebug") isDebug: Boolean
     ): ZoeBrewDatabase {
         return Room.databaseBuilder(
             context,
             ZoeBrewDatabase::class.java,
             "zoebrew_mobile.db"
-        ).build()
+        ).apply {
+            if (isDebug) {
+                fallbackToDestructiveMigration()
+            }
+        }.build()
     }
 
     @Provides

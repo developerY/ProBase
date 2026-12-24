@@ -17,7 +17,6 @@ object ZoeBrewSecurityConstants {
 
     val TRUSTED_CDN_HOSTS: Set<String> = buildSet {
         CDN_ENDPOINTS.mapNotNullTo(this) { it.toHttpUrlOrNull()?.host }
-        add("images.unsplash.com")
     }
 
     const val ZOEBREW_TRUSTED_KEY_ID = "zoebrew-catalog-prod-01"

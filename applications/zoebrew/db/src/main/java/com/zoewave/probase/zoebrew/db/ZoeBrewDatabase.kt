@@ -18,7 +18,7 @@ import androidx.room3.RoomDatabase
         SupportCaseEntity::class
     ],
     version = 1,
-    exportSchema = false
+    exportSchema = true
 )
 abstract class ZoeBrewDatabase : RoomDatabase() {
     abstract fun zoeBrewDao(): ZoeBrewDao

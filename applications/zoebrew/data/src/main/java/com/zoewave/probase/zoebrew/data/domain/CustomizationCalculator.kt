@@ -14,7 +14,8 @@ data class CalculatedCustomization(
     val summaryText: String,
     val allergens: List<AllergenFlag>,
     val dietaryLabels: List<DietaryLabel>,
-    val isValid: Boolean
+    val isValid: Boolean,
+    val groupErrors: Map<String, String> = emptyMap()
 )
 
 /**
@@ -44,6 +45,7 @@ object CustomizationCalculator {
         val summaryParts = mutableListOf<String>()
         var selectedSizeLabel = "16 oz"
         var allGroupsValid = true
+        val groupErrors = mutableMapOf<String, String>()
 
         for (group in product.modifierGroups) {
             val validOptionIds = group.options.map { it.optionId }.toSet()
@@ -51,14 +53,14 @@ object CustomizationCalculator {
                 .orEmpty()
                 .filter { it in validOptionIds }
                 .distinct()
-                .take(group.maxSelections.coerceAtLeast(1))
 
             normalized[group.groupId] = chosenIds
             if (group.isRequired && chosenIds.size < group.minSelections) {
                 allGroupsValid = false
-            }
-            if (chosenIds.size > group.maxSelections) {
+                groupErrors[group.groupId] = "Please select at least ${group.minSelections} option(s)."
+            } else if (chosenIds.size > group.maxSelections) {
                 allGroupsValid = false
+                groupErrors[group.groupId] = "Please select no more than ${group.maxSelections} option(s)."
             }
 
             val groupSelectedOptions = group.options.filter { it.optionId in chosenIds }
@@ -132,7 +134,8 @@ object CustomizationCalculator {
             summaryText = summary,
             allergens = activeAllergens,
             dietaryLabels = activeDietary,
-            isValid = allGroupsValid
+            isValid = allGroupsValid,
+            groupErrors = groupErrors
         )
     }
 }
