@@ -222,7 +222,7 @@
         </DropdownSelection>
         <DialogSelection />
       </SelectionState>
-      <SelectionState runConfigName="applications.zoebrew.apps.mobile">
+      <SelectionState runConfigName="ZoeBrew">
         <option name="selectionMode" value="DROPDOWN" />
         <DropdownSelection timestamp="2026-12-18T21:36:49.583853Z">
           <Target type="DEFAULT_BOOT">
