@@ -1,0 +1,51 @@
+package com.zoewave.probase.zoebrew.features.locations
+
+import app.cash.turbine.test
+import com.zoewave.probase.zoebrew.data.repository.ZoeBrewCatalogSyncRepository
+import com.zoewave.probase.zoebrew.data.repository.ZoeBrewOrderingRepository
+import com.zoewave.probase.zoebrew.model.Coordinates
+import com.zoewave.probase.zoebrew.model.LocationOperationalStatus
+import com.zoewave.probase.zoebrew.model.ServiceMode
+import com.zoewave.probase.zoebrew.model.ZoeBrewLocation
+import io.mockk.every
+import io.mockk.mockk
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class LocationsViewModelTest {
+    @Test
+    fun `search matches fields`() = runTest {
+        val catalog = mockk<ZoeBrewCatalogSyncRepository>(relaxed = true)
+        val ordering = mockk<ZoeBrewOrderingRepository>(relaxed = true)
+
+        val loc = ZoeBrewLocation(
+            locationId = "l1", displayName = "Name", shortSelectorName = "N", addressLine = "123 Main St", distanceLabel = "1mi", coordinates = Coordinates(0.0, 0.0), 
+            timezone = "America/Los_Angeles", hoursLabel = "Open", statusOverline = "Stat", operationalStatus = LocationOperationalStatus.OPEN, 
+            estimatedPrepMinutes = 5, estimatedWindowLabel = "Window", primaryFormat = ServiceMode.WALK_UP_KIOSK, supportedServiceModes = emptyList(), capabilities = emptyList(), 
+            fulfillmentBadgeSecondary = "badge", activeMenuSummary = "menu", stationInterruptionNotice = null, pickupInstructionsByMode = emptyMap(), validTableTokens = emptyList(), contactPhone = "phone", accessibilityNote = "note",
+            city = "San Francisco", postalCode = "94123", taxRate = 0.09
+        )
+
+        every { catalog.locationsFlow } returns MutableStateFlow(listOf(loc))
+
+        val vm = LocationsViewModel(catalog, ordering)
+        
+        vm.uiState.test {
+            var initialState = awaitItem()
+            if (initialState.locations.isEmpty()) initialState = awaitItem()
+            assertEquals(1, initialState.locations.size)
+
+            vm.updateSearchQuery("94123")
+            val searchedState = awaitItem()
+            assertEquals(1, searchedState.locations.size)
+
+            vm.updateSearchQuery("XYZ")
+            val missingState = awaitItem()
+            assertEquals(0, missingState.locations.size)
+
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+}
