@@ -211,6 +211,7 @@
             <option value="$PROJECT_DIR$/applications/zoebrew/features/orders" />
             <option value="$PROJECT_DIR$/applications/zoebrew/features/rewards" />
             <option value="$PROJECT_DIR$/applications/zoebrew/model" />
+            <option value="$PROJECT_DIR$/applications/zoebrew/testing" />
             <option value="$PROJECT_DIR$/build-logic" />
             <option value="$PROJECT_DIR$/build-logic/convention" />
             <option value="$PROJECT_DIR$/core" />

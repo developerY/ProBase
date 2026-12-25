@@ -5,8 +5,6 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <uses-permission android:name="android.permission.CAMERA" />
-    <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <application
         android:name=".ZoeBrewApplication"
@@ -19,6 +17,11 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.ZoeBrew.Splash">
 
+        <!-- Installs the Google Play services QR scanner with the app, not on first scan. -->
+        <meta-data
+            android:name="com.google.mlkit.vision.DEPENDENCIES"
+            android:value="barcode_ui" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -28,5 +31,13 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+            <service
+            android:name="androidx.health.platform.client.impl.sdkservice.HealthDataSdkService"
+            tools:node="remove"
+            tools:ignore="MissingClass" />
+        <service
+            android:name="androidx.health.services.client.VersionApiService"
+            tools:node="remove"
+            tools:ignore="MissingClass" />
     </application>
 </manifest>

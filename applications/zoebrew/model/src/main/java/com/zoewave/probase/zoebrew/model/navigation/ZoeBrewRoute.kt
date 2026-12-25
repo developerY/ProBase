@@ -27,6 +27,14 @@ sealed interface ZoeBrewRoute {
     @Serializable
     data object Home : ZoeBrewRoute
 
+    /** Request to leave the current screen. Never stored in a back stack. */
+    @Serializable
+    data object Back : ZoeBrewRoute
+
+    /** Request to open the sign-in sheet over the current screen. Never stored in a back stack. */
+    @Serializable
+    data object SignIn : ZoeBrewRoute
+
     @Serializable
     data object Locations : ZoeBrewRoute
 
@@ -36,7 +44,8 @@ sealed interface ZoeBrewRoute {
     @Serializable
     data class CustomizeDrink(
         val productId: String,
-        val editingCartItemId: String? = null
+        val editingCartItemId: String? = null,
+        val useFavorite: Boolean = false
     ) : ZoeBrewRoute
 
     @Serializable
@@ -44,6 +53,15 @@ sealed interface ZoeBrewRoute {
 
     @Serializable
     data object Orders : ZoeBrewRoute
+
+    @Serializable
+    data class OrderDetail(val orderId: String) : ZoeBrewRoute
+
+    @Serializable
+    data class Support(val orderNumber: String? = null) : ZoeBrewRoute
+
+    @Serializable
+    data object Legal : ZoeBrewRoute
 
     @Serializable
     data object Rewards : ZoeBrewRoute

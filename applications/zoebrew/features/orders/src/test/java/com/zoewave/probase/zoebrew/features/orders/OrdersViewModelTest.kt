@@ -5,14 +5,19 @@ import com.zoewave.probase.zoebrew.data.repository.ZoeBrewOrderingRepository
 import com.zoewave.probase.zoebrew.model.Order
 import com.zoewave.probase.zoebrew.model.OrderStatus
 import com.zoewave.probase.zoebrew.model.ServiceMode
+import com.zoewave.probase.zoebrew.testing.MainDispatcherRule
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Rule
 import org.junit.Test
 
 class OrdersViewModelTest {
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule()
+
     @Test
     fun `orders partition cleanly`() = runTest {
         val ordering = mockk<ZoeBrewOrderingRepository>(relaxed = true)

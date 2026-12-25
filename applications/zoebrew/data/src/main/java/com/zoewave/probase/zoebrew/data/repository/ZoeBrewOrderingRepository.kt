@@ -1,5 +1,7 @@
 package com.zoewave.probase.zoebrew.data.repository
 
+import com.zoewave.probase.zoebrew.data.domain.RewardsCalculator
+import com.zoewave.probase.zoebrew.model.RewardsAccount
 import com.zoewave.probase.core.util.HashUtils
 import com.zoewave.probase.zoebrew.data.di.ZoeBrewJson
 import com.zoewave.probase.zoebrew.data.domain.CustomizationCalculator
@@ -49,26 +51,38 @@ class ZoeBrewOrderingRepository @Inject constructor(
     @ZoeBrewJson private val json: Json,
     private val monitor: DataCorruptionMonitor
 ) {
-    private val checkoutMutex = Mutex()
-
-    companion object {
-         // Matches $10.20 taxable -> $0.96 estimated tax
-    }
+    private val orderMutex = Mutex()
 
     val cartItemsFlow: Flow<List<CartItem>> = dao.observeCartItems().map { rows ->
-        rows.mapNotNull { try { json.decodeFromString<CartItem>(it.payloadJson) } catch (e: Exception) { monitor.reportCorruption(e); null } }
+        rows.mapNotNull { try { json.decodeFromString<CartItem>(it.payloadJson) } catch (e: Exception) { monitor.reportCorruption(e, StoredData.PERSONAL); null } }
     }
 
     val ordersFlow: Flow<List<Order>> = dao.observeOrders().map { rows ->
-        rows.mapNotNull { try { json.decodeFromString<Order>(it.payloadJson) } catch (e: Exception) { monitor.reportCorruption(e); null } }
+        rows.mapNotNull { try { json.decodeFromString<Order>(it.payloadJson) } catch (e: Exception) { monitor.reportCorruption(e, StoredData.PERSONAL); null } }
     }
 
     val pointsTransactionsFlow: Flow<List<PointsTransaction>> = dao.observePointsTransactions().map { rows ->
-        rows.mapNotNull { try { json.decodeFromString<PointsTransaction>(it.payloadJson) } catch (e: Exception) { monitor.reportCorruption(e); null } }
+        rows.mapNotNull { try { json.decodeFromString<PointsTransaction>(it.payloadJson) } catch (e: Exception) { monitor.reportCorruption(e, StoredData.PERSONAL); null } }
+    }
+
+    /**
+     * The balance is the sum of the points history, so the two can't disagree. The sum can dip below zero when an
+     * order whose points were already spent is canceled; that shows as 0 and is earned back first.
+     */
+    val rewardsAccountFlow: Flow<RewardsAccount> = combine(
+        preferencesRepository.customerSessionFlow,
+        pointsTransactionsFlow
+    ) { session, transactions ->
+        RewardsAccount(
+            pointsBalance = if (session.isGuest) 0 else transactions.sumOf { it.pointsDelta }.coerceAtLeast(0),
+            tierTitle = if (session.isGuest) "Guest" else "Botanical Member",
+            nextMilestonePoints = 500,
+            nextMilestoneRewardTitle = "Free Signature Beverage"
+        )
     }
 
     val favoritesFlow: Flow<List<FavoriteDrinkPreset>> = dao.observeFavorites().map { rows ->
-        rows.mapNotNull { try { json.decodeFromString<FavoriteDrinkPreset>(it.payloadJson) } catch (e: Exception) { monitor.reportCorruption(e); null } }
+        rows.mapNotNull { try { json.decodeFromString<FavoriteDrinkPreset>(it.payloadJson) } catch (e: Exception) { monitor.reportCorruption(e, StoredData.PERSONAL); null } }
     }
 
     val completedAcademyLessonIdsFlow: Flow<Set<String>> = dao.observeAcademyProgress().map { rows ->
@@ -80,46 +94,54 @@ class ZoeBrewOrderingRepository @Inject constructor(
     }
 
     val supportCasesFlow: Flow<List<SupportCase>> = dao.observeSupportCases().map { rows ->
-        rows.mapNotNull { try { json.decodeFromString<SupportCase>(it.payloadJson) } catch (e: Exception) { monitor.reportCorruption(e); null } }
+        rows.mapNotNull { try { json.decodeFromString<SupportCase>(it.payloadJson) } catch (e: Exception) { monitor.reportCorruption(e, StoredData.PERSONAL); null } }
     }
 
+    suspend fun selectLocationAndMode(location: ZoeBrewLocation, serviceMode: ServiceMode, tableToken: String? = null) {
+        if (!location.isTakingOrders) return
+        preferencesRepository.selectLocationAndMode(location.locationId, serviceMode, tableToken)
+    }
+
+    /** Null until the customer chooses a store, or when their store has left the catalog. */
     val selectedLocationFlow: Flow<ZoeBrewLocation?> = combine(
         catalogRepository.locationsFlow,
         preferencesRepository.selectedLocationIdFlow
     ) { locations, selectedId ->
-        locations.firstOrNull { it.locationId == selectedId } ?: locations.firstOrNull()
+        locations.firstOrNull { it.locationId == selectedId }
     }
 
     val cartQuoteFlow: Flow<CartQuote> = combine(
         cartItemsFlow,
         selectedLocationFlow,
         preferencesRepository.selectedServiceModeFlow,
-        preferencesRepository.rewardsAccountFlow,
+        rewardsAccountFlow,
         combine(
             preferencesRepository.appliedRewardIdFlow,
             catalogRepository.rewardCatalogueFlow,
             catalogRepository.productsFlow
         ) { rewardId, rewards, products -> Triple(rewardId, rewards, products) }
-    ) { items, location, mode, rewardsAccount, (appliedRewardId, rewardCatalogue, products) ->
-        val resolvedLocation = location
-        val resolvedMode = if (resolvedLocation != null && mode in resolvedLocation.supportedServiceModes) {
-            mode
-        } else {
-            resolvedLocation?.primaryFormat ?: mode
-        }
-
+    ) { storedItems, location, savedMode, rewardsAccount, (appliedRewardId, rewardCatalogue, products) ->
+        val mode = location?.serviceModeOrDefault(savedMode)
         val productById = products.associateBy { it.productId }
         val unavailableReasons = LinkedHashMap<String, String>()
-        items.forEach { cartItem ->
+        val previousPrices = LinkedHashMap<String, Long>()
+        val items = storedItems.map { cartItem ->
             val prod = productById[cartItem.productId]
+            unavailableReason(prod, location, mode)?.let {
+                unavailableReasons[cartItem.cartItemId] = it
+                return@map cartItem
+            }
+            val currentPrice = prod?.let { currentUnitPrice(it, cartItem) }
             when {
-                prod == null -> unavailableReasons[cartItem.cartItemId] = "No longer offered on current menu."
-                prod.isSoldOut -> unavailableReasons[cartItem.cartItemId] = "${prod.name} is temporarily sold out."
-                resolvedMode !in prod.supportedServiceModes ->
-                    unavailableReasons[cartItem.cartItemId] = "Unavailable for ${resolvedMode.displayLabel}."
-                resolvedLocation != null && !resolvedLocation.supportsEquipment(prod.requiredEquipment) ->
-                    unavailableReasons[cartItem.cartItemId] =
-                        resolvedLocation.stationInterruptionNotice ?: "Production station temporarily paused."
+                currentPrice == null -> {
+                    unavailableReasons[cartItem.cartItemId] = "An option you chose is no longer offered. Edit it to continue."
+                    cartItem
+                }
+                currentPrice != cartItem.unitPriceCents -> {
+                    previousPrices[cartItem.cartItemId] = cartItem.unitPriceCents
+                    cartItem.copy(unitPriceCents = currentPrice)
+                }
+                else -> cartItem
             }
         }
 
@@ -133,13 +155,13 @@ class ZoeBrewOrderingRepository @Inject constructor(
             0L
         }
         val taxable = (subtotal - discount).coerceAtLeast(0L)
-        val estimatedTax = (taxable * (resolvedLocation?.taxRate ?: 0.094118)).roundToLong()
+        val estimatedTax = (taxable * (location?.taxRate ?: 0.0)).roundToLong()
         val total = taxable + estimatedTax
 
         CartQuote(
-            locationId = resolvedLocation?.locationId ?: "loc_marina_dt",
-            locationName = resolvedLocation?.displayName ?: "Marina District Kiosk",
-            serviceMode = resolvedMode,
+            locationId = location?.locationId,
+            locationName = location?.displayName,
+            serviceMode = mode,
             items = items,
             subtotalCents = subtotal,
             rewardDiscountCents = discount,
@@ -147,7 +169,39 @@ class ZoeBrewOrderingRepository @Inject constructor(
             appliedRewardTitle = if (discount > 0L) matchedReward?.title else null,
             estimatedTaxCents = estimatedTax,
             totalCents = total,
-            unavailableItemReasons = unavailableReasons
+            unavailableItemReasons = unavailableReasons,
+            previousUnitPrices = previousPrices
+        )
+    }
+
+    /** Why [product] can't be ordered right now, or null if it can. Store rules apply once a store is chosen. */
+    private fun unavailableReason(product: Product?, location: ZoeBrewLocation?, mode: ServiceMode?): String? = when {
+        product == null -> "No longer offered on current menu."
+        product.isPlaceholder -> "Connect to the internet to order this."
+        product.isSoldOut -> "${product.name} is temporarily sold out."
+        mode != null && mode !in product.supportedServiceModes -> "Unavailable for ${mode.displayLabel}."
+        location != null && !location.supportsEquipment(product.requiredEquipment) ->
+            location.stationInterruptionNotice ?: "Production station temporarily paused."
+        else -> null
+    }
+
+    /** Today's price for the same choices, or null when any of them is no longer offered. */
+    private fun currentUnitPrice(product: Product, item: CartItem): Long? {
+        val evaluated = CustomizationCalculator.evaluate(product, item.selectedOptionsByGroup)
+        val keepsEveryChoice = item.selectedOptionsByGroup.all { (groupId, optionIds) ->
+            evaluated.selectedOptionsByGroup[groupId].orEmpty().containsAll(optionIds)
+        }
+        return evaluated.unitPriceCents.takeIf { evaluated.isValid && keepsEveryChoice }
+    }
+
+    /** Records that the customer agreed to the current menu prices. */
+    suspend fun acceptCurrentPrices() = orderMutex.withLock {
+        val quote = cartQuoteFlow.first()
+        val changed = quote.items.filter { it.cartItemId in quote.previousUnitPrices }.associateBy { it.cartItemId }
+        dao.upsertCartItems(
+            dao.getCartItemsSnapshot().mapNotNull { row ->
+                changed[row.cartItemId]?.let { row.copy(payloadJson = json.encodeToString(it)) }
+            }
         )
     }
 
@@ -157,6 +211,9 @@ class ZoeBrewOrderingRepository @Inject constructor(
         quantity: Int = 1,
         editingCartItemId: String? = null
     ): Result<CartItem> {
+        if (product.isPlaceholder || product.isSoldOut) {
+            return Result.failure(IllegalStateException(unavailableReason(product, location = null, mode = null)))
+        }
         val evaluated = CustomizationCalculator.evaluate(product, selectedOptionsByGroup)
         if (!evaluated.isValid) {
             return Result.failure(IllegalArgumentException(evaluated.groupErrors.values.firstOrNull() ?: "Invalid customization"))
@@ -192,7 +249,12 @@ class ZoeBrewOrderingRepository @Inject constructor(
         val existing = dao.getCartItemsSnapshot()
             .firstOrNull { it.cartItemId == cartItemId }
             ?: return
-        val decoded = runCatching { json.decodeFromString<CartItem>(existing.payloadJson) }.getOrNull() ?: return
+        val decoded = try {
+            json.decodeFromString<CartItem>(existing.payloadJson)
+        } catch (e: Exception) {
+            monitor.reportCorruption(e, StoredData.PERSONAL)
+            return
+        }
         val newQty = decoded.quantity + delta
         if (newQty <= 0) {
             dao.deleteCartItem(cartItemId)
@@ -207,12 +269,13 @@ class ZoeBrewOrderingRepository @Inject constructor(
      * Revalidates location capabilities, product stock, table token (when table delivery is chosen),
      * deduplicates repeated `idempotencyKey` submissions, and creates an opaque rotating QR token.
      */
-    suspend fun placeOrder(idempotencyKey: String): PlaceOrderResult = checkoutMutex.withLock {
+    suspend fun placeOrder(idempotencyKey: String): PlaceOrderResult = orderMutex.withLock {
         require(idempotencyKey.isNotBlank()) { "idempotencyKey must not be blank" }
 
         // 1. Idempotency check: repeated taps or network retries return the original confirmed order
         dao.getOrderByIdempotencyKey(idempotencyKey)?.let { existingRow ->
-            val existingOrder = json.decodeFromString<Order>(existingRow.payloadJson)
+            val existingOrder = decodeOrder(existingRow)
+                ?: return@withLock PlaceOrderResult.ValidationFailed("Your order was placed but can't be shown. Please contact the store.")
             return@withLock PlaceOrderResult.Confirmed(order = existingOrder, wasDeduplicated = true)
         }
 
@@ -226,16 +289,19 @@ class ZoeBrewOrderingRepository @Inject constructor(
         }
 
         val location = selectedLocationFlow.first()
-            ?: return@withLock PlaceOrderResult.ValidationFailed("Please select an active ZoeBrew location.")
-
-        if (quote.serviceMode !in location.supportedServiceModes) {
-            return@withLock PlaceOrderResult.ValidationFailed(
-                "${location.displayName} does not support ${quote.serviceMode.displayLabel}."
-            )
+            ?: return@withLock PlaceOrderResult.ValidationFailed("Choose a store before placing your order.")
+        // The store can change between the two reads; never charge one store's tax for another's order.
+        val mode = quote.serviceMode?.takeIf { quote.locationId == location.locationId }
+            ?: return@withLock PlaceOrderResult.ValidationFailed("Your store changed. Check your order and try again.")
+        if (!location.isTakingOrders || location.taxRate == null) {
+            return@withLock PlaceOrderResult.ValidationFailed("${location.displayName} isn't taking orders right now.")
+        }
+        if (quote.previousUnitPrices.isNotEmpty()) {
+            return@withLock PlaceOrderResult.ValidationFailed("Some prices changed. Review them before placing your order.")
         }
 
         val tableToken = preferencesRepository.activeTableTokenFlow.first()
-        if (quote.serviceMode == ServiceMode.CAFE_TABLE_DELIVERY) {
+        if (mode == ServiceMode.CAFE_TABLE_DELIVERY) {
             if (tableToken == null || tableToken !in location.validTableTokens) {
                 return@withLock PlaceOrderResult.ValidationFailed(
                     "Scan a valid table QR token at ${location.displayName} before placing a Table Delivery order."
@@ -252,20 +318,13 @@ class ZoeBrewOrderingRepository @Inject constructor(
             .take(12)
             .uppercase()
 
-        val initialConfirmedStatus = when (quote.serviceMode) {
-            ServiceMode.DRIVE_THROUGH -> OrderStatus.READY_FOR_ARRIVAL
-            else -> OrderStatus.CONFIRMED
+        val pickupPoint = if (mode == ServiceMode.CAFE_TABLE_DELIVERY) {
+            "Table ${tableToken.orEmpty().removePrefix("ZB-TABLE-")}"
+        } else {
+            location.pickupPointFor(mode)
         }
 
-        val pickupPoint = when (quote.serviceMode) {
-            ServiceMode.DRIVE_THROUGH -> "Pickup Window 1"
-            ServiceMode.WALK_UP_KIOSK -> "Secure Locker Bay 2"
-            ServiceMode.CAFE_COUNTER_PICKUP -> "Copper Hand-Off Counter"
-            ServiceMode.CAFE_DINE_IN -> "Dine-In Ceramic Bar"
-            ServiceMode.CAFE_TABLE_DELIVERY -> "Table ${tableToken?.removePrefix("ZB-TABLE-") ?: "04"}"
-        }
-
-        val pointsEarned = if (session.isGuest) 0 else com.zoewave.probase.zoebrew.data.domain.RewardsCalculator.calculateEarnedPoints(quote.totalCents)
+        val pointsEarned = if (session.isGuest) 0 else RewardsCalculator.calculateEarnedPoints(quote.totalCents)
 
         val confirmedOrder = Order(
             orderId = "ord_${UUID.randomUUID().toString().take(8)}",
@@ -276,7 +335,7 @@ class ZoeBrewOrderingRepository @Inject constructor(
             locationId = location.locationId,
             locationName = location.displayName,
             locationAddress = location.addressLine,
-            serviceMode = quote.serviceMode,
+            serviceMode = mode,
             tableToken = tableToken,
             items = quote.items,
             subtotalCents = quote.subtotalCents,
@@ -287,143 +346,115 @@ class ZoeBrewOrderingRepository @Inject constructor(
             pointsRedeemed = quote.redeemedPoints,
             paymentMethodLabel = paymentMethod.displayName,
             paymentReference = "pay_${paymentMethod.tokenId}_${pickupCode}",
-            orderStatus = initialConfirmedStatus,
+            orderStatus = OrderStatus.CONFIRMED,
             pickupPointLabel = pickupPoint,
-            pickupInstructions = location.pickupInstructionFor(quote.serviceMode),
+            pickupInstructions = location.pickupInstructionFor(mode),
             createdAtEpochMs = nowMs,
             updatedAtEpochMs = nowMs
         )
 
-        dao.upsertOrder(
-            OrderEntity(
-                orderId = confirmedOrder.orderId,
-                idempotencyKey = confirmedOrder.idempotencyKey,
-                createdAtEpochMs = confirmedOrder.createdAtEpochMs,
-                statusName = confirmedOrder.orderStatus.name,
-                payloadJson = json.encodeToString(confirmedOrder)
-            )
-        )
-        dao.clearCart()
-
-        if (!session.isGuest) {
-            val netDelta = pointsEarned - quote.redeemedPoints
-            preferencesRepository.adjustPointsBalance(netDelta)
-            preferencesRepository.setAppliedRewardId(null)
-
-            if (quote.redeemedPoints > 0) {
-                val redeemTx = PointsTransaction(
-                    transactionId = "pt_red_${confirmedOrder.orderId}",
-                    title = "Redeemed on $orderNumber",
-                    pointsDelta = -quote.redeemedPoints,
-                    timestampLabel = "Just now",
-                    epochMs = nowMs - 1L
-                )
-                dao.insertPointsTransaction(
-                    PointsTransactionEntity(
-                        transactionId = redeemTx.transactionId,
-                        epochMs = redeemTx.epochMs,
-                        payloadJson = json.encodeToString(redeemTx)
-                    )
-                )
+        val points = buildList {
+            if (confirmedOrder.pointsRedeemed > 0) {
+                add(pointsEntry("pt_red_${confirmedOrder.orderId}", "Redeemed on $orderNumber", -confirmedOrder.pointsRedeemed, nowMs - 1L))
             }
-            val earnTx = PointsTransaction(
-                transactionId = "pt_earn_${confirmedOrder.orderId}",
-                title = "${location.displayName} ($orderNumber)",
-                pointsDelta = pointsEarned,
-                timestampLabel = "Just now",
-                epochMs = nowMs
-            )
-            dao.insertPointsTransaction(
-                PointsTransactionEntity(
-                    transactionId = earnTx.transactionId,
-                    epochMs = earnTx.epochMs,
-                    payloadJson = json.encodeToString(earnTx)
-                )
-            )
+            if (pointsEarned > 0) {
+                add(pointsEntry("pt_earn_${confirmedOrder.orderId}", "${location.displayName} ($orderNumber)", pointsEarned, nowMs))
+            }
         }
+        dao.placeOrder(confirmedOrder.toEntity(), points)
+        // Stored outside the database. If this is missed, the reward is still shown as selected in the next cart.
+        preferencesRepository.setAppliedRewardId(null)
 
         PlaceOrderResult.Confirmed(order = confirmedOrder, wasDeduplicated = false)
     }
 
-    suspend fun advanceOrderLifecycle(orderId: String): Order? {
-        val row = dao.getOrderById(orderId) ?: return null
-        val order = json.decodeFromString<Order>(row.payloadJson)
+    /** Debug stand-in for store updates. Leaves [OrderStatus.READY_FOR_ARRIVAL] to [confirmArrival]. */
+    suspend fun advanceOrderLifecycle(orderId: String): Order? = orderMutex.withLock {
+        val order = findOrder(orderId) ?: return@withLock null
         val nextStatus = when (order.orderStatus) {
-            OrderStatus.CONFIRMED -> OrderStatus.IN_PREPARATION
-            OrderStatus.QUEUED -> OrderStatus.IN_PREPARATION
+            OrderStatus.CONFIRMED, OrderStatus.QUEUED -> OrderStatus.IN_PREPARATION
             OrderStatus.IN_PREPARATION -> OrderStatus.QUALITY_CHECK
             OrderStatus.QUALITY_CHECK ->
                 if (order.serviceMode == ServiceMode.DRIVE_THROUGH) OrderStatus.READY_FOR_ARRIVAL
                 else OrderStatus.READY_FOR_PICKUP
-            OrderStatus.READY_FOR_ARRIVAL -> OrderStatus.ARRIVAL_CONFIRMED
             OrderStatus.ARRIVAL_CONFIRMED -> OrderStatus.AT_PICKUP_POINT
-            OrderStatus.READY_FOR_PICKUP -> OrderStatus.COMPLETED
-            OrderStatus.AT_PICKUP_POINT -> OrderStatus.COMPLETED
-            else -> order.orderStatus
+            OrderStatus.READY_FOR_PICKUP, OrderStatus.AT_PICKUP_POINT -> OrderStatus.COMPLETED
+            else -> return@withLock order
         }
-        val now = System.currentTimeMillis()
-        val rotatedToken = "ZB-PKP-" + HashUtils.calculateSha256("${order.orderId}:$now")
-            .take(12)
-            .uppercase()
-        val updated = order.copy(
-            orderStatus = nextStatus,
-            rotatingQrToken = rotatedToken,
-            updatedAtEpochMs = now
-        )
-        dao.upsertOrder(
-            row.copy(
-                statusName = updated.orderStatus.name,
-                payloadJson = json.encodeToString(updated)
-            )
-        )
-        return updated
+        order.movedTo(nextStatus).also { dao.upsertOrder(it.toEntity()) }
     }
 
-    suspend fun confirmArrivalViaQr(orderId: String, scannedPayload: String): Order? {
-        val row = dao.getOrderById(orderId) ?: return null
-        val order = json.decodeFromString<Order>(row.payloadJson)
-        val now = System.currentTimeMillis()
-        val nextStatus = if (order.serviceMode == ServiceMode.DRIVE_THROUGH) {
-            OrderStatus.AT_PICKUP_POINT
-        } else {
-            OrderStatus.READY_FOR_PICKUP
+    /**
+     * Checks a customer in at the drive-through. [code] is either the code posted at that store's arrival point or
+     * the order's own pickup code.
+     */
+    suspend fun confirmArrival(orderId: String, code: String): Result<Order> = orderMutex.withLock {
+        val order = findOrder(orderId) ?: return@withLock failure("This order isn't on this phone.")
+        when (order.orderStatus) {
+            OrderStatus.READY_FOR_ARRIVAL -> Unit
+            OrderStatus.ARRIVAL_CONFIRMED, OrderStatus.AT_PICKUP_POINT -> return@withLock failure("You're already checked in.")
+            else -> return@withLock failure("This order isn't ready for arrival check-in.")
         }
-        val rotatedToken = "ZB-PKP-" + HashUtils.calculateSha256("$scannedPayload:$now").take(12).uppercase()
-        val updated = order.copy(
-            orderStatus = nextStatus,
-            rotatingQrToken = rotatedToken,
-            updatedAtEpochMs = now
-        )
-        dao.upsertOrder(
-            row.copy(
-                statusName = updated.orderStatus.name,
-                payloadJson = json.encodeToString(updated)
-            )
-        )
-        return updated
+        val arrivalTokens = catalogRepository.locationsFlow.first()
+            .firstOrNull { it.locationId == order.locationId }?.arrivalTokens.orEmpty()
+        val entered = code.trim()
+        if (entered != order.pickupCode && arrivalTokens.none { it.equals(entered, ignoreCase = true) }) {
+            return@withLock failure("That code doesn't match ${order.locationName} or this order.")
+        }
+        Result.success(order.movedTo(OrderStatus.AT_PICKUP_POINT).also { dao.upsertOrder(it.toEntity()) })
     }
 
-    suspend fun requestCancelOrder(orderId: String): Result<Order> {
-        val row = dao.getOrderById(orderId)
-            ?: return Result.failure(IllegalArgumentException("Order not found"))
-        val order = json.decodeFromString<Order>(row.payloadJson)
+    /** Cancels an order that isn't being made yet, returning redeemed points and taking back earned ones. */
+    suspend fun requestCancelOrder(orderId: String): Result<Order> = orderMutex.withLock {
+        val order = findOrder(orderId) ?: return@withLock failure("This order isn't on this phone.")
         // Spec §5.5: Orders cannot be canceled once brewing/preparation starts
         if (order.orderStatus != OrderStatus.CONFIRMED && order.orderStatus != OrderStatus.QUEUED) {
-            return Result.failure(
-                IllegalStateException("Preparation has already completed or started; please use Order Help for support.")
-            )
+            return@withLock failure("Preparation has already completed or started; please use Order Help for support.")
         }
-        val canceled = order.copy(
-            orderStatus = OrderStatus.CANCELED,
-            updatedAtEpochMs = System.currentTimeMillis()
+        val canceled = order.copy(orderStatus = OrderStatus.CANCELED, updatedAtEpochMs = System.currentTimeMillis())
+        val points = buildList {
+            val now = canceled.updatedAtEpochMs
+            if (order.pointsRedeemed > 0) {
+                add(pointsEntry("pt_cancel_red_$orderId", "Returned from ${order.displayOrderNumber}", order.pointsRedeemed, now))
+            }
+            if (order.pointsEarned > 0) {
+                add(pointsEntry("pt_cancel_earn_$orderId", "Canceled ${order.displayOrderNumber}", -order.pointsEarned, now))
+            }
+        }
+        dao.saveOrderWithPoints(canceled.toEntity(), points)
+        Result.success(canceled)
+    }
+
+    private fun failure(message: String): Result<Order> = Result.failure(IllegalStateException(message))
+
+    private suspend fun findOrder(orderId: String): Order? = dao.getOrderById(orderId)?.let(::decodeOrder)
+
+    private fun decodeOrder(row: OrderEntity): Order? =
+        runCatching { json.decodeFromString<Order>(row.payloadJson) }
+            .onFailure { monitor.reportCorruption(it, StoredData.PERSONAL) }
+            .getOrNull()
+
+    private fun Order.toEntity() = OrderEntity(
+        orderId = orderId,
+        idempotencyKey = idempotencyKey,
+        createdAtEpochMs = createdAtEpochMs,
+        statusName = orderStatus.name,
+        payloadJson = json.encodeToString(this)
+    )
+
+    /** Changes status and replaces the QR token, so an older screenshot of the code stops matching. */
+    private fun Order.movedTo(status: OrderStatus): Order {
+        val now = System.currentTimeMillis()
+        return copy(
+            orderStatus = status,
+            rotatingQrToken = "ZB-PKP-" + HashUtils.calculateSha256("$orderId:$now").take(12).uppercase(),
+            updatedAtEpochMs = now
         )
-        dao.upsertOrder(
-            row.copy(
-                statusName = canceled.orderStatus.name,
-                payloadJson = json.encodeToString(canceled)
-            )
-        )
-        return Result.success(canceled)
+    }
+
+    private fun pointsEntry(id: String, title: String, delta: Int, atMs: Long): PointsTransactionEntity {
+        val transaction = PointsTransaction(id, title, delta, timestampLabel = "Just now", epochMs = atMs)
+        return PointsTransactionEntity(id, atMs, json.encodeToString(transaction))
     }
 
     /**
@@ -432,34 +463,30 @@ class ZoeBrewOrderingRepository @Inject constructor(
      */
     suspend fun reorderValidated(itemsToReorder: List<CartItem>): ReorderValidationResult {
         val productsById = dao.getProductsSnapshot()
-            .mapNotNull { try { json.decodeFromString<Product>(it.payloadJson) } catch (e: Exception) { monitor.reportCorruption(e); null } }
+            .mapNotNull { try { json.decodeFromString<Product>(it.payloadJson) } catch (e: Exception) { monitor.reportCorruption(e, StoredData.CATALOG); null } }
             .associateBy { it.productId }
         val currentLocation = selectedLocationFlow.first()
+        val mode = currentLocation?.serviceModeOrDefault(preferencesRepository.selectedServiceModeFlow.first())
 
         var addedCount = 0
         val skippedNames = mutableListOf<String>()
 
         for (priorItem in itemsToReorder) {
             val liveProduct = productsById[priorItem.productId]
-            val stationAvailable = liveProduct != null &&
-                !liveProduct.isSoldOut &&
-                (currentLocation == null || currentLocation.supportsEquipment(liveProduct.requiredEquipment))
-
-            if (liveProduct != null && stationAvailable) {
-                addOrUpdateCustomizedProduct(
-                    product = liveProduct,
-                    selectedOptionsByGroup = priorItem.selectedOptionsByGroup,
-                    quantity = priorItem.quantity
-                )
-                addedCount++
-            } else {
-                skippedNames.add(priorItem.productName)
-            }
+            val isOrderable = liveProduct != null &&
+                unavailableReason(liveProduct, currentLocation, mode) == null &&
+                currentUnitPrice(liveProduct, priorItem) != null
+            val wasAdded = isOrderable && addOrUpdateCustomizedProduct(
+                product = liveProduct,
+                selectedOptionsByGroup = priorItem.selectedOptionsByGroup,
+                quantity = priorItem.quantity
+            ).isSuccess
+            if (wasAdded) addedCount++ else skippedNames.add(priorItem.productName)
         }
 
         val message = when {
-            skippedNames.isEmpty() -> "Added $addedCount validated item(s) to your cart at current location pricing."
-            addedCount == 0 -> "${skippedNames.joinToString()} currently unavailable at ${currentLocation?.displayName ?: "selected location"}."
+            skippedNames.isEmpty() -> "Added to your cart at current prices."
+            addedCount == 0 -> "${skippedNames.joinToString()} currently unavailable${currentLocation?.let { " at ${it.displayName}" }.orEmpty()}."
             else -> "Added $addedCount item(s). Unavailable right now: ${skippedNames.joinToString()}."
         }
         return ReorderValidationResult(
@@ -512,6 +539,7 @@ class ZoeBrewOrderingRepository @Inject constructor(
         product: Product,
         selectedOptionsByGroup: Map<String, List<String>>
     ): Boolean {
+        if (product.isPlaceholder) return false
         val existing = dao.getFavoriteByProductId(product.productId)
         return if (existing != null) {
             dao.deleteFavoriteByProductId(product.productId)
@@ -560,7 +588,7 @@ class ZoeBrewOrderingRepository @Inject constructor(
             orderNumber = orderNumber,
             issueType = issueType,
             notes = notes.ifBlank { "Submitted from ZoeBrew mobile app" },
-            statusLabel = "Received · Concierge reviewing",
+            statusLabel = "Saved on this phone · not sent yet",
             createdAtEpochMs = now
         )
         dao.insertSupportCase(
@@ -571,6 +599,19 @@ class ZoeBrewOrderingRepository @Inject constructor(
             )
         )
         return supportCase
+    }
+
+    /** Signs a member in, first removing anything a different member left on this phone. */
+    suspend fun signInMember(displayName: String, email: String) {
+        val previousEmail = preferencesRepository.lastMemberEmailFlow.first()
+        if (previousEmail != null && !previousEmail.equals(email.trim(), ignoreCase = true)) {
+            dao.clearOrders()
+            dao.clearPointsTransactions()
+            dao.clearFavorites()
+            dao.clearAcademyProgress()
+            dao.clearSupportCases()
+        }
+        preferencesRepository.signInMember(displayName, email)
     }
 
     suspend fun requestAccountDeletion() {

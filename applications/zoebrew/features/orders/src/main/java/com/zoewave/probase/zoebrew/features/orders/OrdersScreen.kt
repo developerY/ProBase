@@ -1,9 +1,12 @@
 package com.zoewave.probase.zoebrew.features.orders
 
+import com.zoewave.probase.zoebrew.designsystem.theme.ZoeBrewTheme
+import com.zoewave.probase.zoebrew.data.catalog.ZoeBrewSeedCatalog
+import androidx.compose.ui.tooling.preview.Preview
+import com.zoewave.probase.zoebrew.model.navigation.ZoeBrewRoute
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -14,39 +17,30 @@ import com.zoewave.probase.zoebrew.designsystem.components.*
 import com.zoewave.probase.zoebrew.designsystem.theme.ZoeBrewPalette
 import com.zoewave.probase.zoebrew.model.Order
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OrdersScreen(
-    uiState: OrdersUiState = OrdersUiState(),
-    onOrderClick: (String) -> Unit = {}
+    uiState: OrdersUiState,
+    onEvent: (OrdersEvent) -> Unit,
+    navTo: (ZoeBrewRoute) -> Unit,
+    modifier: Modifier = Modifier
 ) {
+    val orders = uiState.visibleOrders
     Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Orders") },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = ZoeBrewPalette.CreamBackground,
-                    titleContentColor = ZoeBrewPalette.DeepGreen
-                )
-            )
-        },
+        modifier = modifier,
+        topBar = { ZoeBrewTopBar(title = "Orders") { ZoeBrewTextLink("Order Help", { navTo(ZoeBrewRoute.Support()) }) } },
         containerColor = ZoeBrewPalette.CreamBackground
-    ) { paddingValues ->
-        val orders = uiState.activeOrders + uiState.pastOrders
-        if (orders.isEmpty()) {
-            Box(modifier = Modifier.fillMaxSize().padding(paddingValues), contentAlignment = Alignment.Center) {
-                Text("No orders yet.", color = ZoeBrewPalette.MutedText)
+    ) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding)) {
+            Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OrderFilter.entries.forEach { filter ->
+                    ZoeBrewSelectChip(filter.label, filter == uiState.filter, { onEvent(OrdersEvent.SelectFilter(filter)) })
+                }
             }
-        } else {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                items(orders) { order ->
-                    OrderCard(order)
+            if (orders.isEmpty()) {
+                ZoeBrewEmptyState(uiState.filter.emptyMessage, actionLabel = "Browse Menu", onAction = { navTo(ZoeBrewRoute.Menu()) })
+            } else {
+                LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    items(orders, key = { it.orderId }) { order -> OrderCard(order) { navTo(ZoeBrewRoute.OrderDetail(order.orderId)) } }
                 }
             }
         }
@@ -54,43 +48,52 @@ fun OrdersScreen(
 }
 
 @Composable
-private fun OrderCard(order: Order) {
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = ZoeBrewPalette.StoneSurface,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top
-            ) {
-                Column {
-                    Text(
-                        text = order.locationName,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = ZoeBrewPalette.BotanicalText,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = order.orderStatus.headlineLabel,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = ZoeBrewPalette.MutedText
-                    )
-                }
-                Text(
-                    text = "\$${order.totalPaidCents / 100.0}",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = ZoeBrewPalette.DeepGreen
-                )
-            }
-            Spacer(modifier = Modifier.height(8.dp))
+private fun OrderCard(order: Order, onClick: () -> Unit) {
+    ZoeBrewCard(onClick = onClick) {
+        Text(
+            "${order.serviceMode.displayLabel} · ${order.displayOrderNumber}",
+            style = MaterialTheme.typography.labelMedium,
+            color = ZoeBrewPalette.CoastalTeal
+        )
+        Text(order.orderStatus.headlineLabel, style = MaterialTheme.typography.titleMedium, color = ZoeBrewPalette.BotanicalText)
+        Text(order.locationName, style = MaterialTheme.typography.bodyMedium, color = ZoeBrewPalette.MutedText)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(formatDateTime(order.createdAtEpochMs), style = MaterialTheme.typography.bodySmall, color = ZoeBrewPalette.MutedText)
             Text(
-                text = "Order ${order.displayOrderNumber}",
-                style = MaterialTheme.typography.labelSmall,
-                color = ZoeBrewPalette.MutedText
+                "${order.totalItemCount} item${if (order.totalItemCount == 1) "" else "s"} · ${formatUsdCents(order.totalPaidCents)}",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold
             )
         }
     }
 }
+
+// region Previews
+
+private val previewOrders = ZoeBrewSeedCatalog.initialSeedOrders()
+
+@Preview(showBackground = true, widthDp = 390, heightDp = 844)
+@Composable
+private fun OrdersScreenPreview() {
+    ZoeBrewTheme {
+        OrdersScreen(uiState = OrdersUiState(activeOrders = previewOrders), onEvent = {}, navTo = {})
+    }
+}
+
+@Preview(showBackground = true, widthDp = 390, heightDp = 844)
+@Composable
+private fun OrdersScreenEmptyPreview() {
+    ZoeBrewTheme {
+        OrdersScreen(uiState = OrdersUiState(filter = OrderFilter.CANCELED), onEvent = {}, navTo = {})
+    }
+}
+
+@Preview(showBackground = true, widthDp = 390)
+@Composable
+private fun OrderCardPreview() {
+    ZoeBrewPreviewSurface {
+        OrderCard(previewOrders.first(), onClick = {})
+    }
+}
+
+// endregion

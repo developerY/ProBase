@@ -13,5 +13,7 @@ dependencies {
     implementation(project(":applications:zoebrew:model"))
     implementation(libs.kotlinx.datetime)
     implementation(libs.kotlinx.serialization.json)
-}
 
+    testImplementation(libs.junit)
+    testImplementation(libs.mockk)
+}

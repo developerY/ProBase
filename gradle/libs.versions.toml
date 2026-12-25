@@ -113,6 +113,7 @@ playServicesMlkitTextRecognition = "19.0.1"
 mlkitGenAiPrompt = "1.0.0-beta4"
 mediaPipe = "1.0.0"
 playServicesCodeScanner = "16.1.0"
+zxingCore = "3.5.3"
 playServicesWallet = "20.0.0"
 stripe = "23.21.0"
 composePayButton = "1.2.0"
@@ -317,6 +318,7 @@ mlkit-gms-text-recognition = { group = "com.google.android.gms", name = "play-se
 mlkit-genai-prompt = { group = "com.google.mlkit", name = "genai-prompt", version.ref = "mlkitGenAiPrompt" }
 google-ai-edge-aicore = { group = "com.google.ai.edge.aicore", name = "aicore", version.ref = "googleAiEdgeAicore" }
 mediapipe-vision = { group = "com.google.mediapipe", name = "tasks-vision", version.ref = "mediaPipe" }
+zxing-core = { group = "com.google.zxing", name = "core", version.ref = "zxingCore" }
 gms-play-services-code-scanner = { group = "com.google.android.gms", name = "play-services-code-scanner", version.ref = "playServicesCodeScanner" }
 
 # -- Serialization --

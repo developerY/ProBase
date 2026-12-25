@@ -32,8 +32,9 @@ data class HomeUiState(
     val isGuest: Boolean = true,
     val pointsBalance: Int = 0,
     val cartCount: Int = 0,
-    val locationName: String = "",
-    val serviceMode: ServiceMode = ServiceMode.WALK_UP_KIOSK,
+    /** Null, like the mode, until a store is chosen. */
+    val locationName: String? = null,
+    val serviceMode: ServiceMode? = null,
     val locationStatusSubtitle: String = "",
     val stationInterruptionNotice: String? = null,
     val quickReorderItem: CartItem? = null,
@@ -44,25 +45,23 @@ data class HomeUiState(
     val isLoading: Boolean = true
 )
 
+sealed interface HomeEvent {
+    data class QuickReorder(val item: CartItem) : HomeEvent
+    data object DismissFeedback : HomeEvent
+}
+
 @HiltViewModel
 class HomeViewModel @Inject constructor(
-    val catalogSyncRepository: ZoeBrewCatalogSyncRepository,
+    private val catalogSyncRepository: ZoeBrewCatalogSyncRepository,
     private val orderingRepository: ZoeBrewOrderingRepository,
     private val preferencesRepository: ZoeBrewPreferencesRepository
 ) : ViewModel() {
 
     private val feedbackFlow = MutableStateFlow<String?>(null)
 
-    init {
-        viewModelScope.launch {
-            catalogSyncRepository.ensureSeeded()
-            catalogSyncRepository.syncCatalogFromCdn(force = false)
-        }
-    }
-
     val uiState: StateFlow<HomeUiState> = combine(
         preferencesRepository.customerSessionFlow,
-        preferencesRepository.rewardsAccountFlow,
+        orderingRepository.rewardsAccountFlow,
         orderingRepository.selectedLocationFlow,
         preferencesRepository.selectedServiceModeFlow,
         combine(
@@ -75,12 +74,6 @@ class HomeViewModel @Inject constructor(
             HomeCatalogSnapshot(quote.totalItemCount, orders.flatMap { it.items }, products, lessons, feedback)
         }
     ) { session, rewards, location, mode, snap ->
-        val resolvedMode = if (location != null && mode in location.supportedServiceModes) {
-            mode
-        } else {
-            location?.primaryFormat ?: mode
-        }
-
         val hour = java.time.LocalTime.now().hour
         val timeGreeting = when {
             hour < 12 -> "Good morning"
@@ -91,7 +84,7 @@ class HomeViewModel @Inject constructor(
         val subtitle = if (location != null) {
             "${location.hoursLabel} · Est. ready in ${location.estimatedPrepMinutes} min"
         } else {
-            "Open 24/7 · Est. ready in 4 min"
+            "See where you can order"
         }
 
         val availableCategories = snap.products
@@ -121,8 +114,8 @@ class HomeViewModel @Inject constructor(
             isGuest = session.isGuest,
             pointsBalance = rewards.pointsBalance,
             cartCount = snap.cartCount,
-            locationName = location?.displayName ?: "",
-            serviceMode = resolvedMode,
+            locationName = location?.displayName,
+            serviceMode = location?.serviceModeOrDefault(mode),
             locationStatusSubtitle = subtitle,
             stationInterruptionNotice = location?.stationInterruptionNotice,
             quickReorderItem = quickReorder,
@@ -139,14 +132,20 @@ class HomeViewModel @Inject constructor(
         initialValue = HomeUiState()
     )
 
-    fun onQuickReorder(item: CartItem) {
+    private fun onQuickReorder(item: CartItem) {
         viewModelScope.launch {
             val result = orderingRepository.reorderValidated(listOf(item))
             feedbackFlow.value = result.message
         }
     }
 
-    fun dismissFeedback() {
+    fun refreshCatalog() {
+        viewModelScope.launch {
+            catalogSyncRepository.syncCatalogFromCdn(force = true)
+        }
+    }
+
+    private fun dismissFeedback() {
         feedbackFlow.value = null
     }
 
@@ -157,4 +156,11 @@ class HomeViewModel @Inject constructor(
         val lessons: List<AcademyLesson>,
         val feedback: String?
     )
+
+    fun onEvent(event: HomeEvent) {
+        when (event) {
+            is HomeEvent.QuickReorder -> onQuickReorder(event.item)
+            HomeEvent.DismissFeedback -> dismissFeedback()
+        }
+    }
 }

@@ -14,7 +14,6 @@ import com.zoewave.probase.zoebrew.model.CustomerSession
 import com.zoewave.probase.zoebrew.model.DietaryPreferenceTag
 import com.zoewave.probase.zoebrew.model.NotificationPreferences
 import com.zoewave.probase.zoebrew.model.PaymentMethodOption
-import com.zoewave.probase.zoebrew.model.RewardsAccount
 import com.zoewave.probase.zoebrew.model.ServiceMode
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -41,7 +40,6 @@ class ZoeBrewPreferencesRepository(
         val SELECTED_LOCATION_ID = stringPreferencesKey("selected_location_id")
         val SELECTED_SERVICE_MODE = stringPreferencesKey("selected_service_mode")
         val ACTIVE_TABLE_TOKEN = stringPreferencesKey("active_table_token")
-        val POINTS_BALANCE = intPreferencesKey("points_balance")
         val REDEEM_REWARD_ID = stringPreferencesKey("redeem_reward_id")
         val PAYMENT_TOKEN_ID = stringPreferencesKey("payment_token_id")
         val DIETARY_TAGS = stringSetPreferencesKey("dietary_tags")
@@ -52,20 +50,21 @@ class ZoeBrewPreferencesRepository(
         val SYNCED_CATALOG_VERSION = intPreferencesKey("synced_catalog_version")
         val LAST_CDN_SYNC_STATUS = stringPreferencesKey("last_cdn_sync_status")
         val CATALOG_ORIGIN = stringPreferencesKey("catalog_origin")
+        val SEED_REVISION = intPreferencesKey("seed_revision")
     }
 
     val customerSessionFlow: Flow<CustomerSession> = dataStore.data.map { prefs ->
-        val isGuest = prefs[Keys.IS_GUEST] ?: false
-        val fullName = if (isGuest) "Guest Explorer" else (prefs[Keys.MEMBER_NAME] ?: "Maya Lin")
+        val isGuest = prefs[Keys.IS_GUEST] ?: true
+        val fullName = if (isGuest) "Guest Explorer" else prefs[Keys.MEMBER_NAME].orEmpty().ifBlank { "ZoeBrew Member" }
         val parts = fullName.trim().split(" ").filter { it.isNotBlank() }
-        val firstName = parts.firstOrNull() ?: "Maya"
-        val initials = parts.take(2).joinToString("") { it.first().uppercase() }.ifBlank { "ML" }
+        val firstName = parts.first()
+        val initials = parts.take(2).joinToString("") { it.first().uppercase() }
         val email = if (isGuest) "Browsing as Guest · Sign in for ZoeBrew Rewards"
-        else (prefs[Keys.MEMBER_EMAIL] ?: "maya.lin@zoebrew-member.com")
+        else prefs[Keys.MEMBER_EMAIL].orEmpty()
 
         CustomerSession(
             isGuest = isGuest,
-            customerId = if (isGuest) "guest_session_local" else "cust_maya_lin_01",
+            customerId = if (isGuest) "guest_session_local" else "member_session_local",
             displayName = fullName,
             firstName = firstName,
             initials = initials,
@@ -74,33 +73,26 @@ class ZoeBrewPreferencesRepository(
         )
     }
 
-    val selectedLocationIdFlow: Flow<String> = dataStore.data.map { prefs ->
-        prefs[Keys.SELECTED_LOCATION_ID] ?: "loc_marina_dt"
+    /** Email of the last member on this phone, kept after sign-out so their data can be recognised. */
+    val lastMemberEmailFlow: Flow<String?> = dataStore.data.map { prefs -> prefs[Keys.MEMBER_EMAIL] }
+
+    /** Null until the customer chooses a store. */
+    val selectedLocationIdFlow: Flow<String?> = dataStore.data.map { prefs ->
+        prefs[Keys.SELECTED_LOCATION_ID]
     }
 
-    val selectedServiceModeFlow: Flow<ServiceMode> = dataStore.data.map { prefs ->
+    val selectedServiceModeFlow: Flow<ServiceMode?> = dataStore.data.map { prefs ->
         val raw = prefs[Keys.SELECTED_SERVICE_MODE]
-        ServiceMode.entries.firstOrNull { it.name == raw } ?: ServiceMode.DRIVE_THROUGH
+        ServiceMode.entries.firstOrNull { it.name == raw }
     }
 
     val activeTableTokenFlow: Flow<String?> = dataStore.data.map { prefs ->
         prefs[Keys.ACTIVE_TABLE_TOKEN]?.takeIf { it.isNotBlank() }
     }
 
-    val rewardsAccountFlow: Flow<RewardsAccount> = dataStore.data.map { prefs ->
-        val isGuest = prefs[Keys.IS_GUEST] ?: false
-        val pts = if (isGuest) 0 else (prefs[Keys.POINTS_BALANCE] ?: 420)
-        RewardsAccount(
-            pointsBalance = pts,
-            tierTitle = if (isGuest) "Guest" else "Botanical Member",
-            nextMilestonePoints = 500,
-            nextMilestoneRewardTitle = "Free Signature Beverage"
-        )
-    }
-
     val appliedRewardIdFlow: Flow<String?> = dataStore.data.map { prefs ->
-        val isGuest = prefs[Keys.IS_GUEST] ?: false
-        if (isGuest) null else (prefs[Keys.REDEEM_REWARD_ID] ?: "rew_200_checkout").takeIf { it != "NONE" }
+        val isGuest = prefs[Keys.IS_GUEST] ?: true
+        if (isGuest) null else prefs[Keys.REDEEM_REWARD_ID]?.takeIf { it != "NONE" }
     }
 
     val selectedPaymentMethodFlow: Flow<PaymentMethodOption> = dataStore.data.map { prefs ->
@@ -110,12 +102,7 @@ class ZoeBrewPreferencesRepository(
     }
 
     val dietaryPreferencesFlow: Flow<Set<DietaryPreferenceTag>> = dataStore.data.map { prefs ->
-        val rawSet = prefs[Keys.DIETARY_TAGS]
-            ?: setOf(
-                DietaryPreferenceTag.DAIRY_FREE_HIGHLIGHT.name,
-                DietaryPreferenceTag.TREE_NUT_AVOIDANCE.name
-            )
-        rawSet.mapNotNull { name ->
+        prefs[Keys.DIETARY_TAGS].orEmpty().mapNotNull { name ->
             DietaryPreferenceTag.entries.firstOrNull { it.name == name }
         }.toSet()
     }
@@ -152,6 +139,12 @@ class ZoeBrewPreferencesRepository(
         }
     }
 
+    val seedRevisionFlow: Flow<Int> = dataStore.data.map { prefs -> prefs[Keys.SEED_REVISION] ?: 1 }
+
+    suspend fun setSeedRevision(revision: Int) {
+        dataStore.edit { prefs -> prefs[Keys.SEED_REVISION] = revision }
+    }
+
     suspend fun completeOnboardingAsGuest() {
         dataStore.edit { prefs ->
             prefs[Keys.HAS_COMPLETED_ONBOARDING] = true
@@ -159,18 +152,15 @@ class ZoeBrewPreferencesRepository(
         }
     }
 
-    suspend fun signInMember(
-        displayName: String = "Maya Lin",
-        email: String = "maya.lin@zoebrew-member.com"
-    ) {
+    suspend fun signInMember(displayName: String, email: String) {
         dataStore.edit { prefs ->
             prefs[Keys.HAS_COMPLETED_ONBOARDING] = true
             prefs[Keys.IS_GUEST] = false
-            prefs[Keys.MEMBER_NAME] = displayName.ifBlank { "Maya Lin" }
-            prefs[Keys.MEMBER_EMAIL] = email.ifBlank { "maya.lin@zoebrew-member.com" }
-            if (prefs[Keys.POINTS_BALANCE] == null) {
-                prefs[Keys.POINTS_BALANCE] = 420
+            if (!prefs[Keys.MEMBER_EMAIL].equals(email.trim(), ignoreCase = true)) {
+                prefs.remove(Keys.REDEEM_REWARD_ID)
             }
+            prefs[Keys.MEMBER_NAME] = displayName.trim()
+            prefs[Keys.MEMBER_EMAIL] = email.trim()
         }
     }
 
@@ -199,13 +189,6 @@ class ZoeBrewPreferencesRepository(
         }
     }
 
-    suspend fun adjustPointsBalance(delta: Int) {
-        dataStore.edit { prefs ->
-            val current = prefs[Keys.POINTS_BALANCE] ?: 420
-            prefs[Keys.POINTS_BALANCE] = (current + delta).coerceAtLeast(0)
-        }
-    }
-
     suspend fun selectPaymentMethod(tokenId: String) {
         dataStore.edit { prefs ->
             prefs[Keys.PAYMENT_TOKEN_ID] = tokenId
@@ -214,11 +197,7 @@ class ZoeBrewPreferencesRepository(
 
     suspend fun toggleDietaryPreference(tag: DietaryPreferenceTag) {
         dataStore.edit { prefs ->
-            val current = (prefs[Keys.DIETARY_TAGS]
-                ?: setOf(
-                    DietaryPreferenceTag.DAIRY_FREE_HIGHLIGHT.name,
-                    DietaryPreferenceTag.TREE_NUT_AVOIDANCE.name
-                )).toMutableSet()
+            val current = prefs[Keys.DIETARY_TAGS].orEmpty().toMutableSet()
             if (!current.add(tag.name)) {
                 current.remove(tag.name)
             }
@@ -242,9 +221,18 @@ class ZoeBrewPreferencesRepository(
         }
     }
 
+    /** Clears personal data but keeps catalog sync state, because the catalog itself stays in Room. */
     suspend fun wipeAccountPreferences() {
         dataStore.edit { prefs ->
+            val catalogOrigin = prefs[Keys.CATALOG_ORIGIN]
+            val catalogVersion = prefs[Keys.SYNCED_CATALOG_VERSION]
+            val syncStatus = prefs[Keys.LAST_CDN_SYNC_STATUS]
+            val seedRevision = prefs[Keys.SEED_REVISION]
             prefs.clear()
+            catalogOrigin?.let { prefs[Keys.CATALOG_ORIGIN] = it }
+            catalogVersion?.let { prefs[Keys.SYNCED_CATALOG_VERSION] = it }
+            syncStatus?.let { prefs[Keys.LAST_CDN_SYNC_STATUS] = it }
+            seedRevision?.let { prefs[Keys.SEED_REVISION] = it }
             prefs[Keys.HAS_COMPLETED_ONBOARDING] = false
             prefs[Keys.IS_GUEST] = true
         }

@@ -12,14 +12,21 @@ import com.zoewave.probase.zoebrew.model.RewardsAccount
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
 
 data class RewardsUiState(
     val isGuest: Boolean = true,
     val account: RewardsAccount? = null,
     val offers: List<RewardOffer> = emptyList(),
     val catalogue: List<RewardCatalogueItem> = emptyList(),
-    val transactions: List<PointsTransaction> = emptyList()
+    val transactions: List<PointsTransaction> = emptyList(),
+    val appliedRewardId: String? = null
 )
+
+sealed interface RewardsEvent {
+    /** Null removes the applied reward. */
+    data class SelectReward(val rewardId: String?) : RewardsEvent
+}
 
 @HiltViewModel
 class RewardsViewModel @Inject constructor(
@@ -27,9 +34,13 @@ class RewardsViewModel @Inject constructor(
     private val ordering: ZoeBrewOrderingRepository,
     private val prefs: ZoeBrewPreferencesRepository
 ) : ViewModel() {
+    private fun selectReward(rewardId: String?) {
+        viewModelScope.launch { prefs.setAppliedRewardId(rewardId) }
+    }
+
     val uiState = combine(
         prefs.customerSessionFlow,
-        prefs.rewardsAccountFlow,
+        ordering.rewardsAccountFlow,
         catalog.rewardOffersFlow,
         catalog.rewardCatalogueFlow,
         ordering.pointsTransactionsFlow
@@ -41,5 +52,13 @@ class RewardsViewModel @Inject constructor(
             catalogue = cat,
             transactions = txs
         )
+    }.combine(prefs.appliedRewardIdFlow) { state, appliedId ->
+        state.copy(appliedRewardId = appliedId)
     }.stateIn(viewModelScope, SharingStarted.Lazily, RewardsUiState())
+
+    fun onEvent(event: RewardsEvent) {
+        when (event) {
+            is RewardsEvent.SelectReward -> selectReward(event.rewardId)
+        }
+    }
 }

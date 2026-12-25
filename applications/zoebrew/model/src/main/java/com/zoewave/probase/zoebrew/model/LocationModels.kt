@@ -46,7 +46,8 @@ data class ZoeBrewLocation(
     val addressLine: String,
     val city: String = "San Francisco",
     val postalCode: String = "94123",
-    val taxRate: Double = 0.094118,
+    /** Null when the catalog has no rate for this store, which blocks checkout rather than guessing. */
+    val taxRate: Double? = null,
     val distanceLabel: String,
     val coordinates: Coordinates,
     val timezone: String = "America/Los_Angeles",
@@ -62,7 +63,11 @@ data class ZoeBrewLocation(
     val activeMenuSummary: String,
     val stationInterruptionNotice: String? = null,
     val pickupInstructionsByMode: Map<ServiceMode, String>,
+    /** Where to collect, by service mode, e.g. "Pickup Window 1". */
+    val pickupPointByMode: Map<ServiceMode, String> = emptyMap(),
     val validTableTokens: List<String> = emptyList(),
+    /** Codes posted at the drive-through arrival point. */
+    val arrivalTokens: List<String> = emptyList(),
     val contactPhone: String = "(415) 555-0192",
     val isPlaceholder: Boolean = false,
     val accessibilityNote: String = "ADA step-free approach, tactile keypad & screen-reader QR guidance."
@@ -71,6 +76,15 @@ data class ZoeBrewLocation(
         val activeSet = capabilities.filter { it.isActive }.map { it.capability }.toSet()
         return required.all { it in activeSet }
     }
+
+    val isTakingOrders: Boolean
+        get() = !isPlaceholder && operationalStatus != LocationOperationalStatus.CLOSED
+
+    /** The customer's saved mode if this store offers it, otherwise the store's main one. */
+    fun serviceModeOrDefault(saved: ServiceMode?): ServiceMode =
+        saved?.takeIf { it in supportedServiceModes } ?: primaryFormat
+
+    fun pickupPointFor(mode: ServiceMode): String = pickupPointByMode[mode] ?: "Pickup point"
 
     fun pickupInstructionFor(mode: ServiceMode): String =
         pickupInstructionsByMode[mode]
