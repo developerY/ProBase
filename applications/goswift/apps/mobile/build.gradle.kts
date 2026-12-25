@@ -63,6 +63,9 @@ dependencies {
     // Health Connect
     implementation(libs.androidx.health.connect.client)
 
+    // Receives logs from the watch
+    implementation(libs.google.play.services.wearable)
+
     // Adaptive Navigation Suite
     implementation(libs.androidx.compose.material3.adaptive.navigationsuite)
     implementation(libs.androidx.compose.material3.adaptive.navigation)

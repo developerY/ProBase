@@ -519,6 +519,8 @@ check_junit_suite "ShotsViewModelTest|ScheduleViewModelTest" "Shots/Schedule Vie
 check_junit_suite "SettingsViewModelTest|PreferencesRepositoryTest" "Settings / DataStore Persistence Tests (GSP-011)"
 check_junit_suite "HealthConnectRepositoryTest|HealthRepositoryTest" "Health Connect Repository / 30-Day Clamp Tests (GSP-091)"
 check_junit_suite "LocalWellnessLogRepositoryTest" "Water/Meal Logging Without Health Connect Tests (GSP-105)"
+check_junit_suite "PhoneSnapshotTest" "Phone -> Watch Mirror Tests (GSP-107)"
+check_junit_suite "WatchLogTest" "Watch -> Phone Log Sync Tests (GSP-106)"
 check_junit_suite "WaterLogViewModelTest" "Water Tab ViewModel Tests (GSP-105)"
 check_junit_suite "ShotRepositoryTest|ShotDaoTest" "Room v1 Persistence Tests (GSP-013 / GSP-091)"
 if [[ "$WITH_AI_ADVISORY" -eq 1 ]]; then
@@ -889,6 +891,22 @@ if [[ -n "$SHARED_HC_USE" ]]; then
   echo "$SHARED_HC_USE" | sed 's/^/         | /'
 else
   pass "GSP-105: Water and meal logging use GoSwift's own Room-backed repositories"
+fi
+
+# Watch -> phone sync: the phone listener path must match the path the watch writes
+SYNC_PREFIX=$(grep -oE 'PATH_PREFIX = "[^"]+"' "$GOSWIFT_ROOT/data/src/main/java/com/zoewave/probase/goswift/data/sync/WatchLog.kt" 2>/dev/null | cut -d'"' -f2)
+if [[ -n "$SYNC_PREFIX" ]] && grep -q "android:pathPrefix=\"$SYNC_PREFIX\"" "$MOBILE_DIR/src/main/AndroidManifest.xml"; then
+  pass "GSP-106: Phone listens on the path the watch writes ($SYNC_PREFIX)"
+else
+  fail "GSP-106: Watch log path '$SYNC_PREFIX' does not match a listener pathPrefix in the phone manifest"
+fi
+
+# Phone -> watch sync: the watch listener path must match the path the phone writes
+STATE_PATH=$(grep -oE 'const val PATH = "[^"]+"' "$GOSWIFT_ROOT/data/src/main/java/com/zoewave/probase/goswift/data/sync/PhoneSnapshot.kt" 2>/dev/null | cut -d'"' -f2)
+if [[ -n "$STATE_PATH" ]] && grep -q "android:pathPrefix=\"$STATE_PATH\"" "$GOSWIFT_ROOT/apps/wear/src/main/AndroidManifest.xml"; then
+  pass "GSP-107: Watch listens on the path the phone writes ($STATE_PATH)"
+else
+  fail "GSP-107: Phone snapshot path '$STATE_PATH' does not match a listener pathPrefix in the watch manifest"
 fi
 
 # Verify 30-day lookback clamping guard exists in data layer (GSP-032)

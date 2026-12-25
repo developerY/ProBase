@@ -9,6 +9,8 @@ import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.response.ReadRecordsResponse
 import androidx.health.connect.client.units.Volume
 import com.google.common.truth.Truth.assertThat
+import com.zoewave.probase.goswift.data.sync.WatchLog
+import com.zoewave.probase.goswift.data.sync.WatchLogSender
 import com.zoewave.probase.goswift.database.MealLogDao
 import com.zoewave.probase.goswift.database.MealLogEntity
 import com.zoewave.probase.goswift.database.WaterLogDao
@@ -26,6 +28,7 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import java.time.Instant
+import java.util.Optional
 
 /** Water and meals must be kept with Health Connect missing or its permissions declined. */
 class LocalWellnessLogRepositoryTest {
@@ -35,8 +38,8 @@ class LocalWellnessLogRepositoryTest {
     private val context = mockk<Context> { every { packageName } returns OWN_PACKAGE }
     private val waterDao = FakeWaterLogDao()
     private val mealDao = FakeMealLogDao()
-    private val hydration = HydrationRepositoryImpl(context, waterDao)
-    private val nutrition = NutritionRepositoryImpl(context, mealDao)
+    private val hydration = HydrationRepositoryImpl(context, waterDao, Optional.empty())
+    private val nutrition = NutritionRepositoryImpl(context, mealDao, Optional.empty())
 
     @Before
     fun setup() {
@@ -119,6 +122,35 @@ class LocalWellnessLogRepositoryTest {
         assertThat(nutrition.observeLocalLogCount().first()).isEqualTo(0)
     }
 
+    @Test
+    fun `logs made on the watch are sent with the id they were stored under`() = runTest {
+        every { HealthConnectClient.getSdkStatus(context) } returns HealthConnectClient.SDK_UNAVAILABLE
+        val sent = mutableListOf<WatchLog>()
+        val sender = Optional.of(WatchLogSender { sent += it })
+
+        HydrationRepositoryImpl(context, waterDao, sender).addHydrationRecord(0.25, now)
+        NutritionRepositoryImpl(context, mealDao, sender).addNutritionRecord("Quick Snack", 200.0, now)
+
+        val waterId = waterDao.getBetween(0, Long.MAX_VALUE).single().id
+        val mealId = mealDao.getBetween(0, Long.MAX_VALUE).single().id
+        assertThat(sent).containsExactly(
+            WatchLog.Water(waterId, now.toEpochMilli(), 0.25),
+            WatchLog.Meal(mealId, now.toEpochMilli(), "Quick Snack", 200.0)
+        ).inOrder()
+    }
+
+    @Test
+    fun `a watch log delivered twice is stored once and keeps its original time`() = runTest {
+        every { HealthConnectClient.getSdkStatus(context) } returns HealthConnectClient.SDK_UNAVAILABLE
+        val log = WatchLog.Water("watch-1", now.minusSeconds(600).toEpochMilli(), 0.5)
+
+        hydration.importWatchLog(log)
+        hydration.importWatchLog(log)
+
+        val record = hydration.getHydrationRecords(start, now).single()
+        assertThat(record.startTime).isEqualTo(now.minusSeconds(600))
+    }
+
     private fun hcRecord(origin: String, clientId: String?, liters: Double) = mockk<HydrationRecord> {
         every { volume } returns Volume.liters(liters)
         every { metadata } returns mockk<Metadata> {
@@ -132,7 +164,8 @@ class LocalWellnessLogRepositoryTest {
         override suspend fun getBetween(startMillis: Long, endMillis: Long) =
             logs.value.filter { it.timestamp in startMillis..endMillis }
         override fun observeCount() = logs.map { it.size }
-        override suspend fun insert(log: WaterLogEntity) { logs.value += log }
+        override suspend fun insert(log: WaterLogEntity) { logs.value = logs.value.filterNot { it.id == log.id } + log }
+        override suspend fun delete(id: String) { logs.value = logs.value.filterNot { it.id == id } }
         override suspend fun deleteAll() { logs.value = emptyList() }
     }
 
@@ -141,7 +174,8 @@ class LocalWellnessLogRepositoryTest {
         override suspend fun getBetween(startMillis: Long, endMillis: Long) =
             logs.value.filter { it.timestamp in startMillis..endMillis }
         override fun observeCount() = logs.map { it.size }
-        override suspend fun insert(log: MealLogEntity) { logs.value += log }
+        override suspend fun insert(log: MealLogEntity) { logs.value = logs.value.filterNot { it.id == log.id } + log }
+        override suspend fun delete(id: String) { logs.value = logs.value.filterNot { it.id == id } }
         override suspend fun deleteAll() { logs.value = emptyList() }
     }
 

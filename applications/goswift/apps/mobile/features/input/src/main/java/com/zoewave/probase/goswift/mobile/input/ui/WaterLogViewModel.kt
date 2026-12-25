@@ -38,8 +38,9 @@ class WaterLogViewModel @Inject constructor(
 
     val uiState: StateFlow<WaterLogUiState> = combine(
         refreshCount,
-        preferencesRepository.hydrationTargetMl
-    ) { _, targetMl ->
+        preferencesRepository.hydrationTargetMl,
+        hydrationRepository.observeLocalLogCount() // also emits when a watch log arrives
+    ) { _, targetMl, _ ->
         val zoneId = ZoneId.systemDefault()
         val startOfToday = LocalDate.now(zoneId).atStartOfDay(zoneId).toInstant()
         val records = hydrationRepository.getHydrationRecords(startOfToday, Instant.now())

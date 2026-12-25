@@ -37,6 +37,8 @@ GoSwift enforces Unidirectional Data Flow (UDF):
 1. **UI Layer**: Stateless Compose screens render `StateFlow<UiState>` collected via `collectAsStateWithLifecycle()` and emit user intents/callbacks to Hilt `@HiltViewModel` instances.
 2. **Single Source of Truth**: All caffeine records flow reactively from Room 3 (`ShotRepository.getAllShots()`), and all user parameters flow from Jetpack DataStore (`PreferencesRepository`).
 3. **Deterministic Domain Evaluation**: Both Mobile and Wear OS compute decay snapshots exclusively through `CaffeineDecayEngine`, ensuring identical clearance math across form factors.
+4. **Watch → Phone Log Sync (`data/sync`)**: The watch saves caffeine, water, and meal logs in its own Room database, then queues each one as a Data Layer item at `/goswift/log/{id}`. Play services holds items while the devices are apart. On the phone, `WatchLogListenerService` (and a catch-up pass whenever the app opens) saves the log under the same id, copies it to Health Connect when permitted, and deletes the item. 
+5. **Phone → Watch Mirror (`data/sync`)**: `PhoneSnapshotPublisher` keeps one Data Layer item at `/goswift/state` with recent logs (7 days of caffeine, 2 days of water and meals) and the four settings the watch uses. `PhoneSnapshotReceiver` on the watch mirrors it when it arrives and when the watch app opens. The phone wins: settings are overwritten, and a log the phone listed before but no longer lists is removed. Watch logs the phone has not listed yet are kept. Health Connect data and the body profile are never included.
 
 ## 4. Bounded Advisory & Privacy Wall
 * **Strict Isolation**: Health Connect records (`data/health`) and `UserCalculatorProfile` measurements are never passed into `CaffeineAdvisoryAiService`.

@@ -4,7 +4,7 @@
 - **Release:** `0.1.0-alpha01` — Mobile `versionCode = 1001`, Wear OS `versionCode = 2001` (shared `applicationId = com.zoewave.probase.goswift`)
 - **Track:** Google Play Open Testing (Pre-Alpha)
 - **Scope:** `applications/goswift` (Mobile + Wear OS apps, 6 mobile features, 2 wear features, `data`, `database`, `model`, `features/main`)
-- **Status:** **PHONE: code blockers fixed 2026-12-25; sign-offs below still open. WEAR OS: NOT READY** — water and meals logged on the watch do not reach the phone (no phone sync, and the watch app never requests Health Connect permission)
+- **Status:** **PHONE: code blockers fixed 2026-12-25; sign-offs below still open. WEAR OS: two-way sync of logs, plus settings from phone to watch, is implemented but NOT yet verified between a real watch and phone**
 
 ## Verified Results
 
@@ -15,8 +15,8 @@
 | Mobile release (R8) | Pass | `mobile-release.aab` = 10 MB, minify + shrinkResources, `mapping.txt` generated, Nav3 + core engine symbols retained |
 | Wear release (R8) | Pass | `wear-release.aab` = 11 MB, minify + shrinkResources |
 | Release lint | Pass | Mobile & Wear `lintRelease`: 0 Fatal, 0 Error, no baseline |
-| Unit tests | Pass | 64 tests / 14 suites, 0 failures, 0 skipped, zero placeholder assertions |
-| Instrumented tests | Pass | `GoSwiftSmokeTest` (3 tests, including Water and Calories without Health Connect permission) passed on a Pixel 9a; `CalculatorProfileSectionTest` compiles |
+| Unit tests | Pass | 75 tests / 16 suites, 0 failures, 0 skipped, zero placeholder assertions |
+| Instrumented tests | Pass | `GoSwiftSmokeTest` (5 tests, including Water and Calories without Health Connect permission, and importing queued watch logs, and publishing the phone snapshot) passed on a Pixel 9a; `PhoneSnapshotSyncTest` (1 test) passed on a Wear OS 7 emulator; `CalculatorProfileSectionTest` compiles |
 | Caffeine decay engine | Pass | Config validation, multi-dose superposition, past/future timeline continuity, DST/timezone coverage |
 | Persistence | Pass | Room v2 (caffeine, water, and meal logs; v1 → v2 upgrade checked on a Pixel 9a) + Jetpack DataStore (PK config, theme, units, calculator profile) |
 | Health Connect | Pass | 8 foreground permissions, 30-day clamp, no history/background permissions, rationale + Android 14 usage intents, in-app revoke |

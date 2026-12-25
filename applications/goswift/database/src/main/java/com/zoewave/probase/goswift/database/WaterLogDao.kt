@@ -17,6 +17,9 @@ interface WaterLogDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(log: WaterLogEntity)
 
+    @Query("DELETE FROM water_logs WHERE id = :id")
+    suspend fun delete(id: String)
+
     @Query("DELETE FROM water_logs")
     suspend fun deleteAll()
 }

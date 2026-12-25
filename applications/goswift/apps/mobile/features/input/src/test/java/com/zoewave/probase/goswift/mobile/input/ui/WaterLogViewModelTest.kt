@@ -35,6 +35,7 @@ class WaterLogViewModelTest {
     @Before
     fun setup() {
         Dispatchers.setMain(testDispatcher)
+        every { hydrationRepository.observeLocalLogCount() } returns flowOf(0)
         coEvery { hydrationRepository.getHydrationRecords(any(), any()) } answers { records.toList() }
         coEvery { hydrationRepository.addHydrationRecord(any(), any()) } answers {
             val liters = firstArg<Double>()

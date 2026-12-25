@@ -7,13 +7,15 @@
 Welcome to GoSwift ("we", "our", or "us"). GoSwift is a privacy-first caffeine and energy tracking application. We are committed to protecting your personal information and your right to privacy. Because GoSwift is built on a "Local-First" architecture, **we do not collect, transmit, store, or sell your personal data or health data on any external servers.** 
 
 ## 2. Information We Process Locally
-All data you input or that GoSwift accesses remains strictly on your personal device.
+All data you input or that GoSwift accesses stays on your own devices: your phone and, if you use the watch app, your paired watch.
 * **Caffeine Logs:** Time and amount of caffeine ingested are stored in your device's local database.
 * **Water and Meal Logs:** The amount of water, and the name and calories of meals you log, with the time of each entry, are stored in your device's local database.
 * **Optional Body Profile:** If you choose to use the Reference Limit Calculator, the age, weight, and height you enter are stored locally and used only on your device to suggest a daily caffeine limit and water goal. Entering them is optional, and they are never sent off your device or written to Health Connect.
 * **App Preferences:** Settings such as daily limits, half-life, sleep threshold, hydration goal, theme, and units are stored locally.
 
-**Deleting your data:** **Settings → Delete All Local Logs** permanently deletes your caffeine, water, and meal logs from GoSwift. You can clear your body profile fields in Settings. Clearing the app's storage or uninstalling GoSwift removes everything stored by the app on that device.
+**Watch and phone:** Caffeine, water, and meals you log on your watch are sent to GoSwift on your paired phone. The phone sends its recent logs (caffeine from the last 7 days, water and meals from the last 2 days) and your caffeine limit, half-life, sleep threshold, and water goal to your watch. Your body profile and other Health Connect data are not sent. Both use Google's Wear OS Data Layer. This normally uses Bluetooth. When Bluetooth is not available, Google may relay the data through its servers; it is end-to-end encrypted. We never receive this data.
+
+**Deleting your data:** **Settings → Delete All Local Logs** permanently deletes your caffeine, water, and meal logs from GoSwift on your phone. The copies on your paired watch are deleted the next time the two devices sync. To remove everything from the watch right away, clear the watch app's storage or uninstall it. You can clear your body profile fields in Settings. Clearing the app's storage or uninstalling GoSwift removes everything stored by the app on that device.
 
 **Exporting your data:** If you use **Export Caffeine Logs**, the file goes only to the app or destination you choose in the Android share menu.
 

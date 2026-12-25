@@ -17,6 +17,9 @@ interface MealLogDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(log: MealLogEntity)
 
+    @Query("DELETE FROM meal_logs WHERE id = :id")
+    suspend fun delete(id: String)
+
     @Query("DELETE FROM meal_logs")
     suspend fun deleteAll()
 }

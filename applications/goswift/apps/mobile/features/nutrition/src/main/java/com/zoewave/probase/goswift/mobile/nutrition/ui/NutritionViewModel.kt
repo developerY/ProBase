@@ -7,8 +7,11 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -25,8 +28,10 @@ class NutritionViewModel @Inject constructor(
     private val refreshTrigger = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
-    val uiState: StateFlow<NutritionUiState> = refreshTrigger
-        .onStart { emit(Unit) }
+    val uiState: StateFlow<NutritionUiState> = merge(
+        refreshTrigger.onStart { emit(Unit) },
+        nutritionRepository.observeLocalLogCount().drop(1).map { } // a watch log arrived
+    )
         .flatMapLatest {
             getDailyNutritionFlow()
         }

@@ -182,6 +182,15 @@ class HomeViewModel private constructor(
     }
 
     private fun observeHealthAndHydration() {
+        hydrationRepository?.let { hydration ->
+            viewModelScope.launch {
+                // Also emits when a watch log arrives
+                hydration.observeLocalLogCount().collect {
+                    val waterMl = todayWaterMl()
+                    _uiState.update { it.copy(hydrationMl = waterMl) }
+                }
+            }
+        }
         val repo = healthRepository ?: return
         viewModelScope.launch {
             repo.refreshPermissionState()

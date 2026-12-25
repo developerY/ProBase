@@ -9,18 +9,23 @@ import androidx.health.connect.client.time.TimeRangeFilter
 import androidx.health.connect.client.units.Energy
 import androidx.health.connect.client.units.Mass
 import com.zoewave.probase.goswift.data.health.isCopyOfLocalLog
+import com.zoewave.probase.goswift.data.sync.WatchLog
+import com.zoewave.probase.goswift.data.sync.WatchLogSender
 import com.zoewave.probase.goswift.database.MealLogDao
 import com.zoewave.probase.goswift.database.MealLogEntity
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import java.time.Instant
 import java.time.ZoneId
+import java.util.Optional
 import java.util.UUID
 import javax.inject.Inject
+import kotlin.jvm.optionals.getOrNull
 
 class NutritionRepositoryImpl @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val mealLogDao: MealLogDao
+    private val mealLogDao: MealLogDao,
+    private val watchLogSender: Optional<WatchLogSender>
 ) : NutritionRepository {
     override suspend fun getNutritionRecords(startTime: Instant, endTime: Instant): List<NutritionRecord> {
         val local = mealLogDao.getBetween(startTime.toEpochMilli(), endTime.toEpochMilli())
@@ -48,15 +53,20 @@ class NutritionRepositoryImpl @Inject constructor(
     }
 
     override suspend fun addNutritionRecord(foodName: String, calories: Double, timestamp: Instant) {
-        if (!calories.isFinite() || calories <= 0.0) return
-        val log = MealLogEntity(
-            id = UUID.randomUUID().toString(),
-            name = foodName,
-            calories = calories.coerceAtMost(MAX_CALORIES),
-            timestamp = timestamp.toEpochMilli()
-        )
+        val log = save(UUID.randomUUID().toString(), foodName, calories, timestamp.toEpochMilli()) ?: return
+        watchLogSender.getOrNull()?.send(WatchLog.Meal(log.id, log.timestamp, log.name, log.calories))
+    }
+
+    override suspend fun importWatchLog(log: WatchLog.Meal) {
+        save(log.id, log.name, log.calories, log.timestampMillis)
+    }
+
+    private suspend fun save(id: String, name: String, calories: Double, timestampMillis: Long): MealLogEntity? {
+        if (!calories.isFinite() || calories <= 0.0) return null
+        val log = MealLogEntity(id, name, calories.coerceAtMost(MAX_CALORIES), timestampMillis)
         mealLogDao.insert(log)
         exportToHealthConnect(log)
+        return log
     }
 
     override fun observeLocalLogCount(): Flow<Int> = mealLogDao.observeCount()
@@ -89,7 +99,12 @@ class NutritionRepositoryImpl @Inject constructor(
         )
     }
 
-    override suspend fun addCaffeineRecord(amountMg: Double, sourceName: String, timestamp: Instant) {
+    override suspend fun addCaffeineRecord(
+        amountMg: Double,
+        sourceName: String,
+        timestamp: Instant,
+        clientRecordId: String?
+    ) {
         if (amountMg <= 0.0) return
         if (HealthConnectClient.getSdkStatus(context) != HealthConnectClient.SDK_AVAILABLE) return
         val client = HealthConnectClient.getOrCreate(context)
@@ -102,7 +117,8 @@ class NutritionRepositoryImpl @Inject constructor(
                 endZoneOffset = zoneOffset,
                 name = sourceName,
                 caffeine = Mass.milligrams(amountMg),
-                metadata = Metadata.manualEntry()
+                metadata = clientRecordId?.let { Metadata.manualEntry(clientRecordId = it) }
+                    ?: Metadata.manualEntry()
             )
             client.insertRecords(listOf(record))
         } catch (e: kotlinx.coroutines.CancellationException) {
