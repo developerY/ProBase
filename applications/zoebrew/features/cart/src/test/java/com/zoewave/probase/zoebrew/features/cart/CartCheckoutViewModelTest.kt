@@ -6,6 +6,7 @@ import com.zoewave.probase.zoebrew.data.repository.ZoeBrewOrderingRepository
 import com.zoewave.probase.zoebrew.data.repository.ZoeBrewPreferencesRepository
 import com.zoewave.probase.zoebrew.data.repository.PlaceOrderResult
 import com.zoewave.probase.zoebrew.model.*
+import com.zoewave.probase.zoebrew.testing.MainDispatcherRule
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -16,9 +17,12 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 
 class CartCheckoutViewModelTest {
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule()
 
     @Test
     fun `checkout button disabled when cart empty or unavailable or submitting`() = runTest {

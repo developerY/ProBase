@@ -55,17 +55,17 @@ class ZoeBrewPreferencesRepository(
     }
 
     val customerSessionFlow: Flow<CustomerSession> = dataStore.data.map { prefs ->
-        val isGuest = prefs[Keys.IS_GUEST] ?: false
-        val fullName = if (isGuest) "Guest Explorer" else (prefs[Keys.MEMBER_NAME] ?: "Maya Lin")
+        val isGuest = prefs[Keys.IS_GUEST] ?: true
+        val fullName = if (isGuest) "Guest Explorer" else prefs[Keys.MEMBER_NAME].orEmpty().ifBlank { "ZoeBrew Member" }
         val parts = fullName.trim().split(" ").filter { it.isNotBlank() }
-        val firstName = parts.firstOrNull() ?: "Maya"
-        val initials = parts.take(2).joinToString("") { it.first().uppercase() }.ifBlank { "ML" }
+        val firstName = parts.first()
+        val initials = parts.take(2).joinToString("") { it.first().uppercase() }
         val email = if (isGuest) "Browsing as Guest · Sign in for ZoeBrew Rewards"
-        else (prefs[Keys.MEMBER_EMAIL] ?: "maya.lin@zoebrew-member.com")
+        else prefs[Keys.MEMBER_EMAIL].orEmpty()
 
         CustomerSession(
             isGuest = isGuest,
-            customerId = if (isGuest) "guest_session_local" else "cust_maya_lin_01",
+            customerId = if (isGuest) "guest_session_local" else "member_session_local",
             displayName = fullName,
             firstName = firstName,
             initials = initials,
@@ -88,8 +88,8 @@ class ZoeBrewPreferencesRepository(
     }
 
     val rewardsAccountFlow: Flow<RewardsAccount> = dataStore.data.map { prefs ->
-        val isGuest = prefs[Keys.IS_GUEST] ?: false
-        val pts = if (isGuest) 0 else (prefs[Keys.POINTS_BALANCE] ?: 420)
+        val isGuest = prefs[Keys.IS_GUEST] ?: true
+        val pts = if (isGuest) 0 else (prefs[Keys.POINTS_BALANCE] ?: 0)
         RewardsAccount(
             pointsBalance = pts,
             tierTitle = if (isGuest) "Guest" else "Botanical Member",
@@ -99,8 +99,8 @@ class ZoeBrewPreferencesRepository(
     }
 
     val appliedRewardIdFlow: Flow<String?> = dataStore.data.map { prefs ->
-        val isGuest = prefs[Keys.IS_GUEST] ?: false
-        if (isGuest) null else (prefs[Keys.REDEEM_REWARD_ID] ?: "rew_200_checkout").takeIf { it != "NONE" }
+        val isGuest = prefs[Keys.IS_GUEST] ?: true
+        if (isGuest) null else prefs[Keys.REDEEM_REWARD_ID]?.takeIf { it != "NONE" }
     }
 
     val selectedPaymentMethodFlow: Flow<PaymentMethodOption> = dataStore.data.map { prefs ->
@@ -110,12 +110,7 @@ class ZoeBrewPreferencesRepository(
     }
 
     val dietaryPreferencesFlow: Flow<Set<DietaryPreferenceTag>> = dataStore.data.map { prefs ->
-        val rawSet = prefs[Keys.DIETARY_TAGS]
-            ?: setOf(
-                DietaryPreferenceTag.DAIRY_FREE_HIGHLIGHT.name,
-                DietaryPreferenceTag.TREE_NUT_AVOIDANCE.name
-            )
-        rawSet.mapNotNull { name ->
+        prefs[Keys.DIETARY_TAGS].orEmpty().mapNotNull { name ->
             DietaryPreferenceTag.entries.firstOrNull { it.name == name }
         }.toSet()
     }
@@ -159,18 +154,12 @@ class ZoeBrewPreferencesRepository(
         }
     }
 
-    suspend fun signInMember(
-        displayName: String = "Maya Lin",
-        email: String = "maya.lin@zoebrew-member.com"
-    ) {
+    suspend fun signInMember(displayName: String, email: String) {
         dataStore.edit { prefs ->
             prefs[Keys.HAS_COMPLETED_ONBOARDING] = true
             prefs[Keys.IS_GUEST] = false
-            prefs[Keys.MEMBER_NAME] = displayName.ifBlank { "Maya Lin" }
-            prefs[Keys.MEMBER_EMAIL] = email.ifBlank { "maya.lin@zoebrew-member.com" }
-            if (prefs[Keys.POINTS_BALANCE] == null) {
-                prefs[Keys.POINTS_BALANCE] = 420
-            }
+            prefs[Keys.MEMBER_NAME] = displayName.trim()
+            prefs[Keys.MEMBER_EMAIL] = email.trim()
         }
     }
 
@@ -201,7 +190,7 @@ class ZoeBrewPreferencesRepository(
 
     suspend fun adjustPointsBalance(delta: Int) {
         dataStore.edit { prefs ->
-            val current = prefs[Keys.POINTS_BALANCE] ?: 420
+            val current = prefs[Keys.POINTS_BALANCE] ?: 0
             prefs[Keys.POINTS_BALANCE] = (current + delta).coerceAtLeast(0)
         }
     }
@@ -214,11 +203,7 @@ class ZoeBrewPreferencesRepository(
 
     suspend fun toggleDietaryPreference(tag: DietaryPreferenceTag) {
         dataStore.edit { prefs ->
-            val current = (prefs[Keys.DIETARY_TAGS]
-                ?: setOf(
-                    DietaryPreferenceTag.DAIRY_FREE_HIGHLIGHT.name,
-                    DietaryPreferenceTag.TREE_NUT_AVOIDANCE.name
-                )).toMutableSet()
+            val current = prefs[Keys.DIETARY_TAGS].orEmpty().toMutableSet()
             if (!current.add(tag.name)) {
                 current.remove(tag.name)
             }
@@ -242,9 +227,16 @@ class ZoeBrewPreferencesRepository(
         }
     }
 
+    /** Clears personal data but keeps catalog sync state, because the catalog itself stays in Room. */
     suspend fun wipeAccountPreferences() {
         dataStore.edit { prefs ->
+            val catalogOrigin = prefs[Keys.CATALOG_ORIGIN]
+            val catalogVersion = prefs[Keys.SYNCED_CATALOG_VERSION]
+            val syncStatus = prefs[Keys.LAST_CDN_SYNC_STATUS]
             prefs.clear()
+            catalogOrigin?.let { prefs[Keys.CATALOG_ORIGIN] = it }
+            catalogVersion?.let { prefs[Keys.SYNCED_CATALOG_VERSION] = it }
+            syncStatus?.let { prefs[Keys.LAST_CDN_SYNC_STATUS] = it }
             prefs[Keys.HAS_COMPLETED_ONBOARDING] = false
             prefs[Keys.IS_GUEST] = true
         }

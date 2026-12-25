@@ -1,5 +1,7 @@
 package com.zoewave.probase.zoebrew.features.orders
 
+import kotlinx.coroutines.launch
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.zoewave.probase.zoebrew.data.repository.ZoeBrewOrderingRepository
@@ -7,7 +9,6 @@ import com.zoewave.probase.zoebrew.model.Order
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.*
-import kotlinx.coroutines.launch
 
 data class OrdersUiState(
     val activeOrders: List<Order> = emptyList(),

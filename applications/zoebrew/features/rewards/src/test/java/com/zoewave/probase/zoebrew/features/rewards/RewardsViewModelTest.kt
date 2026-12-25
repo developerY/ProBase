@@ -6,6 +6,7 @@ import com.zoewave.probase.zoebrew.data.repository.ZoeBrewOrderingRepository
 import com.zoewave.probase.zoebrew.data.repository.ZoeBrewPreferencesRepository
 import com.zoewave.probase.zoebrew.model.CustomerSession
 import com.zoewave.probase.zoebrew.model.RewardsAccount
+import com.zoewave.probase.zoebrew.testing.MainDispatcherRule
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -13,9 +14,13 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 
 class RewardsViewModelTest {
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule()
+
     @Test
     fun `states are accurately mapped`() = runTest {
         val catalog = mockk<ZoeBrewCatalogSyncRepository>(relaxed = true)

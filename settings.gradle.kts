@@ -246,5 +246,6 @@ include(":applications:zoebrew:features:cart")
 include(":applications:zoebrew:features:orders")
 include(":applications:zoebrew:features:rewards")
 include(":applications:zoebrew:features:account")
+include(":applications:zoebrew:testing")
 include(":applications:zoebrew:apps:mobile")
 

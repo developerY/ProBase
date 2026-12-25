@@ -8,6 +8,7 @@ import com.zoewave.probase.zoebrew.model.ModifierGroup
 import com.zoewave.probase.zoebrew.model.ModifierGroupStyle
 import com.zoewave.probase.zoebrew.model.ModifierOption
 import com.zoewave.probase.zoebrew.model.Product
+import com.zoewave.probase.zoebrew.testing.MainDispatcherRule
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -15,9 +16,12 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Rule
 import org.junit.Test
 
 class CustomizeDrinkViewModelTest {
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule()
 
     @Test
     fun `viewModel evaluates correctly`() = runTest {

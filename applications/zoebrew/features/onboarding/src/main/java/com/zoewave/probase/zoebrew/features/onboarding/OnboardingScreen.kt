@@ -48,6 +48,8 @@ import com.zoewave.probase.zoebrew.designsystem.theme.ZoeBrewPalette
 @Composable
 fun OnboardingScreen(
     uiState: OnboardingUiState,
+    onNameChange: (String) -> Unit = {},
+    onEmailChange: (String) -> Unit = {},
     onContinueAsGuest: () -> Unit = {},
     onConfirmSignIn: () -> Unit = {},
     onFindLocationFirst: () -> Unit = {}
@@ -176,14 +178,18 @@ fun OnboardingScreen(
 
                 OutlinedTextField(
                     value = uiState.name,
-                    onValueChange = { /* update in VM */ },
+                    onValueChange = onNameChange,
+                    isError = uiState.nameError != null,
+                    supportingText = uiState.nameError?.let { { Text(it) } },
                     label = { Text("Full Name") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
                     value = uiState.email,
-                    onValueChange = { /* update in VM */ },
+                    onValueChange = onEmailChange,
+                    isError = uiState.emailError != null,
+                    supportingText = uiState.emailError?.let { { Text(it) } },
                     label = { Text("Verified Email") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
@@ -191,6 +197,7 @@ fun OnboardingScreen(
                 
                 ZoeBrewPrimaryButton(
                     text = "Continue",
+                    enabled = uiState.canSubmit,
                     onClick = {
                         showSignInSheet = false
                         onConfirmSignIn()

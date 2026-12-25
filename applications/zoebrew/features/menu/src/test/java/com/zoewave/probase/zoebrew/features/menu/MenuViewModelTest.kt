@@ -6,14 +6,18 @@ import com.zoewave.probase.zoebrew.data.repository.ZoeBrewOrderingRepository
 import com.zoewave.probase.zoebrew.model.DietaryLabel
 import com.zoewave.probase.zoebrew.model.MenuCategoryId
 import com.zoewave.probase.zoebrew.model.Product
+import com.zoewave.probase.zoebrew.testing.MainDispatcherRule
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Rule
 import org.junit.Test
 
 class MenuViewModelTest {
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule()
 
     @Test
     fun `search query and dietary filter toggles narrow results`() = runTest {

@@ -7,15 +7,20 @@ import com.zoewave.probase.zoebrew.model.Coordinates
 import com.zoewave.probase.zoebrew.model.LocationOperationalStatus
 import com.zoewave.probase.zoebrew.model.ServiceMode
 import com.zoewave.probase.zoebrew.model.ZoeBrewLocation
+import com.zoewave.probase.zoebrew.testing.MainDispatcherRule
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Rule
 import org.junit.Test
 
 class LocationsViewModelTest {
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule()
+
     @Test
     fun `search matches fields`() = runTest {
         val catalog = mockk<ZoeBrewCatalogSyncRepository>(relaxed = true)

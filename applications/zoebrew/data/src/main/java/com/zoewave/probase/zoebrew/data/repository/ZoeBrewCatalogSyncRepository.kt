@@ -195,6 +195,7 @@ class ZoeBrewCatalogSyncRepository(
                     )
 
                     persistBundleLocked(verifiedBundle)
+                    preferencesRepository.setCatalogOrigin(CatalogOrigin.VERIFIED_CDN)
                     preferencesRepository.recordCdnSyncResult(
                         version = verifiedBundle.catalogVersion,
                         statusSummary = "Synced Verified .kpkg v${verifiedBundle.catalogVersion} from CDN"
@@ -232,6 +233,7 @@ class ZoeBrewCatalogSyncRepository(
         if (dao.getProductCount() == 0) {
             val defaultBundle = ZoeBrewSeedCatalog.buildDefaultBundle()
             persistBundleLocked(defaultBundle)
+            preferencesRepository.setCatalogOrigin(CatalogOrigin.ALPHA_LOCAL_SEED)
 
             if (demoFixturesEnabled) {
                 val now = System.currentTimeMillis()
@@ -279,6 +281,9 @@ class ZoeBrewCatalogSyncRepository(
                     )
                 }
             }
+        } else if (preferencesRepository.catalogOriginFlow.first() == CatalogOrigin.NONE) {
+            // Installs that predate origin tracking already hold a catalog, which can only be the seed.
+            preferencesRepository.setCatalogOrigin(CatalogOrigin.ALPHA_LOCAL_SEED)
         }
     }
 

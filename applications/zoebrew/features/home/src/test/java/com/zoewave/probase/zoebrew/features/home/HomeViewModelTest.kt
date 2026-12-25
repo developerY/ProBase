@@ -8,15 +8,19 @@ import com.zoewave.probase.zoebrew.model.CartQuote
 import com.zoewave.probase.zoebrew.model.CustomerSession
 import com.zoewave.probase.zoebrew.model.ServiceMode
 import com.zoewave.probase.zoebrew.model.RewardsAccount
+import com.zoewave.probase.zoebrew.testing.MainDispatcherRule
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Rule
 import org.junit.Test
 
 class HomeViewModelTest {
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule()
 
     @Test
     fun `HomeUiState is correctly mapped and defaults to empty`() = runTest {

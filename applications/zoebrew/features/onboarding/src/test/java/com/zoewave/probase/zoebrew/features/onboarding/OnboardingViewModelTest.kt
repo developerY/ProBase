@@ -2,13 +2,18 @@ package com.zoewave.probase.zoebrew.features.onboarding
 
 import app.cash.turbine.test
 import com.zoewave.probase.zoebrew.data.repository.ZoeBrewPreferencesRepository
+import com.zoewave.probase.zoebrew.testing.MainDispatcherRule
 import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
 
 class OnboardingViewModelTest {
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule()
+
     @Test
     fun `validation logic works`() = runTest {
         val prefs = mockk<ZoeBrewPreferencesRepository>(relaxed = true)

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -31,7 +32,12 @@ import com.zoewave.probase.zoebrew.model.navigation.TopLevelTab
 import com.zoewave.probase.zoebrew.model.navigation.ZoeBrewRoute
 
 @Composable
-fun ZoeBrewNavHost(appState: ZoeBrewAppState = remember { ZoeBrewAppState(false) }) { // Should inject completed state
+fun ZoeBrewNavHost(hasCompletedOnboarding: Boolean) {
+    val appState = remember { ZoeBrewAppState(hasCompletedOnboarding) }
+    // Saved state decides when onboarding ends, so it can't be dismissed without being persisted.
+    LaunchedEffect(hasCompletedOnboarding) {
+        appState.isOnboarding.value = !hasCompletedOnboarding
+    }
     val activeStack = appState.getActiveStack()
 
     val catalogSyncRepo = hiltViewModel<HomeViewModel>().catalogSyncRepository
@@ -59,8 +65,10 @@ fun ZoeBrewNavHost(appState: ZoeBrewAppState = remember { ZoeBrewAppState(false)
                 val state by vm.uiState.collectAsStateWithLifecycle()
                 OnboardingScreen(
                     uiState = state,
-                    onContinueAsGuest = { appState.isOnboarding.value = false },
-                    onConfirmSignIn = { appState.isOnboarding.value = false },
+                    onNameChange = vm::updateName,
+                    onEmailChange = vm::updateEmail,
+                    onContinueAsGuest = vm::submitGuest,
+                    onConfirmSignIn = vm::submitSignIn,
                     onFindLocationFirst = { /* TODO */ }
                 )
             } else {

@@ -4,13 +4,18 @@ import app.cash.turbine.test
 import com.zoewave.probase.zoebrew.data.repository.ZoeBrewOrderingRepository
 import com.zoewave.probase.zoebrew.data.repository.ZoeBrewPreferencesRepository
 import com.zoewave.probase.zoebrew.model.DietaryPreferenceTag
+import com.zoewave.probase.zoebrew.testing.MainDispatcherRule
 import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 
 class AccountViewModelTest {
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule()
+
     @Test
     fun `account deletion confirmation guard`() = runTest {
         val ordering = mockk<ZoeBrewOrderingRepository>(relaxed = true)
