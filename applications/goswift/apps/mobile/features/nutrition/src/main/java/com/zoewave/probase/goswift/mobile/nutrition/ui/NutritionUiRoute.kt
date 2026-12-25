@@ -1,9 +1,9 @@
 package com.zoewave.probase.goswift.mobile.nutrition.ui
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material3.*
@@ -60,12 +60,13 @@ fun NutritionScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         when (uiState) {
             NutritionUiState.Loading -> {
-                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                Box(Modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator()
                 }
             }
@@ -124,11 +125,8 @@ fun NutritionScreen(
                 )
                 Spacer(Modifier.height(8.dp))
                 
-                LazyColumn(
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    items(uiState.recentMeals) { log ->
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    uiState.recentMeals.forEach { log ->
                         MealLogItem(log)
                     }
                 }
@@ -144,7 +142,7 @@ fun DailyCalorieCard(calories: Double) {
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
     ) {
         Column(
-            modifier = Modifier.padding(24.dp),
+            modifier = Modifier.fillMaxWidth().padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Icon(Icons.Default.Restaurant, contentDescription = null, modifier = Modifier.size(48.dp))
@@ -169,7 +167,7 @@ fun MealLogItem(log: MealLog) {
         
     Card(modifier = Modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {

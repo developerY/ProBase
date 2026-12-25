@@ -14,12 +14,15 @@ import com.zoewave.probase.goswift.data.caffeine.SanitizedCaffeineTrendPayload
 import com.zoewave.probase.goswift.model.CaffeineShot
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.Clock
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -114,16 +117,21 @@ class ShotsViewModel private constructor(
         )
     }
 
+    /** Bumped by [refreshEstimate] so the decay estimate is re-evaluated as time passes. */
+    private val estimateRefresh = MutableStateFlow(0)
+    internal var clock: Clock = Clock.systemUTC()
+
     val uiState: StateFlow<ShotsUiState> = combine(
         repository.getAllShots(),
-        prefsFlow
-    ) { shots, prefs ->
+        prefsFlow,
+        estimateRefresh
+    ) { shots, prefs, _ ->
         val zoneId = ZoneId.systemDefault()
         val timeFormatter = DateTimeFormatter.ofPattern("hh:mm a").withZone(zoneId)
         val dateTimeFormatter = DateTimeFormatter.ofPattern("MMM dd • hh:mm a").withZone(zoneId)
         val monthDayFormatter = DateTimeFormatter.ofPattern("MMM dd")
 
-        val evalTime = Instant.now()
+        val evalTime = clock.instant()
         val today = LocalDate.now(zoneId)
         val yesterday = today.minusDays(1)
 
@@ -254,6 +262,8 @@ class ShotsViewModel private constructor(
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = ShotsUiState.Loading
     )
+
+    fun refreshEstimate() = estimateRefresh.update { it + 1 }
 
     fun onEvent(event: ShotsUiEvent) {
         when (event) {

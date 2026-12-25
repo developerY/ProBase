@@ -46,7 +46,7 @@ class NutritionViewModel @Inject constructor(
             .filter { (it.energy?.inKilocalories ?: 0.0) > 0.0 || it.caffeine == null }
             .map {
                 MealLog(
-                    id = it.metadata.id,
+                    id = it.metadata.clientRecordId ?: it.metadata.id,
                     name = it.name ?: "Meal",
                     calories = it.energy?.inKilocalories ?: 0.0,
                     timestamp = it.startTime.toEpochMilli()

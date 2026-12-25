@@ -1,7 +1,7 @@
 # Data Deletion Policy for GoSwift
 
 **Effective Date:** December 2026  
-**Last Updated:** 2026-12-23  
+**Last Updated:** 2026-12-25  
 **Developer:** ZoeWave  
 **Contact Email:** privacy@zoewave.com
 
@@ -10,12 +10,12 @@ GoSwift is built on a **local-first** architecture with no user accounts and no 
 ---
 
 ## 1. How to Delete Your Local Data
-All caffeine logs, preferences (half-life configuration, daily caffeine limit, sleep threshold, hydration goal, theme, and unit system), and optional Reference Limit Calculator inputs (age, weight, height) are stored exclusively in app-private storage on your Android or Wear OS device. ZoeWave cannot access or delete this data remotely.
+All caffeine, water, and meal logs, preferences (half-life configuration, daily caffeine limit, sleep threshold, hydration goal, theme, and unit system), and optional Reference Limit Calculator inputs (age, weight, height) are stored exclusively in app-private storage on your Android or Wear OS device. ZoeWave cannot access or delete this data remotely.
 
 You can delete your local data using any of the following methods:
-* **In-App One-Tap Wipe (`Delete All Local Logs`):** Open **GoSwift → Settings → Delete All Local Logs** and confirm to immediately and permanently delete every caffeine log stored in GoSwift's local Room database.
+* **In-App One-Tap Wipe (`Delete All Local Logs`):** Open **GoSwift → Settings → Delete All Local Logs** and confirm to immediately and permanently delete every caffeine, water, and meal log stored in GoSwift's local Room database.
 * **In-App Per-Entry Deletion:** Delete individual caffeine shots or planned entries directly from the **Schedule** timeline using the delete action on any logged item.
-* **Clear App Storage (Android Settings):** Open **Android Settings → Apps → GoSwift → Storage & cache → Clear storage**. This permanently deletes both the local SQLite database (`goswift.db`) and all saved Jetpack DataStore preferences (`goswift_preferences.preferences_pb`), including optional calculator profile values.
+* **Clear App Storage (Android Settings):** Open **Android Settings → Apps → GoSwift → Storage & cache → Clear storage**. This permanently deletes both the local SQLite database (`goswift-database`) and all saved Jetpack DataStore preferences (`goswift_preferences.preferences_pb`), including optional calculator profile values.
 * **Uninstall the App:** Uninstalling GoSwift from your Android phone or Wear OS watch immediately and permanently removes all local app databases and preferences on that device.
 
 **No Cloud Backup Copies:** GoSwift explicitly excludes its local SQLite database and Jetpack DataStore preferences directory (`datastore/`) from Android Auto Backup and device-to-device transfers (`android:allowBackup="false"` on both Mobile and Wear OS). Deleting local storage or uninstalling leaves no cloud backup copy behind.
@@ -43,7 +43,7 @@ If you have granted GoSwift permission to read or write data to **Google Health 
 
 | Data Type | Storage Location | How to Delete | Retention Period |
 | :--- | :--- | :--- | :--- |
-| **Caffeine Logs** | Local device only (Room SQLite DB) | `Settings → Delete All Local Logs`, per-item delete, Clear Storage, or uninstall | Until deleted by user |
+| **Caffeine, Water & Meal Logs** | Local device only (Room SQLite DB) | `Settings → Delete All Local Logs`, per-item delete (caffeine), Clear Storage, or uninstall | Until deleted by user |
 | **Preferences & Optional Calculator Profile** (limits, half-life, theme, units, age/weight/height) | Local device only (Jetpack DataStore, backup-excluded) | Reset in `Settings`, Clear Storage, or uninstall | Until modified or cleared by user |
 | **User-Exported JSON File** (optional manual share) | User-chosen share destination (`ACTION_SEND`) | Delete from chosen destination app/file manager | Controlled solely by user |
 | **Exported Health Data** (`NutritionRecord` / `HydrationRecord`) | Google Health Connect (on-device system store) | Delete via the Android Health Connect settings UI | Managed by user in Health Connect |

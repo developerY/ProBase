@@ -25,6 +25,10 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
+import java.time.Clock
+import java.time.Duration
+import java.time.Instant
+import java.time.ZoneOffset
 import kotlin.math.abs
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -124,5 +128,21 @@ class HomeViewModelTest {
 
         assertThat(viewModel.uiState.value.disclaimerAccepted).isTrue()
         coVerify(exactly = 1) { preferencesRepository.setDisclaimerAccepted(true) }
+    }
+
+    @Test
+    fun `refreshEstimate counts remaining caffeine down as time passes`() = runTest(testDispatcher) {
+        val loggedAt = Instant.parse("2026-12-25T12:00:00Z")
+        mockShots.value = listOf(CaffeineShot(id = "s1", mg = 100, timestamp = loggedAt.toEpochMilli()))
+        val viewModel = HomeViewModel(decayEngine, shotRepository, preferencesRepository)
+        viewModel.clock = Clock.fixed(loggedAt, ZoneOffset.UTC)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertThat(viewModel.uiState.value.remainingMg).isWithin(0.01).of(100.0)
+
+        viewModel.clock = Clock.fixed(loggedAt.plus(Duration.ofHours(5)), ZoneOffset.UTC)
+        viewModel.refreshEstimate()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertThat(viewModel.uiState.value.remainingMg).isWithin(0.01).of(50.0)
     }
 }

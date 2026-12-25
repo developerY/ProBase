@@ -34,4 +34,19 @@ class GoSwiftSmokeTest {
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithText("HUMMINGBIRD FUEL").assertExists()
     }
+
+    /** Regression: the Water tab crashed when Health Connect access had not been granted. */
+    @Test
+    fun log_tabs_open_without_health_connect_permission() {
+        composeTestRule.onNodeWithTag(PreAlphaNoticeTestTags.CONFIRM).performClick()
+        composeTestRule.onNodeWithText("Log").performClick()
+
+        composeTestRule.onNodeWithText("Water").performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText("Water today").assertIsDisplayed()
+
+        composeTestRule.onNodeWithText("Calories").performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText("Daily Calories").assertIsDisplayed()
+    }
 }

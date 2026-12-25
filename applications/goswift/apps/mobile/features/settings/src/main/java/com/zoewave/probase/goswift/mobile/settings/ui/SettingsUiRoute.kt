@@ -203,7 +203,7 @@ fun SettingsUiScreen(
             title = { Text("Delete All Local Logs?") },
             text = {
                 Text(
-                    "This permanently deletes all ${uiState.loggedShotCount} caffeine intake entries stored in GoSwift on this device. Records previously written to Health Connect can be managed in Android Health Connect settings."
+                    "This permanently deletes all caffeine (${uiState.loggedShotCount}), water (${uiState.loggedWaterCount}) and meal (${uiState.loggedMealCount}) entries stored in GoSwift on this device. Records previously written to Health Connect can be managed in Android Health Connect settings."
                 )
             },
             confirmButton = {
@@ -665,7 +665,7 @@ fun SettingsUiScreen(
 
                 OutlinedButton(
                     onClick = { showDeleteConfirmDialog = true },
-                    enabled = uiState.loggedShotCount > 0,
+                    enabled = uiState.hasLocalLogs,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                     shape = RoundedCornerShape(12.dp)
                 ) {
@@ -673,13 +673,13 @@ fun SettingsUiScreen(
                         Icon(
                             imageVector = Icons.Default.DeleteForever,
                             contentDescription = null,
-                            tint = if (uiState.loggedShotCount > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                            tint = if (uiState.hasLocalLogs) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(18.dp)
                         )
                         Text(
                             text = "Delete All Local Logs",
                             style = MaterialTheme.typography.labelLarge,
-                            color = if (uiState.loggedShotCount > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = if (uiState.hasLocalLogs) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                             fontWeight = FontWeight.Bold
                         )
                     }

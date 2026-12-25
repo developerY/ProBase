@@ -76,7 +76,7 @@
 - [x] **GSP-090 [P0|M] Fix `CaffeineDecayEngine` past/future `includePlanned` timeline continuity & config validation; expand `DeterministicCaffeineDecayEngineTest` (19 tests)**
 - [x] **GSP-091 [P0|M] Replace all `assertThat(true)` stubs with real unit tests in `ShotRepositoryTest`, `PreferencesRepositoryTest`, `HealthConnectRepositoryTest`, and `SettingsViewModelTest`**
 - [x] **GSP-092 [P1|M] Verify `GoSwiftSmokeTest` and `CalculatorProfileSectionTest` AndroidTest compilation**
-- [x] **GSP-102 [P1|M] Build `CalculatorProfileSection` (Metric/Imperial unit toggle, Age/Weight/Height validation, EFSA `3 mg/kg/day` Reference Limit Calculator with one-tap Apply)**
+- [x] **GSP-102 [P1|M] Build `CalculatorProfileSection` (Metric/Imperial unit toggle, Age/Weight/Height validation, `5.7 mg/kg/day` adult Reference Limit Calculator with one-tap Apply)**
 - [x] **GSP-103 [P0|M] Unify Wear OS `HomeViewModel` onto `CaffeineDecayEngine` and fix `LogRoute` navigation-pop cancellation bug via `withContext(NonCancellable)` + post-write `onComplete`**
 - [x] **GSP-104 [P1|M] Add RFC-8259 JSON log export (`ACTION_SEND`) and `"Delete All Local Logs"` confirmation dialog to `SettingsUiRoute`**
 

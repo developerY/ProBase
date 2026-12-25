@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.Clock
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -76,7 +77,10 @@ class HomeViewModel private constructor(
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
 
     private val timeFormatter = DateTimeFormatter.ofPattern("h:mm a")
-    private var sessionFallbackWaterMl: Double = 0.0
+
+    /** Bumped by [refreshEstimate] so the decay estimate is re-evaluated as time passes. */
+    private val estimateRefresh = MutableStateFlow(0)
+    internal var clock: Clock = Clock.systemUTC()
 
     private data class PkPrefs(
         val limitMg: Double,
@@ -123,9 +127,10 @@ class HomeViewModel private constructor(
 
             combine(
                 shotRepository.getAllShots(),
-                allPrefsFlow
-            ) { shots, prefs ->
-                val evalTime = Instant.now()
+                allPrefsFlow,
+                estimateRefresh
+            ) { shots, prefs, _ ->
+                val evalTime = clock.instant()
                 val zoneId = ZoneId.systemDefault()
                 val records = shots.map { shot ->
                     CaffeineIntakeRecord(
@@ -189,6 +194,8 @@ class HomeViewModel private constructor(
         }
     }
 
+    fun refreshEstimate() = estimateRefresh.update { it + 1 }
+
     fun refreshTelemetry() {
         viewModelScope.launch {
             val state = healthRepository?.refreshPermissionState()
@@ -205,10 +212,7 @@ class HomeViewModel private constructor(
         val startOfToday = LocalDate.now(zoneId).atStartOfDay(zoneId).toInstant()
         val startOf24h = now.minus(24, ChronoUnit.HOURS)
 
-        val hcWaterMl = hydrationRepository
-            ?.getHydrationRecords(startOfToday, now)
-            ?.sumOf { it.volume.inMilliliters }
-            ?: 0.0
+        val waterMl = todayWaterMl()
 
         if (!authorized || healthRepository == null) {
             _uiState.update {
@@ -217,7 +221,7 @@ class HomeViewModel private constructor(
                     hrvMs = null,
                     sleepDurationMinutes = null,
                     stepCount = null,
-                    hydrationMl = if (hcWaterMl > 0.0) hcWaterMl else sessionFallbackWaterMl
+                    hydrationMl = waterMl
                 )
             }
             return
@@ -242,7 +246,7 @@ class HomeViewModel private constructor(
                 hrvMs = latestHrv,
                 sleepDurationMinutes = sleepMins,
                 stepCount = steps,
-                hydrationMl = hcWaterMl
+                hydrationMl = waterMl
             )
         }
     }
@@ -271,22 +275,22 @@ class HomeViewModel private constructor(
     fun logWaterIntake(amountMl: Double) {
         if (amountMl <= 0.0) return
         viewModelScope.launch {
-            val now = Instant.now()
-            sessionFallbackWaterMl = (sessionFallbackWaterMl + amountMl).coerceAtMost(6000.0)
             hydrationRepository?.addHydrationRecord(
                 volumeLiters = amountMl / 1000.0,
-                timestamp = now
+                timestamp = Instant.now()
             )
-            val zoneId = ZoneId.systemDefault()
-            val startOfToday = LocalDate.now(zoneId).atStartOfDay(zoneId).toInstant()
-            val hcWaterMl = hydrationRepository
-                ?.getHydrationRecords(startOfToday, Instant.now().plusSeconds(2))
-                ?.sumOf { it.volume.inMilliliters }
-                ?: 0.0
-            _uiState.update {
-                it.copy(hydrationMl = if (hcWaterMl > 0.0) hcWaterMl else sessionFallbackWaterMl)
-            }
+            val waterMl = todayWaterMl()
+            _uiState.update { it.copy(hydrationMl = waterMl) }
         }
+    }
+
+    private suspend fun todayWaterMl(): Double {
+        val zoneId = ZoneId.systemDefault()
+        val startOfToday = LocalDate.now(zoneId).atStartOfDay(zoneId).toInstant()
+        return hydrationRepository
+            ?.getHydrationRecords(startOfToday, Instant.now())
+            ?.sumOf { it.volume.inMilliliters }
+            ?: 0.0
     }
 
     fun dismissDisclaimer() {

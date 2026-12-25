@@ -50,7 +50,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.delay
 import java.util.Locale
+
+private const val ESTIMATE_REFRESH_MILLIS = 30_000L
 
 @Composable
 fun HomeUiRoute(
@@ -58,9 +64,17 @@ fun HomeUiRoute(
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val lifecycleOwner = LocalLifecycleOwner.current
 
-    LaunchedEffect(Unit) {
-        viewModel.refreshTelemetry()
+    // Caffeine decays continuously: re-evaluate on resume, then regularly while visible
+    LaunchedEffect(lifecycleOwner, viewModel) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            viewModel.refreshTelemetry()
+            while (true) {
+                viewModel.refreshEstimate()
+                delay(ESTIMATE_REFRESH_MILLIS)
+            }
+        }
     }
 
     HomeUiScreen(

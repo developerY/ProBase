@@ -11,7 +11,7 @@ GoSwift is structured into 14 Gradle subprojects to enforce clean architectural 
 
 * **Shared Core Modules**
   * `:applications:goswift:model`: Pure Kotlin domain models (`CaffeineShot`) with zero Android framework dependencies.
-  * `:applications:goswift:database`: Room 3 (`androidx.room3`) SQLite persistence (`GoSwiftDatabase` v1, exported schema `schemas/.../1.json`, `ShotEntity`, `ShotDao` with `getAllShots`, `insertShot`, `deleteShot`, `deleteAllShots`).
+  * `:applications:goswift:database`: Room 3 (`androidx.room3`) SQLite persistence (`GoSwiftDatabase` v2 with an automatic v1 → v2 migration, exported schemas `schemas/.../1.json` and `2.json`, `ShotEntity`, `WaterLogEntity`, `MealLogEntity`, `ShotDao` with `getAllShots`, `insertShot`, `deleteShot`, `deleteAllShots`).
   * `:applications:goswift:data`: Centralized repository and domain math layer:
     * `caffeine/`: `DeterministicCaffeineDecayEngine`, `PharmacokineticConfig`, `ReferenceLimitCalculator`, `UserCalculatorProfile`, `BodyMeasurementConverter`, and `CaffeineAdvisoryAiService` (`DeterministicAdvisoryFallback` + `SanitizedCaffeineTrendPayload`).
     * `health/`: `HealthRepository` & `HealthConnectRepositoryImpl` (8 declared Health Connect permissions, 30-day foreground clamp, sleep stage aggregation).
@@ -22,8 +22,8 @@ GoSwift is structured into 14 Gradle subprojects to enforce clean architectural 
   * Host shell wiring `MainActivity` (including Health Connect rationale intent routing), `GoSwiftTheme` (Light/Dark/System Material 3 schemes and `tnum` tabular numerals), and `GoSwiftMainScreen` (`NavigationSuiteScaffold` + `NavDisplay` with `rememberSaveable` backstack and ordered `rememberSaveableStateHolderNavEntryDecorator` → `rememberViewModelStoreNavEntryDecorator`).
   * `:apps:mobile:features:home`: Live Fuel Dashboard with multi-segment `CaffeineRemainingRing`, transparent `"Estimated caffeine remaining"` readout, sleep-ready clearance projection, quick caffeine & water logging, Health Connect context cards, and dismissible first-launch General Wellness Disclaimer banner.
   * `:apps:mobile:features:shots`: Schedule & Intake History screen with 24-hour clearance sparkline (logged vs. planned), on-device 7-day trend advisory card, custom/planned dose dialog, per-entry deletion, and Today / Yesterday / Earlier History grouping; also provides `AddShotUiRoute` (`CaffeineClock` + presets + custom input).
-  * `:apps:mobile:features:input`: Unified `Log` tab container combining **Caffeine** (`AddShotUiRoute`), **Hydration** (`HydrationRoute`), and **Nutrition** (`NutritionUiRoute`).
-  * `:apps:mobile:features:nutrition`: Daily meal calorie logger backed by Health Connect `NutritionRecord` (filtering zero-calorie caffeine dual-writes from meal lists).
+  * `:apps:mobile:features:input`: Unified `Log` tab container combining **Caffeine** (`AddShotUiRoute`), **Hydration** (`WaterLogRoute`), and **Nutrition** (`NutritionUiRoute`).
+  * `:apps:mobile:features:nutrition`: Daily meal calorie logger stored in Room, with an optional Health Connect `NutritionRecord` copy (filtering zero-calorie caffeine dual-writes from meal lists).
   * `:apps:mobile:features:healthsync`: Real-time Health Connect permission onboarding, partial/full authorization state, sleep duration & Deep/REM stages, Heart Rate & HRV, daily steps, write-back status, permission revocation, and Privacy Policy link.
   * `:apps:mobile:features:settings`: Theme selector (`System`/`Dark`/`Light`), `CalculatorProfileSection` (Metric/Imperial age/weight/height reference calculator), PK sliders (Daily Limit `50–600 mg`, Half-Life `2.0–10.0 h`, Sleep Threshold `15–100 mg`, Hydration Goal `1500–4000 mL`), Microdose Quantum selector, Health Connect permission manager, JSON log export (`ACTION_SEND`), `"Delete All Local Logs"` confirmation dialog, `BuildConfig.DEBUG`-gated seed generator, and Non-Medical General Wellness disclosure.
 

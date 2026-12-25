@@ -49,6 +49,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -69,8 +70,14 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.zoewave.probase.goswift.data.caffeine.AdvisorySummaryResult
 import com.zoewave.probase.goswift.data.caffeine.TelemetryPoint
+import kotlinx.coroutines.delay
+
+private const val ESTIMATE_REFRESH_MILLIS = 30_000L
 
 @Composable
 fun ShotsUiRoute(
@@ -78,6 +85,17 @@ fun ShotsUiRoute(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    // Caffeine decays continuously: re-evaluate on resume, then regularly while visible
+    LaunchedEffect(lifecycleOwner, viewModel) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                viewModel.refreshEstimate()
+                delay(ESTIMATE_REFRESH_MILLIS)
+            }
+        }
+    }
 
     ShotsUiScreen(
         uiState = uiState,

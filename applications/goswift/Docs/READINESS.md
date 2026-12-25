@@ -1,10 +1,10 @@
 # GoSwift Release Readiness Report — Open Pre-Alpha Testing
 
-- **Last Updated:** 2026-12-23
+- **Last Updated:** 2026-12-25
 - **Release:** `0.1.0-alpha01` — Mobile `versionCode = 1001`, Wear OS `versionCode = 2001` (shared `applicationId = com.zoewave.probase.goswift`)
 - **Track:** Google Play Open Testing (Pre-Alpha)
 - **Scope:** `applications/goswift` (Mobile + Wear OS apps, 6 mobile features, 2 wear features, `data`, `database`, `model`, `features/main`)
-- **Status:** **READY FOR OPEN TESTING** — `scripts/test_goswift_e2e.sh`: **74 PASS / 0 FAIL / 3 WARN / 7 MANUAL**
+- **Status:** **PHONE: code blockers fixed 2026-12-25; sign-offs below still open. WEAR OS: NOT READY** — water and meals logged on the watch do not reach the phone (no phone sync, and the watch app never requests Health Connect permission)
 
 ## Verified Results
 
@@ -15,10 +15,10 @@
 | Mobile release (R8) | Pass | `mobile-release.aab` = 10 MB, minify + shrinkResources, `mapping.txt` generated, Nav3 + core engine symbols retained |
 | Wear release (R8) | Pass | `wear-release.aab` = 11 MB, minify + shrinkResources |
 | Release lint | Pass | Mobile & Wear `lintRelease`: 0 Fatal, 0 Error, no baseline |
-| Unit tests | Pass | 54 tests / 12 suites, 0 failures, 0 skipped, zero placeholder assertions |
-| Instrumented tests | Pass | `GoSwiftSmokeTest` (2 tests) passed on emulator; `CalculatorProfileSectionTest` compiles |
+| Unit tests | Pass | 64 tests / 14 suites, 0 failures, 0 skipped, zero placeholder assertions |
+| Instrumented tests | Pass | `GoSwiftSmokeTest` (3 tests, including Water and Calories without Health Connect permission) passed on a Pixel 9a; `CalculatorProfileSectionTest` compiles |
 | Caffeine decay engine | Pass | Config validation, multi-dose superposition, past/future timeline continuity, DST/timezone coverage |
-| Persistence | Pass | Room v1 (`deleteAllShots`, `sourceName`, `isPlanned`) + Jetpack DataStore (PK config, theme, units, calculator profile) |
+| Persistence | Pass | Room v2 (caffeine, water, and meal logs; v1 → v2 upgrade checked on a Pixel 9a) + Jetpack DataStore (PK config, theme, units, calculator profile) |
 | Health Connect | Pass | 8 foreground permissions, 30-day clamp, no history/background permissions, rationale + Android 14 usage intents, in-app revoke |
 | AI advisory | Pass | 100% on-device deterministic 7-day summary; `SanitizedCaffeineContext` Privacy Wall excludes all HC + profile data |
 | Fake / clinical content | Removed | Zero fabricated metrics, fake peripherals, or banned clinical vocabulary in code or Play docs |

@@ -1,6 +1,6 @@
 # Google Play Data Safety Form Answers
 
-**Last Updated:** 2026-12-23
+**Last Updated:** 2026-12-25
 **Target Release:** `v0.1.0-alpha01` (Mobile `versionCode = 1001`, Wear OS `versionCode = 2001`)
 
 1. **Does your app collect or share any of the required user data types?**
@@ -13,7 +13,7 @@
 
 3. **Do you provide a way for users to request that their data be deleted?**
    **Yes.** Because GoSwift stores data exclusively on-device with Android cloud backups disabled (`android:allowBackup="false"` and explicit `database` + `datastore/` exclusion rules), users have immediate self-service deletion:
-   - **In-App One-Tap Wipe:** Open **Settings → Delete All Local Logs** to permanently erase all local Room caffeine logs.
+   - **In-App One-Tap Wipe:** Open **Settings → Delete All Local Logs** to permanently erase all local Room caffeine, water, and meal logs.
    - **Per-Entry Deletion:** Delete individual caffeine entries directly from the **Schedule** timeline.
    - **System Storage Wipe / Uninstall:** Clear app storage in **Android Settings → Apps → GoSwift → Storage & cache → Clear storage**, or uninstall GoSwift to permanently remove both the SQLite database and Jetpack DataStore preferences.
 

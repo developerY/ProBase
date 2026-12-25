@@ -21,9 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.zoewave.probase.features.health.hydration.ui.HydrationScreen
-import com.zoewave.probase.features.health.hydration.ui.HydrationViewModel
-import com.zoewave.probase.goswift.features.main.navigation.GoSwiftDestination
 import com.zoewave.probase.goswift.mobile.nutrition.ui.NutritionScreen
 import com.zoewave.probase.goswift.mobile.nutrition.ui.NutritionViewModel
 import com.zoewave.probase.goswift.mobile.shots.ui.AddShotUiRoute
@@ -31,10 +28,7 @@ import com.zoewave.probase.goswift.mobile.shots.ui.AddShotUiRoute
 @Composable
 fun InputUiRoute(
     modifier: Modifier = Modifier,
-    hydrationViewModel: HydrationViewModel = hiltViewModel(),
-    nutritionViewModel: NutritionViewModel = hiltViewModel(),
-    onBack: () -> Unit,
-    navTo: (GoSwiftDestination) -> Unit
+    nutritionViewModel: NutritionViewModel = hiltViewModel()
 ) {
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     val tabs = listOf(
@@ -64,14 +58,7 @@ fun InputUiRoute(
                 AddShotUiRoute(modifier = Modifier.weight(1f))
             }
             1 -> {
-                val hydrationUiState by hydrationViewModel.uiState.collectAsStateWithLifecycle()
-                HydrationScreen(
-                    uiState = hydrationUiState,
-                    onEvent = hydrationViewModel::onEvent,
-                    onNavigateToSettings = { navTo(GoSwiftDestination.Settings) },
-                    onBack = onBack,
-                    modifier = Modifier.weight(1f)
-                )
+                WaterLogRoute(modifier = Modifier.weight(1f))
             }
             2 -> {
                 val nutritionUiState by nutritionViewModel.uiState.collectAsStateWithLifecycle()

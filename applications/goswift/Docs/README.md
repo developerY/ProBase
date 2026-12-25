@@ -12,7 +12,7 @@ All active documents are aligned with FDA General Wellness Product guidance, Goo
 
 * **`Architecture/`**: Core software design & mathematical specifications.
     * [`SYSTEM_ARCHITECTURE.md`](Architecture/SYSTEM_ARCHITECTURE.md): Module topology across all 14 Gradle modules (`model`, `database`, `data`, Mobile app + 6 features, Wear OS app + 2 features), Navigation 3 saved-state routing, and data flow.
-    * [`PHARMACOKINETICS_MODEL.md`](Architecture/PHARMACOKINETICS_MODEL.md): Complete mathematical specification of `CaffeineDecayEngine`, multi-dose superposition, sleep clearance closed-form projection, past/future timeline continuity, and the EFSA `3 mg/kg` Reference Limit Calculator.
+    * [`PHARMACOKINETICS_MODEL.md`](Architecture/PHARMACOKINETICS_MODEL.md): Complete mathematical specification of `CaffeineDecayEngine`, multi-dose superposition, sleep clearance closed-form projection, past/future timeline continuity, and the weight-based (`5.7 mg/kg` adult) Reference Limit Calculator.
     * [`DATA_PRIVACY_AND_SECURITY.md`](Architecture/DATA_PRIVACY_AND_SECURITY.md): Local-first storage boundaries, Room + Jetpack DataStore backup exclusions, foreground-only 30-day Health Connect clamping, and the compile-time `SanitizedCaffeineContext` AI Privacy Wall.
 * **`Requirements/`**: Product & engineering requirements.
     * [`SOFTWARE_REQUIREMENTS.md`](Requirements/SOFTWARE_REQUIREMENTS.md): Software Requirements Specification (SRS) covering pharmacokinetic modeling, Mobile 4-tab UI, Wear OS companion parity, Health Connect 8-permission sync, data portability/deletion, and non-functional release gates.

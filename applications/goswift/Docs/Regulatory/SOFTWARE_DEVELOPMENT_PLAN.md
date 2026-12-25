@@ -13,7 +13,7 @@ This document defines the software development lifecycle (SDLC), toolchain, and 
 ## 3. Toolchain & Frameworks
 * **Language**: Kotlin 2.x (JVM target 11) with KSP annotation processing.
 * **UI & Navigation**: Jetpack Compose (Material 3 & Wear Compose Material 3), Adaptive `NavigationSuiteScaffold`, Jetpack Navigation 3 (`androidx.navigation3`).
-* **DI & Persistence**: Dagger Hilt, Room 3 (`androidx.room3` with `BundledSQLiteDriver` and exported v1 schema), Jetpack DataStore Preferences.
+* **DI & Persistence**: Dagger Hilt, Room 3 (`androidx.room3` with `BundledSQLiteDriver` and exported v1 and v2 schemas), Jetpack DataStore Preferences.
 * **Health Integration**: AndroidX Health Connect Client (`androidx.health.connect.client`).
 * **Testing**: JUnit 4, Google Truth, MockK, `kotlinx-coroutines-test`, and Jetpack Compose UI Test (`createComposeRule` / `createAndroidComposeRule`).
 
