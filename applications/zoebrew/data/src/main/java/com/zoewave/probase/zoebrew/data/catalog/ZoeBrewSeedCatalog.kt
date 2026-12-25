@@ -24,6 +24,11 @@ import com.zoewave.probase.zoebrew.model.ZoeBrewCatalogBundle
 import com.zoewave.probase.zoebrew.model.ZoeBrewLocation
 
 object ZoeBrewSeedCatalog {
+    /** Raise when the bundled catalog changes, so phones still using it pick up the new one. */
+    const val REVISION = 2
+
+    private const val SAN_FRANCISCO_TAX_RATE = 0.094118
+
 
     const val ONBOARDING_HERO_IMAGE_URL =
         "https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=1000&q=80"
@@ -232,6 +237,7 @@ object ZoeBrewSeedCatalog {
         val locations = listOf(
             ZoeBrewLocation(
                 locationId = "loc_marina_dt",
+                taxRate = SAN_FRANCISCO_TAX_RATE,
                 displayName = "Marina District Kiosk",
                 shortSelectorName = "Marina Drive-Through",
                 addressLine = "1420 Lombard St",
@@ -248,12 +254,15 @@ object ZoeBrewSeedCatalog {
                 fulfillmentBadgeSecondary = "QR Arrival & Window Pickup",
                 activeMenuSummary = "Full beverage menu active: Espresso, Matcha, Boba, Smoothies, Kombucha, Mocktails.",
                 stationInterruptionNotice = null,
+                pickupPointByMode = mapOf(ServiceMode.DRIVE_THROUGH to "Pickup Window 1"),
+                arrivalTokens = listOf("ZB-ARRIVE-MARINA"),
                 pickupInstructionsByMode = mapOf(
                     ServiceMode.DRIVE_THROUGH to "Scan your QR or order code at the arrival point, then pull forward to Pickup Window 1."
                 )
             ),
             ZoeBrewLocation(
                 locationId = "loc_ferry_walkup",
+                taxRate = SAN_FRANCISCO_TAX_RATE,
                 displayName = "Ferry Terminal Walk-Up",
                 shortSelectorName = "Ferry Walk-Up",
                 addressLine = "Embarcadero Concourse B",
@@ -270,12 +279,14 @@ object ZoeBrewSeedCatalog {
                 fulfillmentBadgeSecondary = "Secure Locker Pickup",
                 activeMenuSummary = "Espresso, Matcha, Boba, Kombucha, Botanical & Mocktail taps active.",
                 stationInterruptionNotice = "Blended smoothies temporarily paused for calibration.",
+                pickupPointByMode = mapOf(ServiceMode.WALK_UP_KIOSK to "Secure Locker Bay 2"),
                 pickupInstructionsByMode = mapOf(
                     ServiceMode.WALK_UP_KIOSK to "Scan your rotating QR or enter your 4-digit pickup code at Concourse B Locker Bay."
                 )
             ),
             ZoeBrewLocation(
                 locationId = "loc_hayes_cafe",
+                taxRate = SAN_FRANCISCO_TAX_RATE,
                 displayName = "Hayes Valley Beverage House",
                 shortSelectorName = "Hayes Valley Café",
                 addressLine = "418 Octavia St",
@@ -296,6 +307,10 @@ object ZoeBrewSeedCatalog {
                 fulfillmentBadgeSecondary = "Dine-In & Table QR",
                 activeMenuSummary = "Full flagship menu including warm artisan pastries, seasonal flights & patio service.",
                 stationInterruptionNotice = null,
+                pickupPointByMode = mapOf(
+                    ServiceMode.CAFE_COUNTER_PICKUP to "Copper Hand-Off Counter",
+                    ServiceMode.CAFE_DINE_IN to "Dine-In Ceramic Bar"
+                ),
                 pickupInstructionsByMode = mapOf(
                     ServiceMode.CAFE_COUNTER_PICKUP to "Collect at the Copper Hand-Off Counter near the garden patio.",
                     ServiceMode.CAFE_DINE_IN to "Prepared in ceramic & glassware; collect at the Dine-In Bar when alerted.",

@@ -43,7 +43,10 @@ fun AccountScreen(
         },
         containerColor = ZoeBrewPalette.CreamBackground
     ) { padding ->
-        if (session == null) return@Scaffold
+        if (session == null) {
+            ZoeBrewEmptyState("Loading your account…", Modifier.padding(padding))
+            return@Scaffold
+        }
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)

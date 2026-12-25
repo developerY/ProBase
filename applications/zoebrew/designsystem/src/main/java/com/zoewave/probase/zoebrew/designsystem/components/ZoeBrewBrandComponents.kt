@@ -54,17 +54,15 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zoewave.probase.core.ui.util.PremiumProductImage
-import com.zoewave.probase.core.util.CurrencyUtils
+import kotlin.math.abs
 import com.zoewave.probase.zoebrew.designsystem.theme.ZoeBrewPalette
 import com.zoewave.probase.zoebrew.model.ServiceMode
 import com.zoewave.probase.zoebrew.model.navigation.TopLevelTab
 
+/** US dollars are always written with a dot, whatever the phone's language, and never pass through a Double. */
 fun formatUsdCents(cents: Long): String {
-    return if (cents < 0) {
-        "-$${CurrencyUtils.formatCents(-cents)}"
-    } else {
-        "$${CurrencyUtils.formatCents(cents)}"
-    }
+    val absolute = abs(cents)
+    return "${if (cents < 0) "-" else ""}$${absolute / 100}.${(absolute % 100).toString().padStart(2, '0')}"
 }
 
 fun iconForServiceMode(mode: ServiceMode): ImageVector = when (mode) {
@@ -419,7 +417,8 @@ fun ZoeBrewMintPillButton(
 @Composable
 fun ZoeBrewLocationSelectorBar(
     locationTitle: String,
-    serviceMode: ServiceMode,
+    /** Null when no store is chosen yet. */
+    serviceMode: ServiceMode?,
     subtitle: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -436,15 +435,15 @@ fun ZoeBrewLocationSelectorBar(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                imageVector = iconForServiceMode(serviceMode),
-                contentDescription = serviceMode.displayLabel,
+                imageVector = serviceMode?.let(::iconForServiceMode) ?: ZoeBrewIcons.LocationPin,
+                contentDescription = serviceMode?.displayLabel,
                 tint = ZoeBrewPalette.CoastalTeal,
                 modifier = Modifier.size(20.dp)
             )
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "$locationTitle · ${serviceMode.displayLabel}",
+                    text = listOfNotNull(locationTitle, serviceMode?.displayLabel).joinToString(" · "),
                     style = MaterialTheme.typography.titleSmall,
                     color = ZoeBrewPalette.BotanicalText,
                     maxLines = 1,
@@ -612,6 +611,7 @@ private fun ZoeBrewMintPillButtonPreview() {
 private fun ZoeBrewLocationSelectorBarPreview() {
     ZoeBrewPreviewSurface {
         ZoeBrewLocationSelectorBar("Marina District Kiosk", ServiceMode.DRIVE_THROUGH, "Open 24/7 · Est. ready in 4 min", {})
+        ZoeBrewLocationSelectorBar("Choose a store", null, "See where you can order", {})
     }
 }
 

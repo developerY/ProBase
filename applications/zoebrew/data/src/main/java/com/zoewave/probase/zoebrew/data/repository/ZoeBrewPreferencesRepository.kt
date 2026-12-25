@@ -14,7 +14,6 @@ import com.zoewave.probase.zoebrew.model.CustomerSession
 import com.zoewave.probase.zoebrew.model.DietaryPreferenceTag
 import com.zoewave.probase.zoebrew.model.NotificationPreferences
 import com.zoewave.probase.zoebrew.model.PaymentMethodOption
-import com.zoewave.probase.zoebrew.model.RewardsAccount
 import com.zoewave.probase.zoebrew.model.ServiceMode
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -41,7 +40,6 @@ class ZoeBrewPreferencesRepository(
         val SELECTED_LOCATION_ID = stringPreferencesKey("selected_location_id")
         val SELECTED_SERVICE_MODE = stringPreferencesKey("selected_service_mode")
         val ACTIVE_TABLE_TOKEN = stringPreferencesKey("active_table_token")
-        val POINTS_BALANCE = intPreferencesKey("points_balance")
         val REDEEM_REWARD_ID = stringPreferencesKey("redeem_reward_id")
         val PAYMENT_TOKEN_ID = stringPreferencesKey("payment_token_id")
         val DIETARY_TAGS = stringSetPreferencesKey("dietary_tags")
@@ -52,6 +50,7 @@ class ZoeBrewPreferencesRepository(
         val SYNCED_CATALOG_VERSION = intPreferencesKey("synced_catalog_version")
         val LAST_CDN_SYNC_STATUS = stringPreferencesKey("last_cdn_sync_status")
         val CATALOG_ORIGIN = stringPreferencesKey("catalog_origin")
+        val SEED_REVISION = intPreferencesKey("seed_revision")
     }
 
     val customerSessionFlow: Flow<CustomerSession> = dataStore.data.map { prefs ->
@@ -77,28 +76,18 @@ class ZoeBrewPreferencesRepository(
     /** Email of the last member on this phone, kept after sign-out so their data can be recognised. */
     val lastMemberEmailFlow: Flow<String?> = dataStore.data.map { prefs -> prefs[Keys.MEMBER_EMAIL] }
 
-    val selectedLocationIdFlow: Flow<String> = dataStore.data.map { prefs ->
-        prefs[Keys.SELECTED_LOCATION_ID] ?: "loc_marina_dt"
+    /** Null until the customer chooses a store. */
+    val selectedLocationIdFlow: Flow<String?> = dataStore.data.map { prefs ->
+        prefs[Keys.SELECTED_LOCATION_ID]
     }
 
-    val selectedServiceModeFlow: Flow<ServiceMode> = dataStore.data.map { prefs ->
+    val selectedServiceModeFlow: Flow<ServiceMode?> = dataStore.data.map { prefs ->
         val raw = prefs[Keys.SELECTED_SERVICE_MODE]
-        ServiceMode.entries.firstOrNull { it.name == raw } ?: ServiceMode.DRIVE_THROUGH
+        ServiceMode.entries.firstOrNull { it.name == raw }
     }
 
     val activeTableTokenFlow: Flow<String?> = dataStore.data.map { prefs ->
         prefs[Keys.ACTIVE_TABLE_TOKEN]?.takeIf { it.isNotBlank() }
-    }
-
-    val rewardsAccountFlow: Flow<RewardsAccount> = dataStore.data.map { prefs ->
-        val isGuest = prefs[Keys.IS_GUEST] ?: true
-        val pts = if (isGuest) 0 else (prefs[Keys.POINTS_BALANCE] ?: 0)
-        RewardsAccount(
-            pointsBalance = pts,
-            tierTitle = if (isGuest) "Guest" else "Botanical Member",
-            nextMilestonePoints = 500,
-            nextMilestoneRewardTitle = "Free Signature Beverage"
-        )
     }
 
     val appliedRewardIdFlow: Flow<String?> = dataStore.data.map { prefs ->
@@ -150,6 +139,12 @@ class ZoeBrewPreferencesRepository(
         }
     }
 
+    val seedRevisionFlow: Flow<Int> = dataStore.data.map { prefs -> prefs[Keys.SEED_REVISION] ?: 1 }
+
+    suspend fun setSeedRevision(revision: Int) {
+        dataStore.edit { prefs -> prefs[Keys.SEED_REVISION] = revision }
+    }
+
     suspend fun completeOnboardingAsGuest() {
         dataStore.edit { prefs ->
             prefs[Keys.HAS_COMPLETED_ONBOARDING] = true
@@ -162,7 +157,6 @@ class ZoeBrewPreferencesRepository(
             prefs[Keys.HAS_COMPLETED_ONBOARDING] = true
             prefs[Keys.IS_GUEST] = false
             if (!prefs[Keys.MEMBER_EMAIL].equals(email.trim(), ignoreCase = true)) {
-                prefs.remove(Keys.POINTS_BALANCE)
                 prefs.remove(Keys.REDEEM_REWARD_ID)
             }
             prefs[Keys.MEMBER_NAME] = displayName.trim()
@@ -192,13 +186,6 @@ class ZoeBrewPreferencesRepository(
     suspend fun setAppliedRewardId(rewardId: String?) {
         dataStore.edit { prefs ->
             prefs[Keys.REDEEM_REWARD_ID] = rewardId ?: "NONE"
-        }
-    }
-
-    suspend fun adjustPointsBalance(delta: Int) {
-        dataStore.edit { prefs ->
-            val current = prefs[Keys.POINTS_BALANCE] ?: 0
-            prefs[Keys.POINTS_BALANCE] = (current + delta).coerceAtLeast(0)
         }
     }
 
@@ -240,10 +227,12 @@ class ZoeBrewPreferencesRepository(
             val catalogOrigin = prefs[Keys.CATALOG_ORIGIN]
             val catalogVersion = prefs[Keys.SYNCED_CATALOG_VERSION]
             val syncStatus = prefs[Keys.LAST_CDN_SYNC_STATUS]
+            val seedRevision = prefs[Keys.SEED_REVISION]
             prefs.clear()
             catalogOrigin?.let { prefs[Keys.CATALOG_ORIGIN] = it }
             catalogVersion?.let { prefs[Keys.SYNCED_CATALOG_VERSION] = it }
             syncStatus?.let { prefs[Keys.LAST_CDN_SYNC_STATUS] = it }
+            seedRevision?.let { prefs[Keys.SEED_REVISION] = it }
             prefs[Keys.HAS_COMPLETED_ONBOARDING] = false
             prefs[Keys.IS_GUEST] = true
         }

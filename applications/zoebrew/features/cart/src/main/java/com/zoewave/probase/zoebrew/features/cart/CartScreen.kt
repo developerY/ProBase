@@ -38,6 +38,8 @@ fun CartScreen(
                     ZoeBrewPrimaryButton(
                         text = when {
                             !uiState.isOnline -> "Connect to place your order"
+                            quote.locationId == null -> "Choose a store to order"
+                            quote.previousUnitPrices.isNotEmpty() -> "Review new prices"
                             uiState.isSubmitting -> "Placing order…"
                             else -> "Place Order"
                         },
@@ -51,7 +53,10 @@ fun CartScreen(
         },
         containerColor = ZoeBrewPalette.CreamBackground
     ) { padding ->
-        if (quote == null) return@Scaffold
+        if (quote == null) {
+            ZoeBrewEmptyState("Loading your cart…", Modifier.padding(padding))
+            return@Scaffold
+        }
         if (quote.items.isEmpty()) {
             ZoeBrewEmptyState("Your cart is empty.", Modifier.padding(padding), "Browse Menu", { navTo(ZoeBrewRoute.Menu()) })
             return@Scaffold
@@ -65,19 +70,28 @@ fun CartScreen(
                 ZoeBrewCard(color = ZoeBrewPalette.StoneSurface) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            "${quote.locationName} · ${quote.serviceMode.displayLabel}",
+                            listOfNotNull(quote.locationName, quote.serviceMode?.displayLabel).joinToString(" · ").ifEmpty { "No store chosen" },
                             Modifier.weight(1f),
                             style = MaterialTheme.typography.titleSmall
                         )
-                        ZoeBrewTextLink("Change", { navTo(ZoeBrewRoute.Locations) })
+                        ZoeBrewTextLink(if (quote.locationId == null) "Choose" else "Change", { navTo(ZoeBrewRoute.Locations) })
                     }
                 }
             }
             uiState.checkoutError?.let { item(key = "error") { ZoeBrewNotice(it, tone = NoticeTone.ERROR) } }
+            if (quote.previousUnitPrices.isNotEmpty()) {
+                item(key = "prices") {
+                    ZoeBrewCard(color = ZoeBrewPalette.WarmGold) {
+                        Text("Menu prices changed since you added these.", style = MaterialTheme.typography.bodyMedium)
+                        ZoeBrewMintPillButton("Accept New Prices", { onEvent(CartEvent.AcceptPrices) })
+                    }
+                }
+            }
             items(quote.items, key = { it.cartItemId }) { item ->
                 CartItemCard(
                     item = item,
                     unavailableReason = quote.unavailableItemReasons[item.cartItemId],
+                    previousUnitPriceCents = quote.previousUnitPrices[item.cartItemId],
                     onEditClick = { navTo(ZoeBrewRoute.CustomizeDrink(item.productId, editingCartItemId = item.cartItemId)) },
                     onQuantityChange = { onEvent(CartEvent.ChangeQuantity(item, it)) },
                     onRemoveClick = { onEvent(CartEvent.RemoveItem(item)) }
@@ -109,6 +123,7 @@ fun CartScreen(
 private fun CartItemCard(
     item: CartItem,
     unavailableReason: String?,
+    previousUnitPriceCents: Long?,
     onEditClick: () -> Unit,
     onQuantityChange: (Int) -> Unit,
     onRemoveClick: () -> Unit
@@ -131,7 +146,14 @@ private fun CartItemCard(
             Spacer(Modifier.width(8.dp))
             Text(formatUsdCents(item.lineTotalCents), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
         }
-        unavailableReason?.let { ZoeBrewNotice("$it Remove it to check out.", tone = NoticeTone.ERROR) }
+        previousUnitPriceCents?.let {
+            Text(
+                "Was ${formatUsdCents(it)} each, now ${formatUsdCents(item.unitPriceCents)}",
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.Bold
+            )
+        }
+        unavailableReason?.let { ZoeBrewNotice(it, tone = NoticeTone.ERROR) }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             ZoeBrewTextLink("Edit", onEditClick)
             ZoeBrewTextLink("Remove", onRemoveClick)
@@ -182,9 +204,9 @@ private fun TotalsCard(quote: CartQuote, pointsToEarn: Int) {
     ZoeBrewCard(color = ZoeBrewPalette.StoneSurface) {
         AmountRow("Subtotal", quote.subtotalCents)
         if (quote.rewardDiscountCents > 0) AmountRow(quote.appliedRewardTitle ?: "Reward", -quote.rewardDiscountCents)
-        AmountRow("Estimated Tax", quote.estimatedTaxCents)
+        if (quote.locationId != null) AmountRow("Estimated Tax", quote.estimatedTaxCents)
         HorizontalDivider(color = ZoeBrewPalette.BorderSubtle)
-        AmountRow("Total", quote.totalCents, isTotal = true)
+        AmountRow(if (quote.locationId != null) "Total" else "Total before tax", quote.totalCents, isTotal = true)
         if (pointsToEarn > 0) {
             Text("You'll earn $pointsToEarn pts", style = MaterialTheme.typography.bodySmall, color = ZoeBrewPalette.DeepGreen)
         }
@@ -248,6 +270,24 @@ private fun CartScreenProblemsPreview() {
 
 @Preview(showBackground = true, widthDp = 390, heightDp = 844)
 @Composable
+private fun CartScreenPricesChangedNoStorePreview() {
+    ZoeBrewTheme {
+        CartScreen(
+            uiState = previewState.copy(
+                cartQuote = previewQuote.copy(
+                    locationId = null,
+                    locationName = null,
+                    serviceMode = null,
+                    previousUnitPrices = mapOf(previewQuote.items.first().cartItemId to 550)
+                )
+            ),
+            onEvent = {}, navTo = {}
+        )
+    }
+}
+
+@Preview(showBackground = true, widthDp = 390, heightDp = 844)
+@Composable
 private fun CartScreenEmptyPreview() {
     ZoeBrewTheme {
         CartScreen(uiState = previewState.copy(cartQuote = previewQuote.copy(items = emptyList())), onEvent = {}, navTo = {})
@@ -259,8 +299,8 @@ private fun CartScreenEmptyPreview() {
 private fun CartItemCardPreview() {
     ZoeBrewPreviewSurface {
         val item = previewQuote.items.first()
-        CartItemCard(item, unavailableReason = null, onEditClick = {}, onQuantityChange = {}, onRemoveClick = {})
-        CartItemCard(item, unavailableReason = "Sold out.", onEditClick = {}, onQuantityChange = {}, onRemoveClick = {})
+        CartItemCard(item, unavailableReason = null, previousUnitPriceCents = 550, onEditClick = {}, onQuantityChange = {}, onRemoveClick = {})
+        CartItemCard(item, unavailableReason = "Sold out.", previousUnitPriceCents = null, onEditClick = {}, onQuantityChange = {}, onRemoveClick = {})
     }
 }
 

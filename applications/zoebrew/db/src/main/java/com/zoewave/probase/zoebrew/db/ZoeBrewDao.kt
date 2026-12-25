@@ -98,6 +98,9 @@ interface ZoeBrewDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertCartItem(item: CartItemEntity)
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertCartItems(items: List<CartItemEntity>)
+
     @Query("DELETE FROM zoebrew_cart_items WHERE cartItemId = :cartItemId")
     suspend fun deleteCartItem(cartItemId: String)
 
@@ -116,6 +119,20 @@ interface ZoeBrewDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertOrder(order: OrderEntity)
+
+    /** Saves an order with its points entries, so neither can exist without the other. */
+    @Transaction
+    suspend fun saveOrderWithPoints(order: OrderEntity, points: List<PointsTransactionEntity>) {
+        upsertOrder(order)
+        insertPointsTransactions(points)
+    }
+
+    /** As [saveOrderWithPoints], and empties the cart the order was made from. */
+    @Transaction
+    suspend fun placeOrder(order: OrderEntity, points: List<PointsTransactionEntity>) {
+        saveOrderWithPoints(order, points)
+        clearCart()
+    }
 
     // --- Points Ledger ---
     @Query("SELECT * FROM zoebrew_points_transactions ORDER BY epochMs DESC")

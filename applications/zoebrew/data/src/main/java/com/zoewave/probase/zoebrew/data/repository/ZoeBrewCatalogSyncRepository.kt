@@ -94,6 +94,8 @@ class ZoeBrewCatalogSyncRepository(
 
     val isOnlineFlow: Flow<Boolean> = connectivityMonitor.isOnlineFlow
 
+    val unreadableDataFlow: Flow<Set<StoredData>> = monitor.unreadableDataFlow
+
     val availabilityModeFlow: Flow<AppAvailabilityMode> = combine(
         connectivityMonitor.isOnlineFlow,
         preferencesRepository.catalogOriginFlow
@@ -108,7 +110,7 @@ class ZoeBrewCatalogSyncRepository(
     val lastCdnSyncStatusFlow: kotlinx.coroutines.flow.StateFlow<ZoeBrewCdnSyncOutcome?> = _lastCdnSyncStatusFlow
 
     val rawLocationsFlow: Flow<List<ZoeBrewLocation>> = dao.observeLocations().map { rows ->
-        rows.mapNotNull { try { json.decodeFromString<ZoeBrewLocation>(it.payloadJson) } catch (e: Exception) { monitor.reportCorruption(e); null } }
+        rows.mapNotNull { try { json.decodeFromString<ZoeBrewLocation>(it.payloadJson) } catch (e: Exception) { monitor.reportCorruption(e, StoredData.CATALOG); null } }
     }
 
     val locationsFlow: Flow<List<ZoeBrewLocation>> = combine(rawLocationsFlow, availabilityModeFlow) { locations, mode ->
@@ -120,7 +122,7 @@ class ZoeBrewCatalogSyncRepository(
     }
 
     val rawProductsFlow: Flow<List<Product>> = dao.observeProducts().map { rows ->
-        rows.mapNotNull { try { json.decodeFromString<Product>(it.payloadJson) } catch (e: Exception) { monitor.reportCorruption(e); null } }
+        rows.mapNotNull { try { json.decodeFromString<Product>(it.payloadJson) } catch (e: Exception) { monitor.reportCorruption(e, StoredData.CATALOG); null } }
     }
 
     val productsFlow: Flow<List<Product>> = combine(rawProductsFlow, availabilityModeFlow) { products, mode ->
@@ -132,15 +134,15 @@ class ZoeBrewCatalogSyncRepository(
     }
 
     val rewardOffersFlow: Flow<List<RewardOffer>> = dao.observeRewardOffers().map { rows ->
-        rows.mapNotNull { try { json.decodeFromString<RewardOffer>(it.payloadJson) } catch (e: Exception) { monitor.reportCorruption(e); null } }
+        rows.mapNotNull { try { json.decodeFromString<RewardOffer>(it.payloadJson) } catch (e: Exception) { monitor.reportCorruption(e, StoredData.CATALOG); null } }
     }
 
     val rewardCatalogueFlow: Flow<List<RewardCatalogueItem>> = dao.observeRewardCatalogue().map { rows ->
-        rows.mapNotNull { try { json.decodeFromString<RewardCatalogueItem>(it.payloadJson) } catch (e: Exception) { monitor.reportCorruption(e); null } }
+        rows.mapNotNull { try { json.decodeFromString<RewardCatalogueItem>(it.payloadJson) } catch (e: Exception) { monitor.reportCorruption(e, StoredData.CATALOG); null } }
     }
 
     val academyLessonsFlow: Flow<List<AcademyLesson>> = dao.observeAcademyLessons().map { rows ->
-        rows.mapNotNull { try { json.decodeFromString<AcademyLesson>(it.payloadJson) } catch (e: Exception) { monitor.reportCorruption(e); null } }
+        rows.mapNotNull { try { json.decodeFromString<AcademyLesson>(it.payloadJson) } catch (e: Exception) { monitor.reportCorruption(e, StoredData.CATALOG); null } }
     }
 
     suspend fun ensureSeeded(): Unit = withContext(ioDispatcher) {
@@ -218,6 +220,11 @@ class ZoeBrewCatalogSyncRepository(
                 }
             }
 
+            if (StoredData.CATALOG in monitor.unreadableDataFlow.value &&
+                preferencesRepository.catalogOriginFlow.first() == CatalogOrigin.ALPHA_LOCAL_SEED
+            ) {
+                persistSeedLocked()
+            }
             preferencesRepository.recordCdnSyncResult(
                 version = localVersion,
                 statusSummary = "Offline Cached Catalog v$localVersion ($lastFailureReason)"
@@ -233,9 +240,7 @@ class ZoeBrewCatalogSyncRepository(
 
     private suspend fun seedLockedIfEmpty() {
         if (dao.getProductCount() == 0) {
-            val defaultBundle = ZoeBrewSeedCatalog.buildDefaultBundle()
-            persistBundleLocked(defaultBundle)
-            preferencesRepository.setCatalogOrigin(CatalogOrigin.ALPHA_LOCAL_SEED)
+            persistSeedLocked()
 
             if (demoFixturesEnabled) {
                 val now = System.currentTimeMillis()
@@ -283,10 +288,20 @@ class ZoeBrewCatalogSyncRepository(
                     )
                 }
             }
-        } else if (preferencesRepository.catalogOriginFlow.first() == CatalogOrigin.NONE) {
+        } else if (preferencesRepository.catalogOriginFlow.first() != CatalogOrigin.VERIFIED_CDN) {
             // Installs that predate origin tracking already hold a catalog, which can only be the seed.
-            preferencesRepository.setCatalogOrigin(CatalogOrigin.ALPHA_LOCAL_SEED)
+            if (preferencesRepository.seedRevisionFlow.first() < ZoeBrewSeedCatalog.REVISION) {
+                persistSeedLocked()
+            } else {
+                preferencesRepository.setCatalogOrigin(CatalogOrigin.ALPHA_LOCAL_SEED)
+            }
         }
+    }
+
+    private suspend fun persistSeedLocked() {
+        persistBundleLocked(ZoeBrewSeedCatalog.buildDefaultBundle())
+        preferencesRepository.setCatalogOrigin(CatalogOrigin.ALPHA_LOCAL_SEED)
+        preferencesRepository.setSeedRevision(ZoeBrewSeedCatalog.REVISION)
     }
 
     private suspend fun persistBundleLocked(bundle: ZoeBrewCatalogBundle) {
@@ -333,6 +348,7 @@ class ZoeBrewCatalogSyncRepository(
             rewards = rewardEntities,
             lessons = lessonEntities
         )
+        monitor.markRepaired(StoredData.CATALOG)
     }
 
     private fun resolvePackUrl(baseUrl: String, endpoint: String): String {

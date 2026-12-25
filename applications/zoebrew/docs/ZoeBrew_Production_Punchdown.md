@@ -10,9 +10,9 @@ What has to be done before ZoeBrew can ship to real customers, based on the code
 | Check | Result |
 |---|---|
 | Debug build | Passes |
-| Unit tests | All 71 pass, but several are stubs |
+| Unit tests | All 93 pass, but several are stubs |
 | UI / end-to-end tests | 3 tests, all just `assertTrue(true)` |
-| Release bundle (R8 + shrinking) | Builds with sections 1 and 2 included; **unsigned**, never run on a device |
+| Release bundle (R8 + shrinking) | Builds with sections 1–3 included; **unsigned**, never run on a device |
 | Ordering a drink in the app | Works end to end as a demo for pickup, drive-through and table orders. All three checked on an emulator, drive-through also on a Pixel 9a |
 | Backend (accounts, orders, payments) | None. Orders, points and payments are simulated on the device |
 | Catalog CDN | Neither configured hostname resolves in DNS |
@@ -52,14 +52,16 @@ Still placeholder behind these screens: payment is a demo, notification settings
 
 ## 3. Fix the ordering logic
 
-- [ ] **Format money properly.** Prices use `cents / 100.0`, so $5.50 shows as "$5.5". Use one shared currency formatter.
-- [ ] **Re-price the cart.** Quotes use the price stored when the item was added; a catalog price change is never noticed. Ask the customer to confirm changes. [ZB-P2-07]
-- [ ] **Validate arrival scans.** `confirmArrivalViaQr` accepts any payload and moves the order forward from any status, including canceled.
-- [ ] **Return points on cancel.** Canceling doesn't restore redeemed points or reverse earned ones. Drive-through orders can't be canceled at all, because they start as ready for arrival.
-- [ ] **Make order placement atomic.** Saving the order, clearing the cart and recording points are separate writes; a crash in between leaves them inconsistent.
-- [ ] **Block writes for offline preview items.** No production code checks `isPlaceholder` before adding to cart or favorites. [ZB-P0-19]
-- [ ] **Remove hardcoded store fallbacks:** default location `loc_marina_dt`, the 9.4118% tax rate, "Pickup Window 1", "Locker Bay 2".
-- [ ] **Show loading, error and retry states**, including catalog sync failures and the corruption flag, which nothing displays. [ZB-FIX-07]
+- [x] **Format money properly.** Every price uses `formatUsdCents`: always two decimals, whatever the phone's language.
+- [x] **Re-price the cart.** Quotes use current menu prices. Changed items show old and new price, and checkout waits until the customer accepts. Items whose chosen options left the menu must be edited. [ZB-P2-07]
+- [x] **Validate arrival scans.** Only an order that is ready for arrival can be checked in, using its store's arrival code or its own pickup code.
+- [x] **Return points on cancel.** Redeemed points come back and earned ones are reversed. Drive-through orders now start as confirmed, so they can be canceled until preparation starts.
+- [x] **Make order placement atomic.** The order, its points and the emptied cart are one database transaction, as is canceling. The balance is now the sum of the points history.
+- [x] **Block writes for offline preview items.** The repository refuses them for cart, favorites and store selection. [ZB-P0-19]
+- [x] **Remove hardcoded store fallbacks.** Tax rate, pickup points and arrival codes come from the store. With no store chosen, or no tax rate, checkout is blocked.
+- [x] **Show loading, error and retry states.** One status bar covers loading, offline, failed updates and unreadable data. Retry restores a damaged bundled menu. [ZB-FIX-07]
+
+Before launch, the published catalog must include `taxRate`, `pickupPointByMode` and `arrivalTokens` for each store. A store without `taxRate` can't take orders. The bundled values, including the arrival code `ZB-ARRIVE-MARINA`, are placeholders.
 
 ## 4. Backend
 
@@ -95,8 +97,8 @@ Still placeholder behind these screens: payment is a demo, notification settings
 - [ ] **Replace stub tests with real ones,** starting with the riskiest code:
   - [ ] `ZoeBrewBundleVerifier`: tampered signature, wrong hash, oversized file (now a stub) [ZB-T-03]
   - [ ] Catalog sync, including fallback when offline (now a stub) [ZB-T-03]
-  - [ ] `placeOrder`: duplicate submit, sold out, wrong service mode, reward math (now only the points formula is tested) [ZB-T-02]
-  - [ ] Preview-item protection: the current tests pass without calling the code they name [ZB-T-09]
+  - [ ] `placeOrder`: sold out and wrong service mode (duplicate submit, price changes, rewards, cancel and arrival are now tested) [ZB-T-02]
+  - [x] Preview-item protection: now tested in `ZoeBrewOrderingRepositoryTest` [ZB-T-09]
   - [ ] Room queries against a real database [ZB-T-05]
 - [ ] **Real end-to-end tests:** guest order, member order, drive-through, table QR, offline first launch. [ZB-T-06, 10]
 - [ ] **Accessibility:** TalkBack labels, 48dp targets, contrast, 200% font size. [ZB-P2-16]

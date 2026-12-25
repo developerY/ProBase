@@ -24,10 +24,16 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import com.zoewave.probase.zoebrew.data.catalog.ZoeBrewSeedCatalog
+import com.zoewave.probase.zoebrew.data.repository.DataCorruptionMonitor
+import com.zoewave.probase.zoebrew.data.repository.StoredData
 
 class CatalogOriginTrackingTest {
     private val origin = MutableStateFlow(CatalogOrigin.NONE)
+    private val seedRevision = MutableStateFlow(ZoeBrewSeedCatalog.REVISION)
+    private val monitor = DataCorruptionMonitor()
     private val online = MutableStateFlow(true)
     private val dao = mockk<ZoeBrewDao>(relaxed = true)
     private val api = mockk<ZoeBrewCdnApi>()
@@ -35,6 +41,8 @@ class CatalogOriginTrackingTest {
     private val prefs = mockk<ZoeBrewPreferencesRepository>(relaxed = true) {
         every { catalogOriginFlow } returns origin
         every { syncedCatalogVersionFlow } returns flowOf(1)
+        every { seedRevisionFlow } returns seedRevision
+        coEvery { setSeedRevision(any()) } answers { seedRevision.value = firstArg() }
         coEvery { setCatalogOrigin(any()) } answers { origin.value = firstArg() }
     }
     private val connectivity = mockk<ConnectivityMonitor> { every { isOnlineFlow } returns online }
@@ -44,7 +52,7 @@ class CatalogOriginTrackingTest {
         preferencesRepository = prefs,
         cdnApi = api,
         bundleVerifier = verifier,
-        monitor = mockk(relaxed = true),
+        monitor = monitor,
         connectivityMonitor = connectivity,
         json = Json,
         ioDispatcher = Dispatchers.Unconfined
@@ -72,6 +80,31 @@ class CatalogOriginTrackingTest {
 
         assertEquals(CatalogOrigin.ALPHA_LOCAL_SEED, origin.value)
         coVerify(exactly = 0) { dao.replaceCatalog(any(), any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun `older bundled catalog is replaced once`() = runTest {
+        coEvery { dao.getProductCount() } returns 11
+        origin.value = CatalogOrigin.ALPHA_LOCAL_SEED
+        seedRevision.value = 1
+
+        repository().ensureSeeded()
+        repository().ensureSeeded()
+
+        coVerify(exactly = 1) { dao.replaceCatalog(any(), any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun `retry restores an unreadable bundled catalog when offline`() = runTest {
+        coEvery { dao.getProductCount() } returns 11
+        coEvery { api.getManifestRaw(any()) } throws java.io.IOException("offline")
+        origin.value = CatalogOrigin.ALPHA_LOCAL_SEED
+        monitor.reportCorruption(IllegalStateException("bad row"), StoredData.CATALOG)
+
+        repository().syncCatalogFromCdn(force = true)
+
+        coVerify(exactly = 1) { dao.replaceCatalog(any(), any(), any(), any(), any()) }
+        assertTrue(monitor.unreadableDataFlow.value.isEmpty())
     }
 
     @Test

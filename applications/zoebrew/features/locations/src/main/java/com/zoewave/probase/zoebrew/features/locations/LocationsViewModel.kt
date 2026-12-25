@@ -64,7 +64,7 @@ class LocationsViewModel @Inject constructor(
             searchQuery = rawQuery,
             isLoading = locations.isEmpty(),
             selectedLocationId = selected?.locationId,
-            selectedServiceMode = selected?.let { if (mode in it.supportedServiceModes) mode else it.primaryFormat }
+            selectedServiceMode = selected?.serviceModeOrDefault(mode)
         )
     }.combine(savedLocationName) { state, savedName ->
         state.copy(savedLocationName = savedName)

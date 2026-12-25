@@ -1,5 +1,10 @@
 package com.zoewave.probase.zoebrew
 
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import com.zoewave.probase.zoebrew.designsystem.components.AppNotice
+import com.zoewave.probase.zoebrew.data.repository.ZoeBrewCdnSyncOutcome
+import com.zoewave.probase.zoebrew.data.repository.StoredData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.zoewave.probase.zoebrew.data.repository.ZoeBrewCatalogSyncRepository
@@ -14,11 +19,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-data class ConnectionState(
-    val mode: AppAvailabilityMode = AppAvailabilityMode.ONLINE_LIVE,
-    val isOnline: Boolean = true
-)
-
 @HiltViewModel
 class MainViewModel @Inject constructor(
     prefs: ZoeBrewPreferencesRepository,
@@ -29,19 +29,62 @@ class MainViewModel @Inject constructor(
         .map { it.hasCompletedOnboarding }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    val connection: StateFlow<ConnectionState> =
-        combine(catalog.availabilityModeFlow, catalog.isOnlineFlow, ::ConnectionState)
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ConnectionState())
+    private enum class LoadState { IDLE, FIRST_LOAD, RETRYING, FAILED }
+
+    private val loadState = MutableStateFlow(LoadState.FIRST_LOAD)
+    private val dismissed = MutableStateFlow(emptySet<AppNotice>())
+
+    val notice: StateFlow<AppNotice?> = combine(
+        combine(catalog.availabilityModeFlow, catalog.isOnlineFlow, ::Pair),
+        catalog.unreadableDataFlow,
+        catalog.lastCdnSyncStatusFlow,
+        loadState,
+        dismissed
+    ) { (mode, isOnline), unreadable, lastSync, load, hidden ->
+        when {
+            load == LoadState.RETRYING -> AppNotice.CHECKING
+            load == LoadState.FAILED -> AppNotice.MENU_FAILED
+            mode == AppAvailabilityMode.OFFLINE_FIRST_BOOT ->
+                if (load == LoadState.FIRST_LOAD || isOnline) AppNotice.LOADING else AppNotice.OFFLINE_PREVIEW
+            mode == AppAvailabilityMode.OFFLINE_CACHED -> AppNotice.OFFLINE
+            StoredData.CATALOG in unreadable -> AppNotice.MENU_UNREADABLE
+            StoredData.PERSONAL in unreadable && AppNotice.PERSONAL_DATA_UNREADABLE !in hidden ->
+                AppNotice.PERSONAL_DATA_UNREADABLE
+            lastSync is ZoeBrewCdnSyncOutcome.CachedFallback && AppNotice.MENU_NOT_UPDATED !in hidden ->
+                AppNotice.MENU_NOT_UPDATED
+            else -> null
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     init {
         // Onboarding also needs stores, so the catalog loads at launch rather than with Home.
-        viewModelScope.launch {
-            catalog.ensureSeeded()
-            catalog.syncCatalogFromCdn()
-        }
+        load(LoadState.FIRST_LOAD, force = false)
     }
 
-    fun retrySync() {
-        viewModelScope.launch { catalog.syncCatalogFromCdn(force = true) }
+    fun retry() {
+        if (loadState.value == LoadState.RETRYING) return
+        dismissed.value -= AppNotice.MENU_NOT_UPDATED
+        load(LoadState.RETRYING, force = true)
+    }
+
+    fun dismissNotice() {
+        notice.value?.let { dismissed.value += it }
+    }
+
+    private fun load(state: LoadState, force: Boolean) {
+        loadState.value = state
+        viewModelScope.launch {
+            loadState.value = try {
+                catalog.ensureSeeded()
+                if (state == LoadState.FIRST_LOAD) loadState.value = LoadState.IDLE
+                catalog.syncCatalogFromCdn(force = force)
+                LoadState.IDLE
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Reading or writing the catalog failed, e.g. because storage is full.
+                LoadState.FAILED
+            }
+        }
     }
 }

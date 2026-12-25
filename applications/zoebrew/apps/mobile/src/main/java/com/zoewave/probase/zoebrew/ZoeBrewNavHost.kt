@@ -25,7 +25,7 @@ import androidx.navigation3.runtime.rememberDecoratedNavEntries
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.zoewave.probase.zoebrew.designsystem.components.ZoeBrewBottomNavigationBar
-import com.zoewave.probase.zoebrew.designsystem.components.ZoeBrewOfflineStatusBar
+import com.zoewave.probase.zoebrew.designsystem.components.ZoeBrewStatusBar
 import com.zoewave.probase.zoebrew.designsystem.theme.ZoeBrewPalette
 import com.zoewave.probase.zoebrew.features.locations.LocationsScreen
 import com.zoewave.probase.zoebrew.features.locations.LocationsViewModel
@@ -38,7 +38,7 @@ import com.zoewave.probase.zoebrew.model.navigation.ZoeBrewRoute
 @Composable
 fun ZoeBrewNavHost(viewModel: MainViewModel, hasCompletedOnboarding: Boolean) {
     val appState = rememberSaveable(saver = ZoeBrewAppState.Saver) { ZoeBrewAppState(hasCompletedOnboarding) }
-    val connection by viewModel.connection.collectAsStateWithLifecycle()
+    val notice by viewModel.notice.collectAsStateWithLifecycle()
 
     // Saved state decides when onboarding ends, so it can't be dismissed without being persisted.
     LaunchedEffect(hasCompletedOnboarding) {
@@ -48,10 +48,10 @@ fun ZoeBrewNavHost(viewModel: MainViewModel, hasCompletedOnboarding: Boolean) {
 
     Scaffold(
         topBar = {
-            ZoeBrewOfflineStatusBar(
-                availabilityMode = connection.mode,
-                isOnline = connection.isOnline,
-                onRetrySync = viewModel::retrySync,
+            ZoeBrewStatusBar(
+                notice = notice,
+                onRetry = viewModel::retry,
+                onDismiss = viewModel::dismissNotice,
                 modifier = Modifier.statusBarsPadding()
             )
         },

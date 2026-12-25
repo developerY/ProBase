@@ -29,7 +29,7 @@ class RewardsViewModelTest {
 
         every { prefs.customerSessionFlow } returns MutableStateFlow(CustomerSession(false, "", "", "", "", "", true))
         every { prefs.appliedRewardIdFlow } returns MutableStateFlow(null)
-        every { prefs.rewardsAccountFlow } returns MutableStateFlow(RewardsAccount(420, "Gold", 100, "Free Drink"))
+        every { ordering.rewardsAccountFlow } returns MutableStateFlow(RewardsAccount(420, "Gold", 100, "Free Drink"))
         every { catalog.rewardOffersFlow } returns MutableStateFlow(emptyList())
         every { catalog.rewardCatalogueFlow } returns MutableStateFlow(emptyList())
         every { ordering.pointsTransactionsFlow } returns MutableStateFlow(emptyList())
@@ -54,7 +54,7 @@ class RewardsViewModelTest {
 
         every { prefs.customerSessionFlow } returns MutableStateFlow(CustomerSession(true, "", "", "", "", "", true))
         every { prefs.appliedRewardIdFlow } returns MutableStateFlow(null)
-        every { prefs.rewardsAccountFlow } returns MutableStateFlow(RewardsAccount(0, "", 0, ""))
+        every { ordering.rewardsAccountFlow } returns MutableStateFlow(RewardsAccount(0, "", 0, ""))
         every { catalog.rewardOffersFlow } returns MutableStateFlow(emptyList())
         every { catalog.rewardCatalogueFlow } returns MutableStateFlow(emptyList())
         every { ordering.pointsTransactionsFlow } returns MutableStateFlow(emptyList())

@@ -34,9 +34,10 @@ data class CartItem(
 
 @Serializable
 data class CartQuote(
-    val locationId: String,
-    val locationName: String,
-    val serviceMode: ServiceMode,
+    /** Null, like the name and mode, until the customer chooses a store. */
+    val locationId: String?,
+    val locationName: String?,
+    val serviceMode: ServiceMode?,
     val items: List<CartItem>,
     val subtotalCents: Long,
     val rewardDiscountCents: Long,
@@ -44,13 +45,16 @@ data class CartQuote(
     val appliedRewardTitle: String?,
     val estimatedTaxCents: Long,
     val totalCents: Long,
-    val unavailableItemReasons: Map<String, String> = emptyMap()
+    val unavailableItemReasons: Map<String, String> = emptyMap(),
+    /** Old unit price by cart item, for items whose menu price changed since they were added. */
+    val previousUnitPrices: Map<String, Long> = emptyMap()
 ) {
     val totalItemCount: Int
         get() = items.sumOf { it.quantity }
 
     val canCheckout: Boolean
-        get() = items.isNotEmpty() && unavailableItemReasons.isEmpty()
+        get() = items.isNotEmpty() && locationId != null &&
+            unavailableItemReasons.isEmpty() && previousUnitPrices.isEmpty()
 }
 
 /**
@@ -74,7 +78,7 @@ enum class OrderStatus(
     READY_FOR_PICKUP("Ready", "Ready for Pickup", true),
     READY_FOR_ARRIVAL("Confirmed", "Ready for Arrival", true),
     ARRIVAL_CONFIRMED("Arrived", "Arrival Confirmed", true),
-    AT_PICKUP_POINT("Window 1", "Collect at Pickup Point", true),
+    AT_PICKUP_POINT("At Pickup", "Collect at Pickup Point", true),
     COMPLETED("Completed", "Enjoy Your ZoeBrew", false),
     CANCEL_REQUESTED("Canceling", "Cancellation Requested", true),
     CANCELED("Canceled", "Order Canceled", false, true),

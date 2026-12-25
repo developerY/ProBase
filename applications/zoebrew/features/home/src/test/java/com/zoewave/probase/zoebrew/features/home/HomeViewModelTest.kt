@@ -31,7 +31,7 @@ class HomeViewModelTest {
         val emptyQuote = CartQuote("1", "1", ServiceMode.WALK_UP_KIOSK, emptyList(), 0, 0, 0, null, 0, 0, emptyMap())
 
         every { prefs.customerSessionFlow } returns MutableStateFlow(CustomerSession(true, "", "", "", "", "", false))
-        every { prefs.rewardsAccountFlow } returns MutableStateFlow(RewardsAccount(0, "", 0, ""))
+        every { ordering.rewardsAccountFlow } returns MutableStateFlow(RewardsAccount(0, "", 0, ""))
         every { ordering.selectedLocationFlow } returns MutableStateFlow(null)
         every { prefs.selectedServiceModeFlow } returns MutableStateFlow(ServiceMode.WALK_UP_KIOSK)
         every { ordering.cartQuoteFlow } returns MutableStateFlow(emptyQuote)

@@ -54,7 +54,8 @@ class OrderDetailViewModel @Inject constructor(
             timeline = order?.takeIf { !it.orderStatus.isCanceledOrRefunded }?.let(ordering::buildTimelineFor).orEmpty(),
             message = current.message,
             hasReordered = current.hasReordered,
-            canSimulateProgress = isDebug && order?.orderStatus?.isActive == true,
+            canSimulateProgress = isDebug && order?.orderStatus?.isActive == true &&
+                order.orderStatus != OrderStatus.READY_FOR_ARRIVAL,
             isLoading = id == null
         )
     }.stateIn(viewModelScope, SharingStarted.Lazily, OrderDetailUiState())

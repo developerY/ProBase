@@ -26,13 +26,14 @@ class ZoeBrewPreferencesRepositoryTest {
     )
 
     @Test
-    fun `fresh install is a guest with no points, reward or dietary choices`() = runTest {
+    fun `fresh install is a guest with no store, reward or dietary choices`() = runTest {
         val repo = newRepository()
 
         val session = repo.customerSessionFlow.first()
         assertTrue(session.isGuest)
         assertFalse(session.hasCompletedOnboarding)
-        assertEquals(0, repo.rewardsAccountFlow.first().pointsBalance)
+        assertNull(repo.selectedLocationIdFlow.first())
+        assertNull(repo.selectedServiceModeFlow.first())
         assertNull(repo.appliedRewardIdFlow.first())
         assertTrue(repo.dietaryPreferencesFlow.first().isEmpty())
     }
@@ -58,11 +59,7 @@ class ZoeBrewPreferencesRepositoryTest {
         assertEquals("Ada", session.firstName)
         assertEquals("AB", session.initials)
         assertEquals("ada@example.com", session.email)
-        assertEquals(0, repo.rewardsAccountFlow.first().pointsBalance)
         assertNull(repo.appliedRewardIdFlow.first())
-
-        repo.adjustPointsBalance(25)
-        assertEquals(25, repo.rewardsAccountFlow.first().pointsBalance)
     }
 
     @Test
@@ -79,20 +76,5 @@ class ZoeBrewPreferencesRepositoryTest {
         assertFalse(session.hasCompletedOnboarding)
         assertEquals(CatalogOrigin.VERIFIED_CDN, repo.catalogOriginFlow.first())
         assertEquals(7, repo.syncedCatalogVersionFlow.first())
-    }
-
-    @Test
-    fun `points stay with their member across sign-out`() = runTest {
-        val repo = newRepository()
-        repo.signInMember("Ada Byron", "ada@example.com")
-        repo.adjustPointsBalance(300)
-        repo.signOutToGuest()
-
-        repo.signInMember("Ada Byron", "ADA@example.com")
-        assertEquals(300, repo.rewardsAccountFlow.first().pointsBalance)
-
-        repo.signOutToGuest()
-        repo.signInMember("Grace Hopper", "grace@example.com")
-        assertEquals(0, repo.rewardsAccountFlow.first().pointsBalance)
     }
 }

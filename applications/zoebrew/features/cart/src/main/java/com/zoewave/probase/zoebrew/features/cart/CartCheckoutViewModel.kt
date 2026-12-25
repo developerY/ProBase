@@ -41,6 +41,7 @@ sealed interface CartEvent {
     data class SelectReward(val rewardId: String?) : CartEvent
     data class SelectPayment(val tokenId: String) : CartEvent
     data object PlaceOrder : CartEvent
+    data object AcceptPrices : CartEvent
 }
 
 @HiltViewModel
@@ -63,7 +64,7 @@ class CartCheckoutViewModel @Inject constructor(
     private var keyedItems: List<CartItem>? = null
 
     private val rewardsState = combine(
-        prefs.rewardsAccountFlow, catalog.rewardCatalogueFlow, prefs.appliedRewardIdFlow
+        ordering.rewardsAccountFlow, catalog.rewardCatalogueFlow, prefs.appliedRewardIdFlow
     ) { account, rewards, appliedId ->
         Triple(account, rewards.filter { it.pointsCost <= account.pointsBalance }, appliedId)
     }
@@ -103,6 +104,11 @@ class CartCheckoutViewModel @Inject constructor(
         viewModelScope.launch { prefs.selectPaymentMethod(tokenId) }
     }
 
+    private fun acceptPrices() {
+        clearError()
+        viewModelScope.launch { ordering.acceptCurrentPrices() }
+    }
+
     private fun clearError() = submission.update { it.copy(error = null) }
 
     private fun placeOrder() {
@@ -132,6 +138,7 @@ class CartCheckoutViewModel @Inject constructor(
             is CartEvent.SelectReward -> selectReward(event.rewardId)
             is CartEvent.SelectPayment -> selectPaymentMethod(event.tokenId)
             CartEvent.PlaceOrder -> placeOrder()
+            CartEvent.AcceptPrices -> acceptPrices()
         }
     }
 }

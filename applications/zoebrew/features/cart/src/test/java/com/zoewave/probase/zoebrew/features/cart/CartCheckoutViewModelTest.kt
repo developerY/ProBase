@@ -33,11 +33,13 @@ class CartCheckoutViewModelTest {
     private val quote = MutableStateFlow(fullQuote)
     private val online = MutableStateFlow(true)
     private val usedKeys = mutableListOf<String>()
-    private val ordering = mockk<ZoeBrewOrderingRepository>(relaxed = true) { every { cartQuoteFlow } returns quote }
+    private val ordering = mockk<ZoeBrewOrderingRepository>(relaxed = true) {
+        every { cartQuoteFlow } returns quote
+        every { rewardsAccountFlow } returns MutableStateFlow(RewardsAccount(250, "", 500, ""))
+    }
     private val prefs = mockk<ZoeBrewPreferencesRepository>(relaxed = true) {
         every { customerSessionFlow } returns MutableStateFlow(CustomerSession(false, "", "", "", "", "", true))
         every { selectedPaymentMethodFlow } returns MutableStateFlow(ZoeBrewSeedCatalog.paymentMethods.first())
-        every { rewardsAccountFlow } returns MutableStateFlow(RewardsAccount(250, "", 500, ""))
         every { appliedRewardIdFlow } returns MutableStateFlow(null)
     }
     private val catalog = mockk<ZoeBrewCatalogSyncRepository> {
@@ -52,6 +54,12 @@ class CartCheckoutViewModelTest {
         quote.value = fullQuote.copy(items = emptyList())
         assertFalse(vm.uiState.value.canCheckout)
         quote.value = fullQuote.copy(unavailableItemReasons = mapOf(items[0].cartItemId to "Sold out."))
+        assertFalse(vm.uiState.value.canCheckout)
+        quote.value = fullQuote.copy(previousUnitPrices = mapOf(items[0].cartItemId to 1L))
+        assertFalse(vm.uiState.value.canCheckout)
+        vm.onEvent(CartEvent.AcceptPrices)
+        coVerify(exactly = 1) { ordering.acceptCurrentPrices() }
+        quote.value = fullQuote.copy(locationId = null)
         assertFalse(vm.uiState.value.canCheckout)
         quote.value = fullQuote
         online.value = false

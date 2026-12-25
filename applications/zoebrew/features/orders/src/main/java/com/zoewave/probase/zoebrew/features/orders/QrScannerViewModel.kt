@@ -37,20 +37,8 @@ class QrScannerViewModel @Inject constructor(
 
     private fun showError(message: String) { _uiState.value = QrScannerUiState(error = message) }
 
-    private fun confirmArrivalByScan(orderId: String, payload: String) = run {
-        // TODO(section 3): check the payload against the store once arrival codes are defined.
-        ordering.confirmArrivalViaQr(orderId, payload)
-        null
-    }
-
-    private fun confirmArrivalByCode(orderId: String, code: String) = run {
-        val order = ordering.ordersFlow.first().firstOrNull { it.orderId == orderId }
-        if (order == null || order.pickupCode != code.trim()) {
-            "That isn't the pickup code for this order."
-        } else {
-            ordering.confirmArrivalViaQr(orderId, code.trim())
-            null
-        }
+    private fun confirmArrival(orderId: String, code: String) = run {
+        ordering.confirmArrival(orderId, code).exceptionOrNull()?.message
     }
 
     private fun submitTableToken(payload: String) = run {
@@ -76,8 +64,8 @@ class QrScannerViewModel @Inject constructor(
 
     fun onEvent(event: QrScannerEvent) {
         when (event) {
-            is QrScannerEvent.ArrivalScanned -> confirmArrivalByScan(event.orderId, event.payload)
-            is QrScannerEvent.PickupCodeEntered -> confirmArrivalByCode(event.orderId, event.code)
+            is QrScannerEvent.ArrivalScanned -> confirmArrival(event.orderId, event.payload)
+            is QrScannerEvent.PickupCodeEntered -> confirmArrival(event.orderId, event.code)
             is QrScannerEvent.TableCodeSubmitted -> submitTableToken(event.code)
             is QrScannerEvent.ScanFailed -> showError(event.message)
         }

@@ -67,7 +67,7 @@ class MenuViewModel @Inject constructor(
         ordering.cartQuoteFlow,
         filters
     ) { products, location, savedMode, quote: CartQuote, active ->
-        val mode = location?.let { if (savedMode in it.supportedServiceModes) savedMode else it.primaryFormat } ?: savedMode
+        val mode = location?.serviceModeOrDefault(savedMode)
         // Preview items have no real store behind them, so store rules would blank the menu.
         val offered = products.filter {
             it.isPlaceholder || location == null ||
@@ -86,7 +86,7 @@ class MenuViewModel @Inject constructor(
             searchQuery = active.query,
             activeDietaryFilters = active.dietary,
             stationInterruptionNotice = location?.stationInterruptionNotice,
-            locationLabel = location?.let { "${it.displayName} · ${mode.displayLabel}" }.orEmpty(),
+            locationLabel = listOfNotNull(location?.displayName, mode?.displayLabel).joinToString(" · ").ifEmpty { "Choose a store" },
             cartCount = quote.totalItemCount,
             cartSubtotalCents = quote.subtotalCents,
             isLoading = products.isEmpty()

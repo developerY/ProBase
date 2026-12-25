@@ -40,7 +40,7 @@ class RewardsViewModel @Inject constructor(
 
     val uiState = combine(
         prefs.customerSessionFlow,
-        prefs.rewardsAccountFlow,
+        ordering.rewardsAccountFlow,
         catalog.rewardOffersFlow,
         catalog.rewardCatalogueFlow,
         ordering.pointsTransactionsFlow

@@ -1,5 +1,6 @@
 package com.zoewave.probase.zoebrew.features.home
 
+import com.zoewave.probase.zoebrew.model.ServiceMode
 import com.zoewave.probase.zoebrew.designsystem.components.ZoeBrewPreviewSurface
 import com.zoewave.probase.zoebrew.model.navigation.ZoeBrewRoute
 import androidx.compose.foundation.BorderStroke
@@ -78,7 +79,7 @@ fun HomeScreen(
         )
 
         ZoeBrewLocationSelectorBar(
-            locationTitle = uiState.locationName,
+            locationTitle = uiState.locationName ?: if (uiState.isLoading) "Loading stores…" else "Choose a store",
             serviceMode = uiState.serviceMode,
             subtitle = uiState.locationStatusSubtitle,
             onClick = { navTo(ZoeBrewRoute.Locations) }
@@ -599,6 +600,7 @@ private val previewState = ZoeBrewSeedCatalog.buildDefaultBundle().let { bundle 
     HomeUiState(
         greetingOverline = "GOOD MORNING",
         locationName = "Marina District Kiosk",
+        serviceMode = ServiceMode.DRIVE_THROUGH,
         locationStatusSubtitle = "Open 24/7 · Est. ready in 4 min",
         exploreCategories = listOf(
             ExploreCategoryCardItem(MenuCategoryId.COFFEE, "Coffee", "", "", "coffee_amber"),
