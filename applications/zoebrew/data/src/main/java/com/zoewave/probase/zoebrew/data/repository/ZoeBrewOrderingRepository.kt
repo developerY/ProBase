@@ -192,7 +192,12 @@ class ZoeBrewOrderingRepository @Inject constructor(
         val existing = dao.getCartItemsSnapshot()
             .firstOrNull { it.cartItemId == cartItemId }
             ?: return
-        val decoded = runCatching { json.decodeFromString<CartItem>(existing.payloadJson) }.getOrNull() ?: return
+        val decoded = try {
+            json.decodeFromString<CartItem>(existing.payloadJson)
+        } catch (e: Exception) {
+            monitor.reportCorruption(e)
+            return
+        }
         val newQty = decoded.quantity + delta
         if (newQty <= 0) {
             dao.deleteCartItem(cartItemId)

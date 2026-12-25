@@ -15,3 +15,8 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
 }
 
+
+dependencies {
+    testImplementation(libs.junit)
+    testImplementation(libs.mockk)
+}

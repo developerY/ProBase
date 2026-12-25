@@ -30,9 +30,11 @@
         </activity>
             <service
             android:name="androidx.health.platform.client.impl.sdkservice.HealthDataSdkService"
-            tools:node="remove" />
+            tools:node="remove"
+            tools:ignore="MissingClass" />
         <service
             android:name="androidx.health.services.client.VersionApiService"
-            tools:node="remove" />
+            tools:node="remove"
+            tools:ignore="MissingClass" />
     </application>
 </manifest>
