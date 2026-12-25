@@ -5,6 +5,7 @@ import com.zoewave.probase.zoebrew.data.repository.ZoeBrewOrderingRepository
 import com.zoewave.probase.zoebrew.model.Order
 import com.zoewave.probase.zoebrew.model.OrderStatus
 import com.zoewave.probase.zoebrew.model.ServiceMode
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,5 +32,23 @@ class OrdersViewModelTest {
             assertEquals(1, state.canceledOrders.size)
             cancelAndIgnoreRemainingEvents()
         }
+    }
+
+    @Test
+    fun `cancel order delegates to ordering repository`() = runTest {
+        val ordering = mockk<ZoeBrewOrderingRepository>(relaxed = true)
+        val vm = OrdersViewModel(ordering)
+
+        vm.requestCancelOrder("o1")
+        coVerify(exactly = 1) { ordering.requestCancelOrder("o1") }
+    }
+
+    @Test
+    fun `advance order lifecycle delegates to ordering repository`() = runTest {
+        val ordering = mockk<ZoeBrewOrderingRepository>(relaxed = true)
+        val vm = OrdersViewModel(ordering)
+
+        vm.advanceOrderLifecycle("o1")
+        coVerify(exactly = 1) { ordering.advanceOrderLifecycle("o1") }
     }
 }

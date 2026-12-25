@@ -34,6 +34,18 @@ class AccountViewModel @Inject constructor(
         AccountUiState(session, loc, deleted)
     }.stateIn(viewModelScope, SharingStarted.Lazily, AccountUiState())
 
+    fun signOutToGuest() {
+        viewModelScope.launch {
+            prefs.signOutToGuest()
+        }
+    }
+
+    fun toggleDietaryPreference(tag: com.zoewave.probase.zoebrew.model.DietaryPreferenceTag) {
+        viewModelScope.launch {
+            prefs.toggleDietaryPreference(tag)
+        }
+    }
+
     fun requestAccountDeletion(confirmCode: String) {
         if (confirmCode == "DELETE") {
             viewModelScope.launch {

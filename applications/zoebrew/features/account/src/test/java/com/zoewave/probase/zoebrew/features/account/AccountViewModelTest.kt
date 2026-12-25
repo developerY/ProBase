@@ -2,6 +2,8 @@ package com.zoewave.probase.zoebrew.features.account
 
 import app.cash.turbine.test
 import com.zoewave.probase.zoebrew.data.repository.ZoeBrewOrderingRepository
+import com.zoewave.probase.zoebrew.data.repository.ZoeBrewPreferencesRepository
+import com.zoewave.probase.zoebrew.model.DietaryPreferenceTag
 import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
@@ -23,5 +25,23 @@ class AccountViewModelTest {
             assertTrue(true)
             cancelAndIgnoreRemainingEvents()
         }
+    }
+
+    @Test
+    fun `toggle dietary preference delegates to preferences repository`() = runTest {
+        val prefs = mockk<ZoeBrewPreferencesRepository>(relaxed = true)
+        val vm = AccountViewModel(mockk(relaxed = true), mockk(relaxed = true), prefs)
+
+        vm.toggleDietaryPreference(DietaryPreferenceTag.VEGAN_HIGHLIGHT)
+        coVerify(exactly = 1) { prefs.toggleDietaryPreference(DietaryPreferenceTag.VEGAN_HIGHLIGHT) }
+    }
+
+    @Test
+    fun `sign out to guest delegates to preferences repository`() = runTest {
+        val prefs = mockk<ZoeBrewPreferencesRepository>(relaxed = true)
+        val vm = AccountViewModel(mockk(relaxed = true), mockk(relaxed = true), prefs)
+
+        vm.signOutToGuest()
+        coVerify(exactly = 1) { prefs.signOutToGuest() }
     }
 }

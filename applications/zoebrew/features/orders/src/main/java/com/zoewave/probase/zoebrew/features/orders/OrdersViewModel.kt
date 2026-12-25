@@ -7,6 +7,7 @@ import com.zoewave.probase.zoebrew.model.Order
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
 
 data class OrdersUiState(
     val activeOrders: List<Order> = emptyList(),
@@ -25,4 +26,16 @@ class OrdersViewModel @Inject constructor(
             canceledOrders = orders.filter { it.orderStatus.isCanceledOrRefunded }
         )
     }.stateIn(viewModelScope, SharingStarted.Lazily, OrdersUiState())
+
+    fun requestCancelOrder(orderId: String) {
+        viewModelScope.launch {
+            ordering.requestCancelOrder(orderId)
+        }
+    }
+
+    fun advanceOrderLifecycle(orderId: String) {
+        viewModelScope.launch {
+            ordering.advanceOrderLifecycle(orderId)
+        }
+    }
 }

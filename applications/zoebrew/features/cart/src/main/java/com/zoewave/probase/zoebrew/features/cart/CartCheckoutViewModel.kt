@@ -73,6 +73,12 @@ class CartCheckoutViewModel @Inject constructor(
         )
     }.stateIn(viewModelScope, SharingStarted.Lazily, CartCheckoutUiState())
 
+    fun selectReward(rewardId: String?) {
+        viewModelScope.launch {
+            prefs.setAppliedRewardId(rewardId)
+        }
+    }
+
     fun placeOrder() {
         val quote = uiState.value.cartQuote ?: return
         if (!uiState.value.canCheckout) return

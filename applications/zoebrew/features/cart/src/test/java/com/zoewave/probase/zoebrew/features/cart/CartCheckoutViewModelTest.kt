@@ -7,12 +7,14 @@ import com.zoewave.probase.zoebrew.data.repository.ZoeBrewPreferencesRepository
 import com.zoewave.probase.zoebrew.data.repository.PlaceOrderResult
 import com.zoewave.probase.zoebrew.model.*
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -42,8 +44,21 @@ class CartCheckoutViewModelTest {
             if (state.cartQuote == null) state = awaitItem()
 
             assertFalse(state.canCheckout)
-
             cancelAndIgnoreRemainingEvents()
         }
+    }
+
+    @Test
+    fun `select reward delegates to preferences repository`() = runTest {
+        val ordering = mockk<ZoeBrewOrderingRepository>(relaxed = true)
+        val prefs = mockk<ZoeBrewPreferencesRepository>(relaxed = true)
+        val catalog = mockk<ZoeBrewCatalogSyncRepository>(relaxed = true)
+
+        val vm = CartCheckoutViewModel(ordering, prefs, catalog)
+        vm.selectReward("rew_1")
+        coVerify(exactly = 1) { prefs.setAppliedRewardId("rew_1") }
+
+        vm.selectReward(null)
+        coVerify(exactly = 1) { prefs.setAppliedRewardId(null) }
     }
 }
