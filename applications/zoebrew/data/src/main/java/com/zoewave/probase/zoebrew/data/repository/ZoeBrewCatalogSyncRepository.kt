@@ -92,6 +92,8 @@ class ZoeBrewCatalogSyncRepository(
 
     private val syncMutex = Mutex()
 
+    val isOnlineFlow: Flow<Boolean> = connectivityMonitor.isOnlineFlow
+
     val availabilityModeFlow: Flow<AppAvailabilityMode> = combine(
         connectivityMonitor.isOnlineFlow,
         preferencesRepository.catalogOriginFlow

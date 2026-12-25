@@ -16,6 +16,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
+import com.zoewave.probase.zoebrew.data.repository.ZoeBrewPreferencesRepository
 
 class LocationsViewModelTest {
     @get:Rule
@@ -25,6 +26,8 @@ class LocationsViewModelTest {
     fun `search matches fields`() = runTest {
         val catalog = mockk<ZoeBrewCatalogSyncRepository>(relaxed = true)
         val ordering = mockk<ZoeBrewOrderingRepository>(relaxed = true)
+        val prefs = mockk<ZoeBrewPreferencesRepository>()
+        every { prefs.selectedServiceModeFlow } returns MutableStateFlow(ServiceMode.DRIVE_THROUGH)
 
         val loc = ZoeBrewLocation(
             locationId = "l1", displayName = "Name", shortSelectorName = "N", addressLine = "123 Main St", distanceLabel = "1mi", coordinates = Coordinates(0.0, 0.0), 
@@ -35,19 +38,22 @@ class LocationsViewModelTest {
         )
 
         every { catalog.locationsFlow } returns MutableStateFlow(listOf(loc))
+        every { ordering.selectedLocationFlow } returns MutableStateFlow(loc)
 
-        val vm = LocationsViewModel(catalog, ordering)
+        val vm = LocationsViewModel(catalog, ordering, prefs)
         
         vm.uiState.test {
             var initialState = awaitItem()
             if (initialState.locations.isEmpty()) initialState = awaitItem()
             assertEquals(1, initialState.locations.size)
+            assertEquals("l1", initialState.selectedLocationId)
+            assertEquals("falls back when the store lacks the saved mode", ServiceMode.WALK_UP_KIOSK, initialState.selectedServiceMode)
 
-            vm.updateSearchQuery("94123")
+            vm.onEvent(LocationsEvent.SearchChanged("94123"))
             val searchedState = awaitItem()
             assertEquals(1, searchedState.locations.size)
 
-            vm.updateSearchQuery("XYZ")
+            vm.onEvent(LocationsEvent.SearchChanged("XYZ"))
             val missingState = awaitItem()
             assertEquals(0, missingState.locations.size)
 
@@ -59,6 +65,8 @@ class LocationsViewModelTest {
     fun `select location delegates to ordering repository`() = runTest {
         val catalog = mockk<ZoeBrewCatalogSyncRepository>(relaxed = true)
         val ordering = mockk<ZoeBrewOrderingRepository>(relaxed = true)
+        val prefs = mockk<ZoeBrewPreferencesRepository>()
+        every { prefs.selectedServiceModeFlow } returns MutableStateFlow(ServiceMode.DRIVE_THROUGH)
 
         val loc = ZoeBrewLocation(
             locationId = "l1", displayName = "Name", shortSelectorName = "N", addressLine = "123 Main St", distanceLabel = "1mi", coordinates = Coordinates(0.0, 0.0),
@@ -68,8 +76,8 @@ class LocationsViewModelTest {
             city = "San Francisco", postalCode = "94123", taxRate = 0.09
         )
 
-        val vm = LocationsViewModel(catalog, ordering)
-        vm.selectLocation(loc, ServiceMode.WALK_UP_KIOSK)
+        val vm = LocationsViewModel(catalog, ordering, prefs)
+        vm.onEvent(LocationsEvent.Select(loc, ServiceMode.WALK_UP_KIOSK))
 
         coVerify(exactly = 1) { ordering.selectLocationAndMode(loc, ServiceMode.WALK_UP_KIOSK) }
     }

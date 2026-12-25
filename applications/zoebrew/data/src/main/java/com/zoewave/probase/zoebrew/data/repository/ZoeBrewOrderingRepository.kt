@@ -467,7 +467,7 @@ class ZoeBrewOrderingRepository @Inject constructor(
         }
 
         val message = when {
-            skippedNames.isEmpty() -> "Added $addedCount validated item(s) to your cart at current location pricing."
+            skippedNames.isEmpty() -> "Added to your cart at current prices."
             addedCount == 0 -> "${skippedNames.joinToString()} currently unavailable at ${currentLocation?.displayName ?: "selected location"}."
             else -> "Added $addedCount item(s). Unavailable right now: ${skippedNames.joinToString()}."
         }
@@ -569,7 +569,7 @@ class ZoeBrewOrderingRepository @Inject constructor(
             orderNumber = orderNumber,
             issueType = issueType,
             notes = notes.ifBlank { "Submitted from ZoeBrew mobile app" },
-            statusLabel = "Received · Concierge reviewing",
+            statusLabel = "Saved on this phone · not sent yet",
             createdAtEpochMs = now
         )
         dao.insertSupportCase(
@@ -580,6 +580,19 @@ class ZoeBrewOrderingRepository @Inject constructor(
             )
         )
         return supportCase
+    }
+
+    /** Signs a member in, first removing anything a different member left on this phone. */
+    suspend fun signInMember(displayName: String, email: String) {
+        val previousEmail = preferencesRepository.lastMemberEmailFlow.first()
+        if (previousEmail != null && !previousEmail.equals(email.trim(), ignoreCase = true)) {
+            dao.clearOrders()
+            dao.clearPointsTransactions()
+            dao.clearFavorites()
+            dao.clearAcademyProgress()
+            dao.clearSupportCases()
+        }
+        preferencesRepository.signInMember(displayName, email)
     }
 
     suspend fun requestAccountDeletion() {

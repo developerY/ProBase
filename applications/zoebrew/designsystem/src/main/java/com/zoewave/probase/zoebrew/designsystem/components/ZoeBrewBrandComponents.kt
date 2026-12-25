@@ -1,5 +1,6 @@
 package com.zoewave.probase.zoebrew.designsystem.components
 
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -492,70 +494,6 @@ fun ZoeBrewCircleIconButton(
     }
 }
 
-/**
- * Renders a deterministic, opaque token QR matrix without storing customer PII or payment data (Spec §15.4).
- */
-@Composable
-fun ZoeBrewTokenQrMatrix(
-    opaqueToken: String,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        modifier = modifier.size(104.dp),
-        shape = RoundedCornerShape(14.dp),
-        color = ZoeBrewPalette.CardWhite,
-        border = BorderStroke(1.dp, ZoeBrewPalette.BorderSubtle)
-    ) {
-        Canvas(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(12.dp)
-        ) {
-            val grid = 9
-            val cell = size.width / grid.toFloat()
-            val ink = ZoeBrewPalette.DeepGreen
-
-            fun drawFinder(col: Int, row: Int) {
-                drawRoundRect(
-                    color = ink,
-                    topLeft = Offset(col * cell, row * cell),
-                    size = Size(cell * 3f, cell * 3f),
-                    cornerRadius = CornerRadius(cell * 0.4f),
-                    style = Stroke(width = cell * 0.65f)
-                )
-                drawRect(
-                    color = ink,
-                    topLeft = Offset((col + 1) * cell, (row + 1) * cell),
-                    size = Size(cell, cell)
-                )
-            }
-
-            drawFinder(0, 0)
-            drawFinder(6, 0)
-            drawFinder(0, 6)
-
-            val hash = opaqueToken.hashCode()
-            for (r in 0 until grid) {
-                for (c in 0 until grid) {
-                    val inFinder = (r < 4 && c < 4) || (r < 4 && c > 4) || (r > 4 && c < 4)
-                    if (!inFinder) {
-                        val bitIndex = (r * grid + c) % 31
-                        val filled = ((hash ushr bitIndex) and 1) == 1 || (r == 4 && c == 4)
-                        if (filled) {
-                            drawRoundRect(
-                                color = ink,
-                                topLeft = Offset(c * cell + cell * 0.1f, r * cell + cell * 0.1f),
-                                size = Size(cell * 0.8f, cell * 0.8f),
-                                cornerRadius = CornerRadius(cell * 0.18f)
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
 @Composable
 fun ZoeBrewBottomNavigationBar(
     selectedTab: TopLevelTab,
@@ -566,6 +504,7 @@ fun ZoeBrewBottomNavigationBar(
         modifier = modifier
             .fillMaxWidth()
             .background(ZoeBrewPalette.NavBarCream)
+            .navigationBarsPadding()
     ) {
         HorizontalDivider(thickness = 1.dp, color = ZoeBrewPalette.BorderSubtle)
         Row(
@@ -619,3 +558,78 @@ fun ZoeBrewBottomNavigationBar(
         }
     }
 }
+
+// region Previews
+
+@Preview(showBackground = true, widthDp = 390)
+@Composable
+private fun ZoeBrewWordmarkPreview() {
+    ZoeBrewPreviewSurface {
+        ZoeBrewWordmark()
+    }
+}
+
+@Preview(showBackground = true, widthDp = 390)
+@Composable
+private fun ZoeBrewBeverageImagePreview() {
+    ZoeBrewPreviewSurface {
+        listOf("coffee_amber", "matcha_emerald", "kombucha_ruby").forEach {
+            ZoeBrewBeverageImage("", "", it, contentDescription = null, Modifier.size(120.dp))
+        }
+    }
+}
+
+@Preview(showBackground = true, widthDp = 390)
+@Composable
+private fun ZoeBrewPrimaryButtonPreview() {
+    ZoeBrewPreviewSurface {
+        ZoeBrewPrimaryButton("Continue", {})
+        ZoeBrewPrimaryButton("Place Order", {}, trailingText = "$17.18")
+        ZoeBrewPrimaryButton("Scan QR Code", {}, leadingIcon = ZoeBrewIcons.QrCode)
+        ZoeBrewPrimaryButton("Disabled", {}, enabled = false)
+    }
+}
+
+@Preview(showBackground = true, widthDp = 390)
+@Composable
+private fun ZoeBrewOutlinedButtonPreview() {
+    ZoeBrewPreviewSurface {
+        ZoeBrewOutlinedButton("Find a Location First", {}, leadingIcon = ZoeBrewIcons.LocationPin)
+    }
+}
+
+@Preview(showBackground = true, widthDp = 390)
+@Composable
+private fun ZoeBrewMintPillButtonPreview() {
+    ZoeBrewPreviewSurface {
+        ZoeBrewMintPillButton("Reorder", {})
+        ZoeBrewMintPillButton("Locked", {}, enabled = false)
+    }
+}
+
+@Preview(showBackground = true, widthDp = 390)
+@Composable
+private fun ZoeBrewLocationSelectorBarPreview() {
+    ZoeBrewPreviewSurface {
+        ZoeBrewLocationSelectorBar("Marina District Kiosk", ServiceMode.DRIVE_THROUGH, "Open 24/7 · Est. ready in 4 min", {})
+    }
+}
+
+@Preview(showBackground = true, widthDp = 390)
+@Composable
+private fun ZoeBrewCircleIconButtonPreview() {
+    ZoeBrewPreviewSurface {
+        ZoeBrewCircleIconButton(ZoeBrewIcons.ShoppingBag, "Shopping Cart", {})
+    }
+}
+
+@Preview(showBackground = true, widthDp = 390)
+@Composable
+private fun ZoeBrewBottomNavigationBarPreview() {
+    ZoeBrewPreviewSurface {
+        ZoeBrewBottomNavigationBar(TopLevelTab.HOME, {})
+        ZoeBrewBottomNavigationBar(TopLevelTab.ORDERS, {})
+    }
+}
+
+// endregion

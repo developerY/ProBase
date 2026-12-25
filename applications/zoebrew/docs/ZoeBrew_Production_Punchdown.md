@@ -1,6 +1,6 @@
 # ZoeBrew: Production Punchdown
 
-What has to be done before ZoeBrew can ship to real customers, based on the code at `77cf539b1` (branch `ZoeBrew`, 2026-12-25) plus the section 1 fixes.
+What has to be done before ZoeBrew can ship to real customers, based on the code at `77cf539b1` (branch `ZoeBrew`, 2026-12-25) plus the section 1 and 2 work.
 
 - **Order:** work top to bottom. Sections 1–3 make the app usable, 4–6 make it safe to take money, 7–9 make it shippable.
 - **Relation to the alpha list:** `ZoeBrew_Alpha_Punchdown.md` has the detailed design for many items. Its IDs are quoted in brackets, e.g. [ZB-P1-06]. None of its boxes have been ticked, although a good part of P0 is done, so don't use it for status.
@@ -10,10 +10,10 @@ What has to be done before ZoeBrew can ship to real customers, based on the code
 | Check | Result |
 |---|---|
 | Debug build | Passes |
-| Unit tests | All 50 pass, but several are stubs |
+| Unit tests | All 71 pass, but several are stubs |
 | UI / end-to-end tests | 3 tests, all just `assertTrue(true)` |
-| Release bundle (R8 + shrinking) | Built at `77cf539b1` before the section 1 fixes: 10.9 MB, **unsigned**, never run on a device |
-| Ordering a drink in the app | **Not possible**: Menu, Customize, Cart, Orders, Rewards and Account aren't connected to data |
+| Release bundle (R8 + shrinking) | Builds with sections 1 and 2 included; **unsigned**, never run on a device |
+| Ordering a drink in the app | Works end to end as a demo for pickup, drive-through and table orders. All three checked on an emulator, drive-through also on a Pixel 9a |
 | Backend (accounts, orders, payments) | None. Orders, points and payments are simulated on the device |
 | Catalog CDN | Neither configured hostname resolves in DNS |
 
@@ -30,28 +30,32 @@ What is in good shape: module structure, Hilt/Room/DataStore setup, the signed-c
 - [x] **Start from saved state.** The splash screen holds until `hasCompletedOnboarding` loads.
 - [x] **Set the catalog origin.** Set after seeding and after a verified download, repaired for older installs, and kept when an account is wiped. [ZB-P0-13]
 
-## 2. Connect the screens
+## 2. Connect the screens (done 2026-12-25, two checks open)
 
-- [ ] **Hook up Menu, Cart, Orders, Rewards and Account.** `ZoeBrewNavHost` calls each with no arguments, so they always show their empty state. Pass each ViewModel's state and callbacks.
-- [ ] **Replace the placeholder routes.** `CustomizeDrink` opens Cart, `Academy` opens Account, `QrScanner` opens Orders. `CustomizeDrinkScreen` exists but is unused; Academy and QR scanner screens don't exist yet.
-- [ ] **Onboarding:** wire "Find a location first". (Name and email are now editable.)
-- [ ] **Home:** wire category, product and Academy taps.
-- [ ] **Locations:** wire search, "Order Here" and table QR, and add service-mode selection. Populate `selectedLocationId` in the ViewModel so the current store is marked.
-- [ ] **Menu:** wire search, and add category chips and dietary filters. [ZB-P1-01, 05]
-- [ ] **Customize:** add quantity controls, start from the product's default options, and load the existing item when editing (currently skipped). [ZB-P1-02, 03]
-- [ ] **Cart:** add quantity/remove, reward and payment selection, unavailable-item reasons, errors, and navigation to the confirmed order. [ZB-P1-06 to 09]
-- [ ] **Orders:** add order detail with timeline, pickup code, a real scannable QR, cancel, and canceled orders (currently left out). [ZB-P1-10 to 13]
-- [ ] **Account:** add sign-out, account deletion, favorites, dietary and notification settings, support and legal pages. [ZB-P1-17, 19, 20]
-- [ ] **Rewards:** add offers, catalogue, points history and a working sign-in button. [ZB-P1-16]
-- [ ] **QR scanner:** build it with camera permission requested in context. [ZB-P1-15]
-- [ ] **Keep navigation across rotation and process death.** Back stacks are in plain `remember`.
+- [x] **Menu, Cart, Orders, Rewards and Account** use live data.
+- [x] **Placeholder routes replaced** with real Customize, Academy, scanner, order detail, support and legal screens.
+- [x] **Onboarding:** "Find a Location First" opens the store list and shows the chosen store.
+- [x] **Home:** category, product and Academy taps.
+- [x] **Locations:** search, service-mode choice, "Order Here", table codes, current store marked.
+- [x] **Menu:** search, category chips and dietary filters. [ZB-P1-01, 05]
+- [x] **Customize:** quantity, default options, and editing an item already in the cart. [ZB-P1-02, 03]
+- [x] **Cart:** quantity, remove, rewards, payment choice, unavailable-item reasons, errors, then the confirmed order. [ZB-P1-06 to 09]
+- [x] **Orders:** detail with timeline, pickup code, a QR that decodes, cancel, reorder, and a canceled list. [ZB-P1-10 to 13]
+- [x] **Account:** sign-out, data deletion, favorites, dietary and notification settings, support and legal. [ZB-P1-17, 19, 20]
+- [x] **Rewards:** offers, catalogue, points history and sign-in. [ZB-P1-16]
+- [x] **QR scanner:** uses the Google Play services scanner, which needs no camera permission, so `CAMERA` was removed. Codes can also be typed. [ZB-P1-15]
+- [x] **Navigation survives** rotation and process death.
+- [ ] **Scan a printed code with a phone.** The scanner opens on a Pixel 9a, but only typed codes have been tried end to end.
+- [ ] **Kiosk pairing:** the `KIOSK_PAIRING` scan purpose exists but nothing opens it. Build it or remove it.
+
+Still placeholder behind these screens: payment is a demo, notification settings do nothing yet, support requests stay on the phone, and the legal text is a draft.
 
 ## 3. Fix the ordering logic
 
 - [ ] **Format money properly.** Prices use `cents / 100.0`, so $5.50 shows as "$5.5". Use one shared currency formatter.
 - [ ] **Re-price the cart.** Quotes use the price stored when the item was added; a catalog price change is never noticed. Ask the customer to confirm changes. [ZB-P2-07]
 - [ ] **Validate arrival scans.** `confirmArrivalViaQr` accepts any payload and moves the order forward from any status, including canceled.
-- [ ] **Return points on cancel.** Canceling doesn't restore redeemed points or reverse earned ones.
+- [ ] **Return points on cancel.** Canceling doesn't restore redeemed points or reverse earned ones. Drive-through orders can't be canceled at all, because they start as ready for arrival.
 - [ ] **Make order placement atomic.** Saving the order, clearing the cart and recording points are separate writes; a crash in between leaves them inconsistent.
 - [ ] **Block writes for offline preview items.** No production code checks `isPlaceholder` before adding to cart or favorites. [ZB-P0-19]
 - [ ] **Remove hardcoded store fallbacks:** default location `loc_marina_dt`, the 9.4118% tax rate, "Pickup Window 1", "Locker Bay 2".
@@ -60,7 +64,7 @@ What is in good shape: module structure, Hilt/Room/DataStore setup, the signed-c
 ## 4. Backend
 
 - [ ] **Agree the API contract** for accounts, stores, menu, orders, rewards and support. [ZB-P2-01]
-- [ ] **Accounts:** real sign-in with secure token storage. Today any name and email "signs in". [ZB-P2-04]
+- [ ] **Accounts:** real sign-in with secure token storage. Today any name and email "signs in", and after sign-out the guest still sees that member's orders and favorites until someone else signs in. [ZB-P2-04]
 - [ ] **Orders:** the server creates orders idempotently and owns their status; the app receives updates by push or polling. Remove `advanceOrderLifecycle` from the release app. [ZB-P2-03]
 - [ ] **Store integration:** orders must reach the store's POS/kitchen, and staff must be able to accept, pause and complete them.
 - [ ] **Server-owned values:** price, tax, points, stock and pickup codes. The app only displays them. [ZB-P2-05, 07]
@@ -80,10 +84,10 @@ What is in good shape: module structure, Hilt/Room/DataStore setup, the signed-c
 
 - [ ] **Fix the backup exclusions.** The rules name `zoebrew.db` and `zoebrew_prefs.xml`; the real files are `zoebrew_mobile.db` and the `zoebrew_user_preferences` DataStore. Orders and profile data can still be copied in a device transfer.
 - [ ] **Account deletion** in the app and on the web, reaching the server. Google Play requires both for apps with accounts. [ZB-P2-14]
-- [ ] **Privacy policy, terms and rewards terms**, linked in the app.
+- [ ] **Privacy policy, terms and rewards terms.** The in-app page is linked but holds unreviewed draft text.
 - [ ] **Allergen, nutrition and caffeine data** signed off by someone accountable; keep the "Estimated" label until then. [ZB-D-06]
 - [ ] **Replace hotlinked Unsplash photos** with licensed images on your own hosting. [ZB-P1-28]
-- [ ] **Trim permissions.** The merged manifest also has `FOREGROUND_SERVICE`, `RECEIVE_BOOT_COMPLETED`, `WAKE_LOCK` and `READ_GSERVICES`. Find the source and remove what isn't needed. `CAMERA` and `POST_NOTIFICATIONS` have no feature behind them yet.
+- [ ] **Trim permissions.** The merged manifest also has `FOREGROUND_SERVICE`, `RECEIVE_BOOT_COMPLETED`, `WAKE_LOCK` and `READ_GSERVICES`. Find the source and remove what isn't needed. `POST_NOTIFICATIONS` has no feature behind it yet.
 - [ ] **Security review** of sign-in, checkout and pickup before launch.
 
 ## 7. Quality

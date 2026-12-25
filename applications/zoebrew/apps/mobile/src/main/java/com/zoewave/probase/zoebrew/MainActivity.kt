@@ -1,8 +1,10 @@
 package com.zoewave.probase.zoebrew
 
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
@@ -19,11 +21,13 @@ class MainActivity : ComponentActivity() {
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
         splashScreen.setKeepOnScreenCondition { viewModel.hasCompletedOnboarding.value == null }
-        enableEdgeToEdge()
+        // The app only has a light theme, so keep dark system icons even when the phone is in dark mode.
+        val lightBars = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+        enableEdgeToEdge(statusBarStyle = lightBars, navigationBarStyle = lightBars)
         setContent {
             ZoeBrewTheme {
                 val hasCompletedOnboarding by viewModel.hasCompletedOnboarding.collectAsStateWithLifecycle()
-                hasCompletedOnboarding?.let { ZoeBrewNavHost(hasCompletedOnboarding = it) }
+                hasCompletedOnboarding?.let { ZoeBrewNavHost(viewModel = viewModel, hasCompletedOnboarding = it) }
             }
         }
     }

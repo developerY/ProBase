@@ -1,5 +1,6 @@
 package com.zoewave.probase.zoebrew.designsystem.components
 
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -121,3 +122,26 @@ fun ZoeBrewOfflineActionButton(
         )
     }
 }
+
+// region Previews
+
+@Preview(showBackground = true, widthDp = 390)
+@Composable
+private fun ZoeBrewOfflineStatusBarPreview() {
+    ZoeBrewPreviewSurface {
+        ZoeBrewOfflineStatusBar(AppAvailabilityMode.OFFLINE_CACHED, isOnline = false)
+        ZoeBrewOfflineStatusBar(AppAvailabilityMode.OFFLINE_FIRST_BOOT, isOnline = false)
+        ZoeBrewOfflineStatusBar(AppAvailabilityMode.OFFLINE_FIRST_BOOT, isOnline = true)
+    }
+}
+
+@Preview(showBackground = true, widthDp = 390)
+@Composable
+private fun ZoeBrewOfflineActionButtonPreview() {
+    ZoeBrewPreviewSurface {
+        ZoeBrewOfflineActionButton("Place Order", {}, requiresNetwork = true, AppAvailabilityMode.ONLINE_LIVE)
+        ZoeBrewOfflineActionButton("Place Order", {}, requiresNetwork = true, AppAvailabilityMode.OFFLINE_CACHED)
+    }
+}
+
+// endregion

@@ -74,6 +74,9 @@ class ZoeBrewPreferencesRepository(
         )
     }
 
+    /** Email of the last member on this phone, kept after sign-out so their data can be recognised. */
+    val lastMemberEmailFlow: Flow<String?> = dataStore.data.map { prefs -> prefs[Keys.MEMBER_EMAIL] }
+
     val selectedLocationIdFlow: Flow<String> = dataStore.data.map { prefs ->
         prefs[Keys.SELECTED_LOCATION_ID] ?: "loc_marina_dt"
     }
@@ -158,6 +161,10 @@ class ZoeBrewPreferencesRepository(
         dataStore.edit { prefs ->
             prefs[Keys.HAS_COMPLETED_ONBOARDING] = true
             prefs[Keys.IS_GUEST] = false
+            if (!prefs[Keys.MEMBER_EMAIL].equals(email.trim(), ignoreCase = true)) {
+                prefs.remove(Keys.POINTS_BALANCE)
+                prefs.remove(Keys.REDEEM_REWARD_ID)
+            }
             prefs[Keys.MEMBER_NAME] = displayName.trim()
             prefs[Keys.MEMBER_EMAIL] = email.trim()
         }

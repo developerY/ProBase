@@ -2,31 +2,45 @@ package com.zoewave.probase.zoebrew.features.cart
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.zoewave.probase.zoebrew.data.repository.PlaceOrderResult
 import com.zoewave.probase.zoebrew.data.repository.ZoeBrewCatalogSyncRepository
 import com.zoewave.probase.zoebrew.data.repository.ZoeBrewOrderingRepository
 import com.zoewave.probase.zoebrew.data.repository.ZoeBrewPreferencesRepository
-import com.zoewave.probase.zoebrew.model.*
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import com.zoewave.probase.zoebrew.data.catalog.ZoeBrewSeedCatalog
+import com.zoewave.probase.zoebrew.data.domain.RewardsCalculator
+import com.zoewave.probase.zoebrew.data.repository.PlaceOrderResult
+import com.zoewave.probase.zoebrew.model.*
 import java.util.UUID
 
 data class CartCheckoutUiState(
     val cartQuote: CartQuote? = null,
-    val session: CustomerSession? = null,
+    val isGuest: Boolean = true,
     val paymentMethod: PaymentMethodOption? = null,
-    val rewardCatalogue: List<RewardCatalogueItem> = emptyList(),
-    val rewardsAccount: RewardsAccount? = null,
+    val paymentMethods: List<PaymentMethodOption> = ZoeBrewSeedCatalog.paymentMethods,
+    val affordableRewards: List<RewardCatalogueItem> = emptyList(),
+    val appliedRewardId: String? = null,
+    val pointsBalance: Int = 0,
+    val isOnline: Boolean = true,
     val isSubmitting: Boolean = false,
     val checkoutError: String? = null,
     val confirmedOrderId: String? = null
 ) {
     val canCheckout: Boolean
-        get() = cartQuote?.items?.isNotEmpty() == true &&
-                cartQuote.unavailableItemReasons.isEmpty() &&
-                !isSubmitting
+        get() = cartQuote?.canCheckout == true && isOnline && !isSubmitting
+    val pointsToEarn: Int
+        get() = if (isGuest) 0 else RewardsCalculator.calculateEarnedPoints(cartQuote?.totalCents ?: 0L)
+}
+
+sealed interface CartEvent {
+    data class ChangeQuantity(val item: CartItem, val delta: Int) : CartEvent
+    data class RemoveItem(val item: CartItem) : CartEvent
+    /** Null checks out without a reward. */
+    data class SelectReward(val rewardId: String?) : CartEvent
+    data class SelectPayment(val tokenId: String) : CartEvent
+    data object PlaceOrder : CartEvent
 }
 
 @HiltViewModel
@@ -36,69 +50,88 @@ class CartCheckoutViewModel @Inject constructor(
     private val catalog: ZoeBrewCatalogSyncRepository
 ) : ViewModel() {
 
-    private val _isSubmitting = MutableStateFlow(false)
-    private val _checkoutError = MutableStateFlow<String?>(null)
-    private val _confirmedOrderId = MutableStateFlow<String?>(null)
+    private data class Submission(
+        val isSubmitting: Boolean = false,
+        val error: String? = null,
+        val confirmedOrderId: String? = null
+    )
 
-    private var pendingIdempotencyKey: String? = null
-    private var lastCartRevision: Int = 0
+    private val submission = MutableStateFlow(Submission())
+
+    // One key per cart revision: retries reuse it, so a repeated tap can't create a second order.
+    private var idempotencyKey: String? = null
+    private var keyedItems: List<CartItem>? = null
+
+    private val rewardsState = combine(
+        prefs.rewardsAccountFlow, catalog.rewardCatalogueFlow, prefs.appliedRewardIdFlow
+    ) { account, rewards, appliedId ->
+        Triple(account, rewards.filter { it.pointsCost <= account.pointsBalance }, appliedId)
+    }
 
     val uiState = combine(
-        combine(ordering.cartQuoteFlow, prefs.customerSessionFlow, prefs.selectedPaymentMethodFlow, catalog.rewardCatalogueFlow) { q, s, p, c ->
-            listOf(q, s, p, c)
-        },
-        combine(prefs.rewardsAccountFlow, _isSubmitting, _checkoutError, _confirmedOrderId) { a, sub, e, o ->
-            listOf(a, sub, e, o)
-        }
-    ) { list1, list2 ->
-        val quote = list1[0] as CartQuote
-        val session = list1[1] as CustomerSession
-        val pay = list1[2] as? PaymentMethodOption
-        val cat = list1[3] as List<RewardCatalogueItem>
-        val acc = list2[0] as RewardsAccount
-        val sub = list2[1] as Boolean
-        val err = list2[2] as String?
-        val ord = list2[3] as String?
-
-        val currentRevision = quote.items.hashCode()
-        if (currentRevision != lastCartRevision) {
-            pendingIdempotencyKey = null
-            lastCartRevision = currentRevision
-        }
-
+        combine(ordering.cartQuoteFlow, prefs.customerSessionFlow, prefs.selectedPaymentMethodFlow, ::Triple),
+        rewardsState,
+        catalog.isOnlineFlow,
+        submission
+    ) { (quote, session, payment), (account, affordable, appliedId), isOnline, current ->
         CartCheckoutUiState(
-            cartQuote = quote, session = session, paymentMethod = pay,
-            rewardCatalogue = cat, rewardsAccount = acc, isSubmitting = sub,
-            checkoutError = err, confirmedOrderId = ord
+            cartQuote = quote,
+            isGuest = session.isGuest,
+            paymentMethod = payment,
+            affordableRewards = if (session.isGuest) emptyList() else affordable,
+            appliedRewardId = appliedId,
+            pointsBalance = account.pointsBalance,
+            isOnline = isOnline,
+            isSubmitting = current.isSubmitting,
+            checkoutError = current.error,
+            confirmedOrderId = current.confirmedOrderId
         )
-    }.stateIn(viewModelScope, SharingStarted.Lazily, CartCheckoutUiState())
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, CartCheckoutUiState())
 
-    fun selectReward(rewardId: String?) {
+    private fun changeQuantity(cartItemId: String, delta: Int) {
+        clearError()
+        viewModelScope.launch { ordering.updateCartItemQuantity(cartItemId, delta) }
+    }
+
+    private fun removeItem(item: CartItem) = changeQuantity(item.cartItemId, -item.quantity)
+
+    private fun selectReward(rewardId: String?) {
+        viewModelScope.launch { prefs.setAppliedRewardId(rewardId) }
+    }
+
+    private fun selectPaymentMethod(tokenId: String) {
+        viewModelScope.launch { prefs.selectPaymentMethod(tokenId) }
+    }
+
+    private fun clearError() = submission.update { it.copy(error = null) }
+
+    private fun placeOrder() {
+        val state = uiState.value
+        val items = state.cartQuote?.items ?: return
+        if (!state.canCheckout || submission.value.isSubmitting) return
+        submission.value = Submission(isSubmitting = true)
+
+        if (items != keyedItems) {
+            keyedItems = items
+            idempotencyKey = null
+        }
+        val key = idempotencyKey ?: UUID.randomUUID().toString().also { idempotencyKey = it }
+
         viewModelScope.launch {
-            prefs.setAppliedRewardId(rewardId)
+            submission.value = when (val result = ordering.placeOrder(key)) {
+                is PlaceOrderResult.Confirmed -> Submission(confirmedOrderId = result.order.orderId)
+                is PlaceOrderResult.ValidationFailed -> Submission(error = result.reason)
+            }
         }
     }
 
-    fun placeOrder() {
-        val quote = uiState.value.cartQuote ?: return
-        if (!uiState.value.canCheckout) return
-
-        _isSubmitting.value = true
-        _checkoutError.value = null
-
-        val idempotencyKey = pendingIdempotencyKey ?: UUID.randomUUID().toString().also { pendingIdempotencyKey = it }
-
-        viewModelScope.launch {
-            when (val result = ordering.placeOrder(idempotencyKey)) {
-                is PlaceOrderResult.Confirmed -> {
-                    pendingIdempotencyKey = null
-                    _confirmedOrderId.value = result.order.orderId
-                }
-                is PlaceOrderResult.ValidationFailed -> {
-                    _checkoutError.value = result.reason
-                }
-            }
-            _isSubmitting.value = false
+    fun onEvent(event: CartEvent) {
+        when (event) {
+            is CartEvent.ChangeQuantity -> changeQuantity(event.item.cartItemId, event.delta)
+            is CartEvent.RemoveItem -> removeItem(event.item)
+            is CartEvent.SelectReward -> selectReward(event.rewardId)
+            is CartEvent.SelectPayment -> selectPaymentMethod(event.tokenId)
+            CartEvent.PlaceOrder -> placeOrder()
         }
     }
 }

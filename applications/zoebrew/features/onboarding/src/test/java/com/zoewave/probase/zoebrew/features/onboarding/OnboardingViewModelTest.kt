@@ -9,6 +9,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
+import com.zoewave.probase.zoebrew.data.repository.ZoeBrewOrderingRepository
 
 class OnboardingViewModelTest {
     @get:Rule
@@ -17,23 +18,24 @@ class OnboardingViewModelTest {
     @Test
     fun `validation logic works`() = runTest {
         val prefs = mockk<ZoeBrewPreferencesRepository>(relaxed = true)
-        val vm = OnboardingViewModel(prefs)
+        val ordering = mockk<ZoeBrewOrderingRepository>(relaxed = true)
+        val vm = OnboardingViewModel(prefs, ordering)
         
         vm.uiState.test {
             val initialState = awaitItem()
 
-            vm.updateName("Test")
+            vm.onEvent(OnboardingEvent.NameChanged("Test"))
             var state2 = awaitItem()
             if (state2.name == "") state2 = awaitItem()
             if (state2.nameError == "Name cannot be blank") state2 = awaitItem()
 
-            vm.updateEmail("invalid")
+            vm.onEvent(OnboardingEvent.EmailChanged("invalid"))
             var state3 = awaitItem()
             if (state3.email == "") state3 = awaitItem()
             if (state3.emailError == null) state3 = awaitItem()
             assertEquals("Invalid email address", state3.emailError)
 
-            vm.updateEmail("test@example.com")
+            vm.onEvent(OnboardingEvent.EmailChanged("test@example.com"))
             var state4 = awaitItem()
             if (state4.emailError != null) state4 = awaitItem()
             assertNull(state4.emailError)
@@ -46,21 +48,27 @@ class OnboardingViewModelTest {
     @Test
     fun `submit sign in calls preferences repository`() = runTest {
         val prefs = mockk<ZoeBrewPreferencesRepository>(relaxed = true)
-        val vm = OnboardingViewModel(prefs)
+        val ordering = mockk<ZoeBrewOrderingRepository>(relaxed = true)
+        val vm = OnboardingViewModel(prefs, ordering)
 
-        vm.updateName("Maya Lin")
-        vm.updateEmail("maya@example.com")
-        vm.submitSignIn()
+        vm.onEvent(OnboardingEvent.NameChanged("Maya Lin"))
+        vm.onEvent(OnboardingEvent.EmailChanged("maya@example.com"))
+        vm.onEvent(OnboardingEvent.SignIn)
 
-        coVerify(exactly = 1) { prefs.signInMember("Maya Lin", "maya@example.com") }
+        coVerify(exactly = 1) { ordering.signInMember("Maya Lin", "maya@example.com") }
+        vm.uiState.test {
+            val state = expectMostRecentItem()
+            assertEquals("form is emptied for the next sign-in", "", state.name + state.email)
+        }
     }
 
     @Test
     fun `submit guest calls preferences repository`() = runTest {
         val prefs = mockk<ZoeBrewPreferencesRepository>(relaxed = true)
-        val vm = OnboardingViewModel(prefs)
+        val ordering = mockk<ZoeBrewOrderingRepository>(relaxed = true)
+        val vm = OnboardingViewModel(prefs, ordering)
 
-        vm.submitGuest()
+        vm.onEvent(OnboardingEvent.ContinueAsGuest)
 
         coVerify(exactly = 1) { prefs.completeOnboardingAsGuest() }
     }

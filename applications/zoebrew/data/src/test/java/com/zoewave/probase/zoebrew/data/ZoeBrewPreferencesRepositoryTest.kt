@@ -80,4 +80,19 @@ class ZoeBrewPreferencesRepositoryTest {
         assertEquals(CatalogOrigin.VERIFIED_CDN, repo.catalogOriginFlow.first())
         assertEquals(7, repo.syncedCatalogVersionFlow.first())
     }
+
+    @Test
+    fun `points stay with their member across sign-out`() = runTest {
+        val repo = newRepository()
+        repo.signInMember("Ada Byron", "ada@example.com")
+        repo.adjustPointsBalance(300)
+        repo.signOutToGuest()
+
+        repo.signInMember("Ada Byron", "ADA@example.com")
+        assertEquals(300, repo.rewardsAccountFlow.first().pointsBalance)
+
+        repo.signOutToGuest()
+        repo.signInMember("Grace Hopper", "grace@example.com")
+        assertEquals(0, repo.rewardsAccountFlow.first().pointsBalance)
+    }
 }

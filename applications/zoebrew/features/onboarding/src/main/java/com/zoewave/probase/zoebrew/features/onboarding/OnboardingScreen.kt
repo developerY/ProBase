@@ -4,6 +4,10 @@ package com.zoewave.probase.zoebrew.features.onboarding
  
  
 
+import com.zoewave.probase.zoebrew.designsystem.theme.ZoeBrewTheme
+import com.zoewave.probase.zoebrew.designsystem.components.ZoeBrewPreviewSurface
+import androidx.compose.ui.tooling.preview.Preview
+import com.zoewave.probase.zoebrew.model.navigation.ZoeBrewRoute
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -24,13 +28,12 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,23 +44,21 @@ import com.zoewave.probase.zoebrew.designsystem.components.ZoeBrewBeverageImage
 import com.zoewave.probase.zoebrew.designsystem.components.ZoeBrewIcons
 import com.zoewave.probase.zoebrew.designsystem.components.ZoeBrewOutlinedButton
 import com.zoewave.probase.zoebrew.designsystem.components.ZoeBrewPrimaryButton
+import com.zoewave.probase.zoebrew.designsystem.components.ZoeBrewTextField
 import com.zoewave.probase.zoebrew.designsystem.components.ZoeBrewWordmark
 import com.zoewave.probase.zoebrew.designsystem.theme.ZoeBrewPalette
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OnboardingScreen(
     uiState: OnboardingUiState,
-    onNameChange: (String) -> Unit = {},
-    onEmailChange: (String) -> Unit = {},
-    onContinueAsGuest: () -> Unit = {},
-    onConfirmSignIn: () -> Unit = {},
-    onFindLocationFirst: () -> Unit = {}
+    onEvent: (OnboardingEvent) -> Unit,
+    navTo: (ZoeBrewRoute) -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    var showSignInSheet by remember { mutableStateOf(false) }
+    var showSignInSheet by rememberSaveable { mutableStateOf(false) }
 
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
             .background(ZoeBrewPalette.CreamBackground)
             .verticalScroll(rememberScrollState())
@@ -73,7 +74,7 @@ fun OnboardingScreen(
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(12.dp))
-                    .clickable(onClick = onContinueAsGuest)
+                    .clickable(onClick = { onEvent(OnboardingEvent.ContinueAsGuest) })
                     .defaultMinSize(minHeight = 48.dp)
                     .padding(horizontal = 8.dp),
                 contentAlignment = Alignment.Center
@@ -140,9 +141,9 @@ fun OnboardingScreen(
         )
 
         ZoeBrewOutlinedButton(
-            text = "Find a Location First",
+            text = uiState.chosenLocationName?.let { "$it · Change" } ?: "Find a Location First",
             leadingIcon = ZoeBrewIcons.LocationPin,
-            onClick = onFindLocationFirst
+            onClick = { navTo(ZoeBrewRoute.Locations) }
         )
 
         Text(
@@ -157,53 +158,98 @@ fun OnboardingScreen(
     }
 
     if (showSignInSheet) {
-        ModalBottomSheet(
-            onDismissRequest = { showSignInSheet = false },
-            containerColor = ZoeBrewPalette.CreamBackground
-        ) {
-            Column(
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp).padding(bottom = 32.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                Text(
-                    text = "Sign In to ZoeBrew Rewards",
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = ZoeBrewPalette.DeepGreen
-                )
-                Text(
-                    text = "Sync your Botanical Member rewards, favorite drink customizations, and pickup receipts.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = ZoeBrewPalette.MutedText
-                )
-
-                OutlinedTextField(
-                    value = uiState.name,
-                    onValueChange = onNameChange,
-                    isError = uiState.nameError != null,
-                    supportingText = uiState.nameError?.let { { Text(it) } },
-                    label = { Text("Full Name") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = uiState.email,
-                    onValueChange = onEmailChange,
-                    isError = uiState.emailError != null,
-                    supportingText = uiState.emailError?.let { { Text(it) } },
-                    label = { Text("Verified Email") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                
-                ZoeBrewPrimaryButton(
-                    text = "Continue",
-                    enabled = uiState.canSubmit,
-                    onClick = {
-                        showSignInSheet = false
-                        onConfirmSignIn()
-                    }
-                )
-            }
-        }
+        SignInSheet(
+            uiState = uiState,
+            onEvent = onEvent,
+            navTo = { showSignInSheet = false }
+        )
     }
 }
+
+/** Closes itself by navigating [ZoeBrewRoute.Back]. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SignInSheet(
+    uiState: OnboardingUiState,
+    onEvent: (OnboardingEvent) -> Unit,
+    navTo: (ZoeBrewRoute) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    ModalBottomSheet(
+        onDismissRequest = { navTo(ZoeBrewRoute.Back) },
+        modifier = modifier,
+        containerColor = ZoeBrewPalette.CreamBackground
+    ) {
+        SignInForm(uiState, onEvent, navTo)
+    }
+}
+
+@Composable
+private fun SignInForm(
+    uiState: OnboardingUiState,
+    onEvent: (OnboardingEvent) -> Unit,
+    navTo: (ZoeBrewRoute) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier.padding(horizontal = 24.dp).padding(top = 16.dp, bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Text(
+            text = "Join ZoeBrew Rewards",
+            style = MaterialTheme.typography.headlineSmall,
+            color = ZoeBrewPalette.DeepGreen
+        )
+        Text(
+            text = "Earn points on your orders. Your details stay on this phone for now.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = ZoeBrewPalette.MutedText
+        )
+        ZoeBrewTextField(uiState.name, { onEvent(OnboardingEvent.NameChanged(it)) }, "Full Name", error = uiState.nameError)
+        ZoeBrewTextField(uiState.email, { onEvent(OnboardingEvent.EmailChanged(it)) }, "Email", error = uiState.emailError)
+        ZoeBrewPrimaryButton(
+            text = "Continue",
+            enabled = uiState.canSubmit,
+            onClick = {
+                onEvent(OnboardingEvent.SignIn)
+                navTo(ZoeBrewRoute.Back)
+            }
+        )
+    }
+}
+
+// region Previews
+
+@Preview(showBackground = true, widthDp = 390, heightDp = 844)
+@Composable
+private fun OnboardingScreenPreview() {
+    ZoeBrewTheme {
+        OnboardingScreen(uiState = OnboardingUiState(), onEvent = {}, navTo = {})
+    }
+}
+
+@Preview(showBackground = true, widthDp = 390, heightDp = 844)
+@Composable
+private fun OnboardingScreenLocationChosenPreview() {
+    ZoeBrewTheme {
+        OnboardingScreen(uiState = OnboardingUiState(chosenLocationName = "Hayes Valley Beverage House"), onEvent = {}, navTo = {})
+    }
+}
+
+@Preview(showBackground = true, widthDp = 390, heightDp = 844)
+@Composable
+private fun SignInSheetPreview() {
+    ZoeBrewTheme {
+        SignInSheet(uiState = OnboardingUiState(), onEvent = {}, navTo = {})
+    }
+}
+
+@Preview(showBackground = true, widthDp = 390)
+@Composable
+private fun SignInFormPreview() {
+    ZoeBrewPreviewSurface {
+        SignInForm(uiState = OnboardingUiState(name = "Ada Byron", email = "ada@", emailError = "Invalid email address"), onEvent = {}, navTo = {})
+    }
+}
+
+// endregion

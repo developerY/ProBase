@@ -19,12 +19,12 @@ class AccountViewModelTest {
     @Test
     fun `account deletion confirmation guard`() = runTest {
         val ordering = mockk<ZoeBrewOrderingRepository>(relaxed = true)
-        val vm = AccountViewModel(mockk(relaxed = true), ordering, mockk(relaxed = true))
+        val vm = AccountViewModel(ordering, mockk(relaxed = true))
         
         vm.uiState.test {
-            vm.requestAccountDeletion("WRONG")
+            vm.onEvent(AccountEvent.DeleteData("WRONG"))
             coVerify(exactly = 0) { ordering.requestAccountDeletion() }
-            vm.requestAccountDeletion("DELETE")
+            vm.onEvent(AccountEvent.DeleteData("DELETE"))
             coVerify(exactly = 1) { ordering.requestAccountDeletion() }
             awaitItem()
             assertTrue(true)
@@ -35,18 +35,18 @@ class AccountViewModelTest {
     @Test
     fun `toggle dietary preference delegates to preferences repository`() = runTest {
         val prefs = mockk<ZoeBrewPreferencesRepository>(relaxed = true)
-        val vm = AccountViewModel(mockk(relaxed = true), mockk(relaxed = true), prefs)
+        val vm = AccountViewModel(mockk(relaxed = true), prefs)
 
-        vm.toggleDietaryPreference(DietaryPreferenceTag.VEGAN_HIGHLIGHT)
+        vm.onEvent(AccountEvent.ToggleDietaryPreference(DietaryPreferenceTag.VEGAN_HIGHLIGHT))
         coVerify(exactly = 1) { prefs.toggleDietaryPreference(DietaryPreferenceTag.VEGAN_HIGHLIGHT) }
     }
 
     @Test
     fun `sign out to guest delegates to preferences repository`() = runTest {
         val prefs = mockk<ZoeBrewPreferencesRepository>(relaxed = true)
-        val vm = AccountViewModel(mockk(relaxed = true), mockk(relaxed = true), prefs)
+        val vm = AccountViewModel(mockk(relaxed = true), prefs)
 
-        vm.signOutToGuest()
+        vm.onEvent(AccountEvent.SignOut)
         coVerify(exactly = 1) { prefs.signOutToGuest() }
     }
 }

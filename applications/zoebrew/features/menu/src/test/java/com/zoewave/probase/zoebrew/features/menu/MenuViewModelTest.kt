@@ -14,6 +14,9 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
+import com.zoewave.probase.zoebrew.model.CartQuote
+import com.zoewave.probase.zoebrew.model.ServiceMode
+import com.zoewave.probase.zoebrew.data.repository.ZoeBrewPreferencesRepository
 
 class MenuViewModelTest {
     @get:Rule
@@ -30,7 +33,12 @@ class MenuViewModelTest {
         every { catalog.productsFlow } returns MutableStateFlow(listOf(prod1, prod2))
         every { ordering.selectedLocationFlow } returns MutableStateFlow(null)
 
-        val vm = MenuViewModel(catalog, ordering)
+        val prefs = mockk<ZoeBrewPreferencesRepository>()
+        every { prefs.selectedServiceModeFlow } returns MutableStateFlow(ServiceMode.WALK_UP_KIOSK)
+        every { ordering.cartQuoteFlow } returns MutableStateFlow(
+            CartQuote("l", "L", ServiceMode.WALK_UP_KIOSK, emptyList(), 0, 0, 0, null, 0, 0)
+        )
+        val vm = MenuViewModel(catalog, ordering, prefs)
         
         vm.uiState.test {
             var initialState = awaitItem()
@@ -38,19 +46,26 @@ class MenuViewModelTest {
             assertEquals(2, initialState.products.size)
             assertEquals(2, initialState.categories.size)
 
-            vm.updateSearchQuery("Matcha")
+            vm.onEvent(MenuEvent.SearchChanged("Matcha"))
             val searchedState = awaitItem()
             assertEquals(1, searchedState.products.size)
             assertEquals("p2", searchedState.products[0].productId)
 
-            vm.updateSearchQuery("")
+            vm.onEvent(MenuEvent.SearchChanged(""))
             val resetState = awaitItem()
             assertEquals(2, resetState.products.size)
 
-            vm.toggleDietaryFilter(DietaryLabel.DAIRY_FREE)
+            vm.onEvent(MenuEvent.ToggleDietaryFilter(DietaryLabel.DAIRY_FREE))
             val filteredState = awaitItem()
             assertEquals(1, filteredState.products.size)
             assertEquals("p1", filteredState.products[0].productId)
+
+            vm.onEvent(MenuEvent.ToggleDietaryFilter(DietaryLabel.DAIRY_FREE))
+            awaitItem()
+            vm.onEvent(MenuEvent.SelectCategory(MenuCategoryId.MATCHA_GREEN_TEA))
+            val categoryState = awaitItem()
+            assertEquals(listOf("p2"), categoryState.products.map { it.productId })
+            assertEquals("chips stay visible while one is selected", 2, categoryState.categories.size)
             
             cancelAndIgnoreRemainingEvents()
         }

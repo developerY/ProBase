@@ -1,5 +1,7 @@
 package com.zoewave.probase.zoebrew.features.home
 
+import com.zoewave.probase.zoebrew.designsystem.components.ZoeBrewPreviewSurface
+import com.zoewave.probase.zoebrew.model.navigation.ZoeBrewRoute
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -55,19 +57,9 @@ import com.zoewave.probase.zoebrew.model.Product
 @Composable
 fun HomeScreen(
     uiState: HomeUiState,
-    modifier: Modifier = Modifier,
-    onLocationSelectorClick: () -> Unit = {},
-    onPointsClick: () -> Unit = {},
-    onCartClick: () -> Unit = {},
-    onOrderNowClick: () -> Unit = {},
-    onPickupClick: () -> Unit = {},
-    onOrderHistoryClick: () -> Unit = {},
-    onQuickReorderClick: (CartItem) -> Unit = {},
-    onCategoryClick: (MenuCategoryId) -> Unit = {},
-    onFullMenuClick: () -> Unit = {},
-    onProductClick: (String) -> Unit = {},
-    onAcademyClick: (String?) -> Unit = {},
-    onDismissFeedback: () -> Unit = {}
+    onEvent: (HomeEvent) -> Unit,
+    navTo: (ZoeBrewRoute) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     Column(
         modifier = modifier
@@ -81,15 +73,15 @@ fun HomeScreen(
             isGuest = uiState.isGuest,
             pointsBalance = uiState.pointsBalance,
             cartCount = uiState.cartCount,
-            onPointsClick = onPointsClick,
-            onCartClick = onCartClick
+            onPointsClick = { navTo(ZoeBrewRoute.Rewards) },
+            onCartClick = { navTo(ZoeBrewRoute.CartCheckout) }
         )
 
         ZoeBrewLocationSelectorBar(
             locationTitle = uiState.locationName,
             serviceMode = uiState.serviceMode,
             subtitle = uiState.locationStatusSubtitle,
-            onClick = onLocationSelectorClick
+            onClick = { navTo(ZoeBrewRoute.Locations) }
         )
 
         if (uiState.stationInterruptionNotice != null) {
@@ -121,7 +113,7 @@ fun HomeScreen(
 
         if (uiState.bannerFeedback != null) {
             Surface(
-                onClick = onDismissFeedback,
+                onClick = { onEvent(HomeEvent.DismissFeedback) },
                 shape = RoundedCornerShape(14.dp),
                 color = ZoeBrewPalette.MintPill
             ) {
@@ -150,19 +142,19 @@ fun HomeScreen(
 
         HomeHeroCard(
             greetingOverline = uiState.greetingOverline,
-            onOrderNowClick = onOrderNowClick,
-            onPickupClick = onPickupClick
+            onOrderNowClick = { navTo(ZoeBrewRoute.Menu()) },
+            onPickupClick = { navTo(ZoeBrewRoute.Orders) }
         )
 
         if (uiState.quickReorderItem != null) {
             SectionHeaderRow(
                 title = "Quick Reorder",
                 actionLabel = "Order History",
-                onActionClick = onOrderHistoryClick
+                onActionClick = { navTo(ZoeBrewRoute.Orders) }
             )
             QuickReorderCard(
                 item = uiState.quickReorderItem,
-                onReorderClick = { onQuickReorderClick(uiState.quickReorderItem) }
+                onReorderClick = { onEvent(HomeEvent.QuickReorder(uiState.quickReorderItem)) }
             )
         }
 
@@ -170,25 +162,25 @@ fun HomeScreen(
             SectionHeaderRow(
                 title = "Explore Our World",
                 actionLabel = "Full Menu",
-                onActionClick = onFullMenuClick
+                onActionClick = { navTo(ZoeBrewRoute.Menu()) }
             )
             ExploreCategoryGrid(
                 categories = uiState.exploreCategories,
-                onCategoryClick = onCategoryClick
+                onCategoryClick = { navTo(ZoeBrewRoute.Menu(it)) }
             )
         }
 
         if (uiState.seasonalFeature != null) {
             SeasonalFeatureCard(
                 product = uiState.seasonalFeature,
-                onClick = { onProductClick(uiState.seasonalFeature.productId) }
+                onClick = { navTo(ZoeBrewRoute.CustomizeDrink(uiState.seasonalFeature.productId)) }
             )
         }
 
         if (uiState.featuredAcademyLesson != null) {
             AcademySpotlightCard(
                 lesson = uiState.featuredAcademyLesson,
-                onClick = { onAcademyClick(uiState.featuredAcademyLesson.lessonId) }
+                onClick = { navTo(ZoeBrewRoute.Academy(uiState.featuredAcademyLesson.lessonId)) }
             )
         }
 
@@ -599,25 +591,116 @@ private fun AcademySpotlightCard(
     }
 }
 
-@Preview(showBackground = true, widthDp = 390, heightDp = 1280)
+// region Previews
+
+private val previewCartItem = ZoeBrewSeedCatalog.initialSeedCartItems().first()
+
+private val previewState = ZoeBrewSeedCatalog.buildDefaultBundle().let { bundle ->
+    HomeUiState(
+        greetingOverline = "GOOD MORNING",
+        locationName = "Marina District Kiosk",
+        locationStatusSubtitle = "Open 24/7 · Est. ready in 4 min",
+        exploreCategories = listOf(
+            ExploreCategoryCardItem(MenuCategoryId.COFFEE, "Coffee", "", "", "coffee_amber"),
+            ExploreCategoryCardItem(MenuCategoryId.MATCHA_GREEN_TEA, "Matcha", "", "", "matcha_emerald"),
+            ExploreCategoryCardItem(MenuCategoryId.BOBA, "Boba Tea", "", "", "boba_caramel"),
+            ExploreCategoryCardItem(MenuCategoryId.KOMBUCHA, "Kombucha", "", "", "kombucha_ruby")
+        ),
+        seasonalFeature = bundle.products.first { it.isSeasonalFeatured },
+        featuredAcademyLesson = bundle.academyLessons.first(),
+        isLoading = false
+    )
+}
+
+@Preview(showBackground = true, widthDp = 390, heightDp = 844)
 @Composable
-private fun HomeScreenPreview() {
-    val bundle = com.zoewave.probase.zoebrew.data.catalog.ZoeBrewSeedCatalog.buildDefaultBundle()
+private fun HomeScreenGuestPreview() {
+    ZoeBrewTheme {
+        HomeScreen(uiState = previewState, onEvent = {}, navTo = {})
+    }
+}
+
+@Preview(showBackground = true, widthDp = 390, heightDp = 844)
+@Composable
+private fun HomeScreenMemberPreview() {
     ZoeBrewTheme {
         HomeScreen(
-            uiState = HomeUiState(
-                quickReorderItem = com.zoewave.probase.zoebrew.data.catalog.ZoeBrewSeedCatalog.initialSeedCartItems()[1].copy(unitPriceCents = 625L),
-                exploreCategories = listOf(
-                    ExploreCategoryCardItem(MenuCategoryId.COFFEE, "Coffee", "", "", "coffee_amber"),
-                    ExploreCategoryCardItem(MenuCategoryId.MATCHA_GREEN_TEA, "Matcha", "", "", "matcha_emerald"),
-                    ExploreCategoryCardItem(MenuCategoryId.BOBA, "Boba Tea", "", "", "boba_caramel"),
-                    ExploreCategoryCardItem(MenuCategoryId.KOMBUCHA, "Kombucha", "", "", "kombucha_ruby"),
-                    ExploreCategoryCardItem(MenuCategoryId.BOTANICAL_FLORAL, "Botanical", "", "", "botanical_rose"),
-                    ExploreCategoryCardItem(MenuCategoryId.MOCKTAILS, "Mocktails", "", "", "mocktail_citrus")
-                ),
-                seasonalFeature = bundle.products.first { it.isSeasonalFeatured },
-                featuredAcademyLesson = bundle.academyLessons.first()
-            )
+            uiState = previewState.copy(
+                greetingOverline = "GOOD MORNING, ADA",
+                isGuest = false,
+                pointsBalance = 320,
+                cartCount = 2,
+                stationInterruptionNotice = "Blended smoothies temporarily paused.",
+                bannerFeedback = "Added to your cart at current prices.",
+                quickReorderItem = previewCartItem
+            ),
+            onEvent = {}, navTo = {}
         )
     }
 }
+
+@Preview(showBackground = true, widthDp = 390, heightDp = 844)
+@Composable
+private fun HomeScreenLoadingPreview() {
+    ZoeBrewTheme {
+        HomeScreen(uiState = HomeUiState(), onEvent = {}, navTo = {})
+    }
+}
+
+@Preview(showBackground = true, widthDp = 390)
+@Composable
+private fun HomeTopHeaderPreview() {
+    ZoeBrewPreviewSurface {
+        HomeTopHeader(isGuest = false, pointsBalance = 320, cartCount = 2, onPointsClick = {}, onCartClick = {})
+    }
+}
+
+@Preview(showBackground = true, widthDp = 390)
+@Composable
+private fun HomeHeroCardPreview() {
+    ZoeBrewPreviewSurface {
+        HomeHeroCard(greetingOverline = "GOOD MORNING", onOrderNowClick = {}, onPickupClick = {})
+    }
+}
+
+@Preview(showBackground = true, widthDp = 390)
+@Composable
+private fun SectionHeaderRowPreview() {
+    ZoeBrewPreviewSurface {
+        SectionHeaderRow(title = "Quick Reorder", actionLabel = "Order History", onActionClick = {})
+    }
+}
+
+@Preview(showBackground = true, widthDp = 390)
+@Composable
+private fun QuickReorderCardPreview() {
+    ZoeBrewPreviewSurface {
+        QuickReorderCard(item = previewCartItem, onReorderClick = {})
+    }
+}
+
+@Preview(showBackground = true, widthDp = 390)
+@Composable
+private fun ExploreCategoryGridPreview() {
+    ZoeBrewPreviewSurface {
+        ExploreCategoryGrid(categories = previewState.exploreCategories, onCategoryClick = {})
+    }
+}
+
+@Preview(showBackground = true, widthDp = 390)
+@Composable
+private fun SeasonalFeatureCardPreview() {
+    ZoeBrewPreviewSurface {
+        previewState.seasonalFeature?.let { SeasonalFeatureCard(product = it, onClick = {}) }
+    }
+}
+
+@Preview(showBackground = true, widthDp = 390)
+@Composable
+private fun AcademySpotlightCardPreview() {
+    ZoeBrewPreviewSurface {
+        previewState.featuredAcademyLesson?.let { AcademySpotlightCard(lesson = it, onClick = {}) }
+    }
+}
+
+// endregion
