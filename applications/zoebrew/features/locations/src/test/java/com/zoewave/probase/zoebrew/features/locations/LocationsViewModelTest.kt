@@ -7,6 +7,7 @@ import com.zoewave.probase.zoebrew.model.Coordinates
 import com.zoewave.probase.zoebrew.model.LocationOperationalStatus
 import com.zoewave.probase.zoebrew.model.ServiceMode
 import com.zoewave.probase.zoebrew.model.ZoeBrewLocation
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,7 +23,7 @@ class LocationsViewModelTest {
 
         val loc = ZoeBrewLocation(
             locationId = "l1", displayName = "Name", shortSelectorName = "N", addressLine = "123 Main St", distanceLabel = "1mi", coordinates = Coordinates(0.0, 0.0), 
-            timezone = "America/Los_Angeles", hoursLabel = "Open", statusOverline = "Stat", operationalStatus = LocationOperationalStatus.OPEN, 
+            hoursLabel = "Open", statusOverline = "Stat", operationalStatus = LocationOperationalStatus.OPEN,
             estimatedPrepMinutes = 5, estimatedWindowLabel = "Window", primaryFormat = ServiceMode.WALK_UP_KIOSK, supportedServiceModes = emptyList(), capabilities = emptyList(), 
             fulfillmentBadgeSecondary = "badge", activeMenuSummary = "menu", stationInterruptionNotice = null, pickupInstructionsByMode = emptyMap(), validTableTokens = emptyList(), contactPhone = "phone", accessibilityNote = "note",
             city = "San Francisco", postalCode = "94123", taxRate = 0.09
@@ -47,5 +48,24 @@ class LocationsViewModelTest {
 
             cancelAndIgnoreRemainingEvents()
         }
+    }
+
+    @Test
+    fun `select location delegates to ordering repository`() = runTest {
+        val catalog = mockk<ZoeBrewCatalogSyncRepository>(relaxed = true)
+        val ordering = mockk<ZoeBrewOrderingRepository>(relaxed = true)
+
+        val loc = ZoeBrewLocation(
+            locationId = "l1", displayName = "Name", shortSelectorName = "N", addressLine = "123 Main St", distanceLabel = "1mi", coordinates = Coordinates(0.0, 0.0),
+            hoursLabel = "Open", statusOverline = "Stat", operationalStatus = LocationOperationalStatus.OPEN,
+            estimatedPrepMinutes = 5, estimatedWindowLabel = "Window", primaryFormat = ServiceMode.WALK_UP_KIOSK, supportedServiceModes = emptyList(), capabilities = emptyList(),
+            fulfillmentBadgeSecondary = "badge", activeMenuSummary = "menu", stationInterruptionNotice = null, pickupInstructionsByMode = emptyMap(), validTableTokens = emptyList(), contactPhone = "phone", accessibilityNote = "note",
+            city = "San Francisco", postalCode = "94123", taxRate = 0.09
+        )
+
+        val vm = LocationsViewModel(catalog, ordering)
+        vm.selectLocation(loc, ServiceMode.WALK_UP_KIOSK)
+
+        coVerify(exactly = 1) { ordering.selectLocationAndMode(loc, ServiceMode.WALK_UP_KIOSK) }
     }
 }

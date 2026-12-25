@@ -26,6 +26,12 @@ class LocationsViewModel @Inject constructor(
     private val _searchQuery = MutableStateFlow("")
     fun updateSearchQuery(q: String) { _searchQuery.value = q }
 
+    fun selectLocation(location: ZoeBrewLocation, mode: com.zoewave.probase.zoebrew.model.ServiceMode) {
+        viewModelScope.launch {
+            ordering.selectLocationAndMode(location, mode)
+        }
+    }
+
     val uiState = combine(
         catalog.locationsFlow,
         _searchQuery

@@ -2,6 +2,7 @@ package com.zoewave.probase.zoebrew.features.onboarding
 
 import app.cash.turbine.test
 import com.zoewave.probase.zoebrew.data.repository.ZoeBrewPreferencesRepository
+import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.*
@@ -35,5 +36,27 @@ class OnboardingViewModelTest {
 
             cancelAndIgnoreRemainingEvents()
         }
+    }
+
+    @Test
+    fun `submit sign in calls preferences repository`() = runTest {
+        val prefs = mockk<ZoeBrewPreferencesRepository>(relaxed = true)
+        val vm = OnboardingViewModel(prefs)
+
+        vm.updateName("Maya Lin")
+        vm.updateEmail("maya@example.com")
+        vm.submitSignIn()
+
+        coVerify(exactly = 1) { prefs.signInMember("Maya Lin", "maya@example.com") }
+    }
+
+    @Test
+    fun `submit guest calls preferences repository`() = runTest {
+        val prefs = mockk<ZoeBrewPreferencesRepository>(relaxed = true)
+        val vm = OnboardingViewModel(prefs)
+
+        vm.submitGuest()
+
+        coVerify(exactly = 1) { prefs.completeOnboardingAsGuest() }
     }
 }

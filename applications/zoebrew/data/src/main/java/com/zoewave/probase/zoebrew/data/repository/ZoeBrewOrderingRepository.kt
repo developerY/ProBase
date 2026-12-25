@@ -83,6 +83,10 @@ class ZoeBrewOrderingRepository @Inject constructor(
         rows.mapNotNull { try { json.decodeFromString<SupportCase>(it.payloadJson) } catch (e: Exception) { monitor.reportCorruption(e); null } }
     }
 
+    suspend fun selectLocationAndMode(location: ZoeBrewLocation, serviceMode: ServiceMode, tableToken: String? = null) {
+        preferencesRepository.selectLocationAndMode(location.locationId, serviceMode, tableToken)
+    }
+
     val selectedLocationFlow: Flow<ZoeBrewLocation?> = combine(
         catalogRepository.locationsFlow,
         preferencesRepository.selectedLocationIdFlow

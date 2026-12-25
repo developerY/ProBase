@@ -38,12 +38,14 @@ class OnboardingViewModel @Inject constructor(
     fun updateEmail(email: String) { _email.value = email }
 
     fun submitSignIn() {
-        if (!uiState.value.canSubmit) return
+        val name = _name.value
+        val email = _email.value
+        if (name.isBlank() || email.isBlank() || !isValidEmail(email)) return
         _isSubmitting.value = true
         viewModelScope.launch {
             prefs.signInMember(
-                displayName = _name.value,
-                email = _email.value
+                displayName = name,
+                email = email
             )
             _isSubmitting.value = false
         }

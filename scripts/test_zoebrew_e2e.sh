@@ -1096,7 +1096,7 @@ if [[ -f "$MAPPING_FILE" ]]; then
     fail "Core ZoeBrew repository/database classes NOT found in release R8 mapping.txt!"
   fi
 
-  SERIAL_R8_HITS=$(grep -E "(ZoeBrewCatalogBundle|Product|Order|CartItem)\$\$serializer" "$SEEDS_FILE" "$MAPPING_FILE" 2>/dev/null | head -n 8 || true)
+  SERIAL_R8_HITS=$(grep -E '(ZoeBrewCatalogBundle|Product|Order|CartItem)\$\$serializer' "$SEEDS_FILE" "$MAPPING_FILE" 2>/dev/null | head -n 8 || true)
   if [[ -n "$SERIAL_R8_HITS" ]]; then
     pass "Kotlinx Serialization \$\$serializer classes survived R8 full-mode"
   else

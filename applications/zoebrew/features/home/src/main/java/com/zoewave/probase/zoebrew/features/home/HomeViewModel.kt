@@ -146,6 +146,12 @@ class HomeViewModel @Inject constructor(
         }
     }
 
+    fun refreshCatalog() {
+        viewModelScope.launch {
+            catalogSyncRepository.syncCatalogFromCdn(force = true)
+        }
+    }
+
     fun dismissFeedback() {
         feedbackFlow.value = null
     }

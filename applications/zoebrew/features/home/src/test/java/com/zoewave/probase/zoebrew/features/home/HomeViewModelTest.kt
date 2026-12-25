@@ -8,13 +8,13 @@ import com.zoewave.probase.zoebrew.model.CartQuote
 import com.zoewave.probase.zoebrew.model.CustomerSession
 import com.zoewave.probase.zoebrew.model.ServiceMode
 import com.zoewave.probase.zoebrew.model.RewardsAccount
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import java.time.LocalTime
 
 class HomeViewModelTest {
 
@@ -45,5 +45,14 @@ class HomeViewModelTest {
 
             cancelAndIgnoreRemainingEvents()
         }
+    }
+
+    @Test
+    fun `refresh catalog delegates force sync to repository`() = runTest {
+        val catalog = mockk<ZoeBrewCatalogSyncRepository>(relaxed = true)
+        val vm = HomeViewModel(catalog, mockk(relaxed = true), mockk(relaxed = true))
+
+        vm.refreshCatalog()
+        coVerify(exactly = 1) { catalog.syncCatalogFromCdn(force = true) }
     }
 }
