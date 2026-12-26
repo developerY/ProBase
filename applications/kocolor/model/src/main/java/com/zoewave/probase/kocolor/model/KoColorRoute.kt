@@ -121,12 +121,6 @@ sealed class KoColorRoute {
     data object Calibration : KoColorRoute()
 
     @Serializable
-    data class Analyzer(val uri: String? = null) : KoColorRoute()
-    
-    @Serializable
-    data object Suggestions : KoColorRoute()
-    
-    @Serializable
     data class Settings(val section: String? = null) : KoColorRoute()
 
     @Serializable

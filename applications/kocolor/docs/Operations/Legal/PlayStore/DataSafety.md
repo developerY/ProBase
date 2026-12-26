@@ -27,7 +27,7 @@ This document provides the exact responses and field mappings required for compl
 ## 3. Detailed Data Type Declarations (Field-by-Field Mappings)
 
 ### A. Location & Environmental Weather Data
-* **Data Type:** Approximate and Precise Location (the manifest requests both; device coordinates are sent to weather services, and coordinates rounded to about 1 km go to the device's geocoding service when the user detects their location for style analysis; cloud AI receives only the city or region name).
+* **Data Type:** Approximate and Precise Location (the manifest requests both; device coordinates are sent to weather services).
 * **Collected?** Yes.
 * **Shared?** No.
 * **Purpose:** **App Functionality** (Provides ambient temperature and UV index for recommendations).

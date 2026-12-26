@@ -34,8 +34,6 @@ import com.zoewave.probase.kocolor.features.analyzer.simulator.ui.StyleSimulator
 import com.zoewave.probase.kocolor.features.analyzer.simulator.ui.result.FashionJourneyScreen
 import com.zoewave.probase.kocolor.features.analyzer.simulator.ui.result.StyleCreationStoryScreen
 import com.zoewave.probase.kocolor.features.analyzer.simulator.ui.result.toStyleCreationUiModel
-import com.zoewave.probase.kocolor.features.analyzer.ui.AnalyzerUiRoute
-import com.zoewave.probase.kocolor.features.analyzer.ui.AnalyzerViewModel
 import com.zoewave.probase.kocolor.features.boxcapture.ui.BoxCaptureEvent
 import com.zoewave.probase.kocolor.features.boxcapture.ui.BoxCaptureUiRoute
 import com.zoewave.probase.kocolor.features.boxcapture.ui.BoxCaptureViewModel
@@ -228,15 +226,6 @@ fun koColorNavEntryProvider(
             ColorHubScreen(
                 uiState = state,
                 onEvent = {},
-                navTo = onNavigateTo
-            )
-        }
-        is KoColorRoute.Analyzer -> NavEntry(route) {
-            val viewModel: AnalyzerViewModel = hiltViewModel()
-            val state by viewModel.uiState.collectAsStateWithLifecycle()
-            AnalyzerUiRoute(
-                uiState = state,
-                onEvent = viewModel::onEvent,
                 navTo = onNavigateTo
             )
         }
@@ -548,22 +537,6 @@ fun koColorNavEntryProvider(
                     navTo = onNavigateTo
                 )
             }
-        }
-        is KoColorRoute.Suggestions -> NavEntry(route) {
-            val viewModel: com.zoewave.probase.kocolor.features.suggestions.ui.SuggestionsViewModel = hiltViewModel()
-            val state by viewModel.uiState.collectAsStateWithLifecycle()
-            
-            androidx.compose.runtime.LaunchedEffect(state.fashionProfile) {
-                if (state.fashionProfile != null && state.loadingState is com.zoewave.probase.kocolor.features.suggestions.ui.SuggestionsLoadingState.Idle) {
-                    viewModel.getSuggestions()
-                }
-            }
-
-            com.zoewave.probase.kocolor.features.suggestions.ui.SuggestionsUiRoute(
-                uiState = state,
-                onEvent = viewModel::onEvent,
-                navTo = onNavigateTo
-            )
         }
         is KoColorRoute.CosmeticAdd -> NavEntry(route) {
             val viewModel: CosmeticsViewModel = hiltViewModel()

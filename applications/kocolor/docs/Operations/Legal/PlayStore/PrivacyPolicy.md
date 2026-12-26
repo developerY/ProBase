@@ -17,14 +17,14 @@ KoColor keeps your content on your device by default, and sends specific data to
 ### 2. Artificial Intelligence & Data Processing
 * **Portrait and Facial Analysis (On Device):** Portrait photos used for color calibration are analyzed on your device. They are not sent to cloud AI.
 * **Clothing Photo Analysis (Cloud):** When you ask KoColor to analyze clothing photos, **the photos you captured are uploaded to Google's Gemini service through Firebase AI Logic** to identify the garment. Anything visible in those photos, including people or surroundings, is included. If you do not want a photo uploaded, do not use this feature.
-* **Styling and Product Requests (Cloud):** Other cloud AI features send text, not photos. Depending on the feature, this can include your request, wardrobe and cosmetic item details, undertone, depth and contrast categories, skin, eye and hair color values, general weather conditions, the city or region you enter or detect for style analysis, and product names, brands, and ingredients.
+* **Styling and Product Requests (Cloud):** Other cloud AI features send text, not photos. Depending on the feature, this can include your request, wardrobe and cosmetic item details, undertone, depth and contrast categories, skin, eye and hair color values, general weather conditions, and product names, brands, and ingredients.
 * **On-Device AI:** On supported devices, some styling requests may run on the device instead of in the cloud.
 
 ---
 
 ### 3. Device Permissions
 * **Camera & Photos:** Used to capture or select portrait, clothing, and product photos. Clothing photos are uploaded only for the analysis described in Section 2.
-* **Location (Optional):** Your device location, which may be precise if you grant that permission, is sent to OpenWeather and Open-Meteo to retrieve temperature, UV index, and related conditions. If you use location detection for style analysis, your approximate coordinates (rounded to about 1 km) are sent to your device's geocoding service, usually provided by Google, to find your city or region. Only that place name is included in the AI request. If you deny permission, a default location is used.
+* **Location (Optional):** Your device location, which may be precise if you grant that permission, is sent to OpenWeather and Open-Meteo to retrieve temperature, UV index, and related conditions. If you deny permission, a default location is used.
 * **Microphone (Optional, Connected Glasses Only):** Requested when you open the KoColor experience on connected display glasses. Voice features there use the device's speech recognition service, which may process audio according to that provider's policy.
 * **Notifications (Optional):** Used to show app notifications.
 * **Health Connect:** KoColor does not request Health Connect permissions or read Health Connect data. Hydration logs are entered by you and stored on your device.
