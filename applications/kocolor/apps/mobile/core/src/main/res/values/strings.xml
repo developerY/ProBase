@@ -13,6 +13,10 @@
     <string name="applications_kocolor_apps_mobile_core_settings_palette_title">Color Palette</string>
     <string name="applications_kocolor_apps_mobile_core_settings_about_privacy_policy">Privacy Policy</string>
     <string name="applications_kocolor_apps_mobile_core_settings_about_data_deletion">Data Deletion Instructions</string>
+    <string name="applications_kocolor_apps_mobile_core_settings_about_app_instance_id">App Instance ID</string>
+    <string name="applications_kocolor_apps_mobile_core_settings_about_app_instance_id_loading">Loading…</string>
+    <string name="applications_kocolor_apps_mobile_core_settings_about_app_instance_id_unavailable">Not available</string>
+    <string name="applications_kocolor_apps_mobile_core_settings_about_app_instance_id_copy">Copy App Instance ID</string>
     <string name="applications_kocolor_apps_mobile_core_privacy_policy_url">https://github.com/developerY/ProBase/blob/main/applications/kocolor/docs/Operations/Legal/PlayStore/PrivacyPolicy.md</string>
     <string name="applications_kocolor_apps_mobile_core_data_deletion_url">https://github.com/developerY/ProBase/blob/main/applications/kocolor/docs/Operations/Legal/PlayStore/DataDeletionPolicy.md</string>
     <string name="applications_kocolor_apps_mobile_core_health_title">Health &amp; Wellness</string>

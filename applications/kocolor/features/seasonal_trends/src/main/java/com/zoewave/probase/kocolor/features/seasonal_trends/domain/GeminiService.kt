@@ -15,12 +15,8 @@ class GeminiService @Inject constructor(
     private val aiSettings: AiConfigurationSettings
 ) {
     suspend fun generateContent(prompt: String): String {
-        val apiKey = aiSettings.isGeminiApiKeySetFlow.first().let { isSet ->
-            if (isSet) aiSettings.getGeminiApiKey() ?: "" else ""
-        }
-
-        if (apiKey.isBlank()) {
-            throw IllegalStateException("Gemini API Key is not configured.")
+        if (!aiSettings.isAiEnabledFlow.first() || !aiSettings.useFirebaseVertexAi.first()) {
+            throw IllegalStateException("Cloud AI is turned off in Settings.")
         }
 
         val modelName = aiSettings.aiModelFlow.first()

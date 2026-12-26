@@ -1,5 +1,7 @@
 # Google Play Console Health Data Permissions Justification Guide for KoColor
 
+> **OBSOLETE: DO NOT SUBMIT.** The release manifest removes every Health Connect permission, so none of the declarations below apply. Kept for reference only.
+
 Use this guide when completing the **Health Connect Declaration Form** in Google Play Console (under **App Content > Health Connect**).
 
 > **IMPORTANT:** Per Google Play Health Connect Policy (Minimum Scope / Data Minimization), you must **ONLY** declare the 5 active permissions listed below. Do **NOT** check Distance, Heart Rate, Exercise, or Nutrition.

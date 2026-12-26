@@ -27,6 +27,8 @@ class CapabilityRouterTest {
 
     @Before
     fun setUp() {
+        // The real settings always supply a model.
+        coEvery { settings.aiModelFlow } returns flowOf("gemini-flash-lite-latest")
         router = CapabilityRouterImpl(localProvider, byokProvider, firebaseProvider, gemmaProvider, settings)
 
         every { localProvider.capability } returns AiProviderCapability(

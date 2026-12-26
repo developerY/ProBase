@@ -1,0 +1,1307 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 1,
+    "identityHash": "bece9bef9401eeb62d91276100884c74",
+    "entities": [
+      {
+        "tableName": "fashion_profiles",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `seasonalType` TEXT NOT NULL, `undertone` TEXT NOT NULL, `skinToneHex` TEXT, `eyeColor` TEXT, `hairColor` TEXT, `notes` TEXT, `recommendedPalette` TEXT NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "seasonalType",
+            "columnName": "seasonalType",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "undertone",
+            "columnName": "undertone",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "skinToneHex",
+            "columnName": "skinToneHex",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "eyeColor",
+            "columnName": "eyeColor",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "hairColor",
+            "columnName": "hairColor",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "notes",
+            "columnName": "notes",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "recommendedPalette",
+            "columnName": "recommendedPalette",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "saved_suggestions",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `timestamp` INTEGER NOT NULL, `advice` TEXT NOT NULL, `isSavedToCollection` INTEGER NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "timestamp",
+            "columnName": "timestamp",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "advice",
+            "columnName": "advice",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isSavedToCollection",
+            "columnName": "isSavedToCollection",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "inventory_items",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `type` TEXT NOT NULL, `originalUri` TEXT NOT NULL, `clippedUri` TEXT, `metadata` TEXT, `timestamp` INTEGER NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "type",
+            "columnName": "type",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "originalUri",
+            "columnName": "originalUri",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "clippedUri",
+            "columnName": "clippedUri",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "metadata",
+            "columnName": "metadata",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "timestamp",
+            "columnName": "timestamp",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "beauty_routines",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `title` TEXT NOT NULL, `time` TEXT NOT NULL, `steps` TEXT NOT NULL, `date` INTEGER NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "title",
+            "columnName": "title",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "time",
+            "columnName": "time",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "steps",
+            "columnName": "steps",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "date",
+            "columnName": "date",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "cosmetic_items",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`internalId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `remoteId` TEXT, `name` TEXT NOT NULL, `brand` TEXT NOT NULL, `macroCategory` TEXT NOT NULL, `microCategory` TEXT NOT NULL, `formulation` TEXT NOT NULL, `chemistryBase` TEXT NOT NULL, `finish` TEXT NOT NULL, `coverage` TEXT NOT NULL, `temperature` TEXT NOT NULL, `colorHex` TEXT NOT NULL, `colorFamily` TEXT NOT NULL, `shadeName` TEXT, `imageUrl` TEXT, `notes` TEXT, `instructions` TEXT, `timestamp` INTEGER NOT NULL, `batchCode` TEXT, `openedDate` INTEGER, `paoMonths` INTEGER, `expiryDate` INTEGER, `price` REAL, `volume` TEXT, `isOpened` INTEGER NOT NULL, `isFinished` INTEGER NOT NULL, `isArchived` INTEGER NOT NULL, `usageCount` INTEGER NOT NULL, `amountRemaining` REAL, `amountPerUse` REAL, `heroIngredient` TEXT, `skinCompatibility` TEXT, `containsFragrance` INTEGER, `ingredients` TEXT NOT NULL, `allergens` TEXT NOT NULL, `ecoScore` TEXT, `isVegan` INTEGER, `isCrueltyFree` INTEGER, `recyclingInstructions` TEXT, `ritualPlacement` TEXT, `sourceType` TEXT NOT NULL, `sourceName` TEXT, `parentItemId` TEXT, `isHidden` INTEGER NOT NULL, `isSignature` INTEGER NOT NULL, `calculatedChemistryPhase` TEXT, `calculatedCielabL` REAL, `calculatedCielabA` REAL, `calculatedCielabB` REAL, `calculatedHueAngle` REAL, `blurhash` TEXT, `isSiliconeFree` INTEGER, `isParabenFree` INTEGER, `isSulfateFree` INTEGER, `heroActives` TEXT NOT NULL, `calculatedUnitPrice` REAL, `searchTokens` TEXT NOT NULL, `fdaRecallStatus` TEXT, `fdaAdverseEventCount` INTEGER NOT NULL, `fdaClinicalWarnings` TEXT NOT NULL, `fdaTopReactions` TEXT NOT NULL, `fdaActiveIngredients` TEXT NOT NULL, `fdaDataVerified` INTEGER NOT NULL, `provenance_packId` TEXT, `provenance_packageVersion` TEXT, `provenance_schemaVersion` INTEGER, `provenance_publisher` TEXT, `provenance_packageHash` TEXT, `provenance_installedAtTimestamp` INTEGER, `provenance_verificationState` TEXT)",
+        "fields": [
+          {
+            "fieldPath": "internalId",
+            "columnName": "internalId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "remoteId",
+            "columnName": "remoteId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "brand",
+            "columnName": "brand",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "macroCategory",
+            "columnName": "macroCategory",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "microCategory",
+            "columnName": "microCategory",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "formulation",
+            "columnName": "formulation",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "chemistryBase",
+            "columnName": "chemistryBase",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "finish",
+            "columnName": "finish",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "coverage",
+            "columnName": "coverage",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "temperature",
+            "columnName": "temperature",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "colorHex",
+            "columnName": "colorHex",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "colorFamily",
+            "columnName": "colorFamily",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "shadeName",
+            "columnName": "shadeName",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "imageUrl",
+            "columnName": "imageUrl",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "notes",
+            "columnName": "notes",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "instructions",
+            "columnName": "instructions",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "timestamp",
+            "columnName": "timestamp",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "batchCode",
+            "columnName": "batchCode",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "openedDate",
+            "columnName": "openedDate",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "paoMonths",
+            "columnName": "paoMonths",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "expiryDate",
+            "columnName": "expiryDate",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "price",
+            "columnName": "price",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "volume",
+            "columnName": "volume",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "isOpened",
+            "columnName": "isOpened",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isFinished",
+            "columnName": "isFinished",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isArchived",
+            "columnName": "isArchived",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "usageCount",
+            "columnName": "usageCount",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "amountRemaining",
+            "columnName": "amountRemaining",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "amountPerUse",
+            "columnName": "amountPerUse",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "heroIngredient",
+            "columnName": "heroIngredient",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "skinCompatibility",
+            "columnName": "skinCompatibility",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "containsFragrance",
+            "columnName": "containsFragrance",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "ingredients",
+            "columnName": "ingredients",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "allergens",
+            "columnName": "allergens",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "ecoScore",
+            "columnName": "ecoScore",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "isVegan",
+            "columnName": "isVegan",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "isCrueltyFree",
+            "columnName": "isCrueltyFree",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "recyclingInstructions",
+            "columnName": "recyclingInstructions",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "ritualPlacement",
+            "columnName": "ritualPlacement",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "sourceType",
+            "columnName": "sourceType",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sourceName",
+            "columnName": "sourceName",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "parentItemId",
+            "columnName": "parentItemId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "isHidden",
+            "columnName": "isHidden",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isSignature",
+            "columnName": "isSignature",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "calculatedChemistryPhase",
+            "columnName": "calculatedChemistryPhase",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "calculatedCielabL",
+            "columnName": "calculatedCielabL",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "calculatedCielabA",
+            "columnName": "calculatedCielabA",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "calculatedCielabB",
+            "columnName": "calculatedCielabB",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "calculatedHueAngle",
+            "columnName": "calculatedHueAngle",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "blurhash",
+            "columnName": "blurhash",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "isSiliconeFree",
+            "columnName": "isSiliconeFree",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "isParabenFree",
+            "columnName": "isParabenFree",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "isSulfateFree",
+            "columnName": "isSulfateFree",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "heroActives",
+            "columnName": "heroActives",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "calculatedUnitPrice",
+            "columnName": "calculatedUnitPrice",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "searchTokens",
+            "columnName": "searchTokens",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fdaRecallStatus",
+            "columnName": "fdaRecallStatus",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "fdaAdverseEventCount",
+            "columnName": "fdaAdverseEventCount",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fdaClinicalWarnings",
+            "columnName": "fdaClinicalWarnings",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fdaTopReactions",
+            "columnName": "fdaTopReactions",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fdaActiveIngredients",
+            "columnName": "fdaActiveIngredients",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fdaDataVerified",
+            "columnName": "fdaDataVerified",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "provenance.packId",
+            "columnName": "provenance_packId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "provenance.packageVersion",
+            "columnName": "provenance_packageVersion",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "provenance.schemaVersion",
+            "columnName": "provenance_schemaVersion",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "provenance.publisher",
+            "columnName": "provenance_publisher",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "provenance.packageHash",
+            "columnName": "provenance_packageHash",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "provenance.installedAtTimestamp",
+            "columnName": "provenance_installedAtTimestamp",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "provenance.verificationState",
+            "columnName": "provenance_verificationState",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "internalId"
+          ]
+        }
+      },
+      {
+        "tableName": "clothing_items",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`internalId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `remoteId` TEXT, `name` TEXT NOT NULL, `brand` TEXT, `category` TEXT NOT NULL, `formality` TEXT NOT NULL, `colorHex` TEXT NOT NULL, `colorFamily` TEXT NOT NULL, `size` TEXT, `material` TEXT, `price` REAL, `imageUrl` TEXT, `notes` TEXT, `timestamp` INTEGER NOT NULL, `dominantHex` TEXT, `vibrantHex` TEXT, `mutedHex` TEXT, `paletteHexes` TEXT NOT NULL, `colorTemperature` TEXT, `seasonalPalette` TEXT, `contrastLevel` TEXT, `koColorGroup` TEXT, `sourceType` TEXT NOT NULL, `sourceName` TEXT, `parentItemId` TEXT, `isHidden` INTEGER NOT NULL, `isSignature` INTEGER NOT NULL, `blurhash` TEXT, `searchTokens` TEXT NOT NULL, `usageCount` INTEGER NOT NULL, `lastUsedTimestamp` INTEGER, `provenance_packId` TEXT, `provenance_packageVersion` TEXT, `provenance_schemaVersion` INTEGER, `provenance_publisher` TEXT, `provenance_packageHash` TEXT, `provenance_installedAtTimestamp` INTEGER, `provenance_verificationState` TEXT)",
+        "fields": [
+          {
+            "fieldPath": "internalId",
+            "columnName": "internalId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "remoteId",
+            "columnName": "remoteId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "brand",
+            "columnName": "brand",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "category",
+            "columnName": "category",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "formality",
+            "columnName": "formality",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "colorHex",
+            "columnName": "colorHex",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "colorFamily",
+            "columnName": "colorFamily",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "size",
+            "columnName": "size",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "material",
+            "columnName": "material",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "price",
+            "columnName": "price",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "imageUrl",
+            "columnName": "imageUrl",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "notes",
+            "columnName": "notes",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "timestamp",
+            "columnName": "timestamp",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "dominantHex",
+            "columnName": "dominantHex",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "vibrantHex",
+            "columnName": "vibrantHex",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "mutedHex",
+            "columnName": "mutedHex",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "paletteHexes",
+            "columnName": "paletteHexes",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "colorTemperature",
+            "columnName": "colorTemperature",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "seasonalPalette",
+            "columnName": "seasonalPalette",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "contrastLevel",
+            "columnName": "contrastLevel",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "koColorGroup",
+            "columnName": "koColorGroup",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "sourceType",
+            "columnName": "sourceType",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sourceName",
+            "columnName": "sourceName",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "parentItemId",
+            "columnName": "parentItemId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "isHidden",
+            "columnName": "isHidden",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isSignature",
+            "columnName": "isSignature",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "blurhash",
+            "columnName": "blurhash",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "searchTokens",
+            "columnName": "searchTokens",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "usageCount",
+            "columnName": "usageCount",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastUsedTimestamp",
+            "columnName": "lastUsedTimestamp",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "provenance.packId",
+            "columnName": "provenance_packId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "provenance.packageVersion",
+            "columnName": "provenance_packageVersion",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "provenance.schemaVersion",
+            "columnName": "provenance_schemaVersion",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "provenance.publisher",
+            "columnName": "provenance_publisher",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "provenance.packageHash",
+            "columnName": "provenance_packageHash",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "provenance.installedAtTimestamp",
+            "columnName": "provenance_installedAtTimestamp",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "provenance.verificationState",
+            "columnName": "provenance_verificationState",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "internalId"
+          ]
+        }
+      },
+      {
+        "tableName": "discovered_products",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`internalId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `brand` TEXT NOT NULL, `productName` TEXT NOT NULL, `category` TEXT, `size` TEXT, `colorHex` TEXT, `shadeName` TEXT, `imageUrl` TEXT, `price` REAL, `volume` TEXT, `ingredients` TEXT NOT NULL, `claims` TEXT NOT NULL, `directions` TEXT, `skinConcerns` TEXT NOT NULL, `benefits` TEXT NOT NULL, `ingredientDescriptions` TEXT NOT NULL, `enrichmentStatus` TEXT NOT NULL, `deterministicConfidence` REAL NOT NULL, `timestamp` INTEGER NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "internalId",
+            "columnName": "internalId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "brand",
+            "columnName": "brand",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "productName",
+            "columnName": "productName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "category",
+            "columnName": "category",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "size",
+            "columnName": "size",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "colorHex",
+            "columnName": "colorHex",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "shadeName",
+            "columnName": "shadeName",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "imageUrl",
+            "columnName": "imageUrl",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "price",
+            "columnName": "price",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "volume",
+            "columnName": "volume",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "ingredients",
+            "columnName": "ingredients",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "claims",
+            "columnName": "claims",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "directions",
+            "columnName": "directions",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "skinConcerns",
+            "columnName": "skinConcerns",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "benefits",
+            "columnName": "benefits",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "ingredientDescriptions",
+            "columnName": "ingredientDescriptions",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "enrichmentStatus",
+            "columnName": "enrichmentStatus",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "deterministicConfidence",
+            "columnName": "deterministicConfidence",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "timestamp",
+            "columnName": "timestamp",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "internalId"
+          ]
+        }
+      },
+      {
+        "tableName": "installed_packs",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`packId` TEXT NOT NULL, `name` TEXT NOT NULL, `description` TEXT NOT NULL, `version` INTEGER NOT NULL, `status` TEXT NOT NULL, `itemCount` INTEGER NOT NULL, `sizeBytes` INTEGER NOT NULL, `hash` TEXT, `packageHash` TEXT, `heroImageUrl` TEXT, `expiresAt` INTEGER, `timestamp` INTEGER NOT NULL, PRIMARY KEY(`packId`))",
+        "fields": [
+          {
+            "fieldPath": "packId",
+            "columnName": "packId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "description",
+            "columnName": "description",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "version",
+            "columnName": "version",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "status",
+            "columnName": "status",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "itemCount",
+            "columnName": "itemCount",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sizeBytes",
+            "columnName": "sizeBytes",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "hash",
+            "columnName": "hash",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "packageHash",
+            "columnName": "packageHash",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "heroImageUrl",
+            "columnName": "heroImageUrl",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "expiresAt",
+            "columnName": "expiresAt",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "timestamp",
+            "columnName": "timestamp",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "packId"
+          ]
+        }
+      },
+      {
+        "tableName": "shopping_cart_items",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`productId` TEXT NOT NULL, `packId` TEXT NOT NULL, `timestamp` INTEGER NOT NULL, PRIMARY KEY(`productId`))",
+        "fields": [
+          {
+            "fieldPath": "productId",
+            "columnName": "productId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "packId",
+            "columnName": "packId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "timestamp",
+            "columnName": "timestamp",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "productId"
+          ]
+        }
+      },
+      {
+        "tableName": "global_rotation_metrics",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`metricsId` INTEGER NOT NULL, `totalOutfitsCommitted` INTEGER NOT NULL, `lastOutfitTimestamp` INTEGER NOT NULL, PRIMARY KEY(`metricsId`))",
+        "fields": [
+          {
+            "fieldPath": "metricsId",
+            "columnName": "metricsId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "totalOutfitsCommitted",
+            "columnName": "totalOutfitsCommitted",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastOutfitTimestamp",
+            "columnName": "lastOutfitTimestamp",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "metricsId"
+          ]
+        }
+      },
+      {
+        "tableName": "clothing_usage",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`productId` TEXT NOT NULL, `useCount` INTEGER NOT NULL, `lastUsedTimestamp` INTEGER, PRIMARY KEY(`productId`))",
+        "fields": [
+          {
+            "fieldPath": "productId",
+            "columnName": "productId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "useCount",
+            "columnName": "useCount",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastUsedTimestamp",
+            "columnName": "lastUsedTimestamp",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "productId"
+          ]
+        }
+      },
+      {
+        "tableName": "style_playlists",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`playlistId` TEXT NOT NULL, `generatedAt` INTEGER NOT NULL, `weekStartDate` TEXT NOT NULL, `engineVersion` TEXT NOT NULL, `scoringVersion` TEXT NOT NULL, `status` TEXT NOT NULL, PRIMARY KEY(`playlistId`))",
+        "fields": [
+          {
+            "fieldPath": "playlistId",
+            "columnName": "playlistId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "generatedAt",
+            "columnName": "generatedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "weekStartDate",
+            "columnName": "weekStartDate",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "engineVersion",
+            "columnName": "engineVersion",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "scoringVersion",
+            "columnName": "scoringVersion",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "status",
+            "columnName": "status",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "playlistId"
+          ]
+        }
+      },
+      {
+        "tableName": "daily_style_plans",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`planId` TEXT NOT NULL, `playlistId` TEXT NOT NULL, `targetDate` TEXT NOT NULL, `status` TEXT NOT NULL, `primaryContext` TEXT NOT NULL, `baseOutfitProductIds` TEXT NOT NULL, `eveningRemixProductIds` TEXT, `cosmeticProductIds` TEXT NOT NULL, `recommendedPalette` TEXT NOT NULL, `isPinnedByUser` INTEGER NOT NULL, `rationale_calendarReason` TEXT, `rationale_weatherReason` TEXT, `rationale_locationReason` TEXT, `rationale_colorReason` TEXT, `rationale_rotationReason` TEXT, `rationale_cosmeticReason` TEXT, `evidence_compatibilityScore` REAL NOT NULL, `evidence_rotationPenalty` REAL NOT NULL, `evidence_weatherScore` REAL NOT NULL, `evidence_contextScore` REAL NOT NULL, `evidence_colorScore` REAL NOT NULL, `evidence_cosmeticScore` REAL NOT NULL, `evidence_combinedFinalScore` REAL NOT NULL, `evidence_scoringVersion` TEXT NOT NULL, PRIMARY KEY(`planId`), FOREIGN KEY(`playlistId`) REFERENCES `style_playlists`(`playlistId`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "planId",
+            "columnName": "planId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "playlistId",
+            "columnName": "playlistId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "targetDate",
+            "columnName": "targetDate",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "status",
+            "columnName": "status",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "primaryContext",
+            "columnName": "primaryContext",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "baseOutfitProductIds",
+            "columnName": "baseOutfitProductIds",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "eveningRemixProductIds",
+            "columnName": "eveningRemixProductIds",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "cosmeticProductIds",
+            "columnName": "cosmeticProductIds",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "recommendedPalette",
+            "columnName": "recommendedPalette",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isPinnedByUser",
+            "columnName": "isPinnedByUser",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "rationale.calendarReason",
+            "columnName": "rationale_calendarReason",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "rationale.weatherReason",
+            "columnName": "rationale_weatherReason",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "rationale.locationReason",
+            "columnName": "rationale_locationReason",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "rationale.colorReason",
+            "columnName": "rationale_colorReason",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "rationale.rotationReason",
+            "columnName": "rationale_rotationReason",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "rationale.cosmeticReason",
+            "columnName": "rationale_cosmeticReason",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "evidence.compatibilityScore",
+            "columnName": "evidence_compatibilityScore",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "evidence.rotationPenalty",
+            "columnName": "evidence_rotationPenalty",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "evidence.weatherScore",
+            "columnName": "evidence_weatherScore",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "evidence.contextScore",
+            "columnName": "evidence_contextScore",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "evidence.colorScore",
+            "columnName": "evidence_colorScore",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "evidence.cosmeticScore",
+            "columnName": "evidence_cosmeticScore",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "evidence.combinedFinalScore",
+            "columnName": "evidence_combinedFinalScore",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "evidence.scoringVersion",
+            "columnName": "evidence_scoringVersion",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "planId"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_daily_style_plans_playlistId",
+            "unique": false,
+            "columnNames": [
+              "playlistId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_daily_style_plans_playlistId` ON `${TABLE_NAME}` (`playlistId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "style_playlists",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "playlistId"
+            ],
+            "referencedColumns": [
+              "playlistId"
+            ]
+          }
+        ]
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'bece9bef9401eeb62d91276100884c74')"
+    ]
+  }
+}

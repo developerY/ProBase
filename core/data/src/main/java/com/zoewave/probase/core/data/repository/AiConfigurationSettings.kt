@@ -13,6 +13,12 @@ interface AiConfigurationSettings {
     val aiModelFlow: Flow<String>
     suspend fun saveAiModel(model: String)
 
+    /** Gemini models to try, in order, when the selected one fails. Null uses the built-in fallbacks. */
+    val fallbackAiModels: List<String>? get() = null
+
+    /** Model for the Gemma cloud provider. Null uses the built-in one. */
+    val gemmaModel: String? get() = null
+
     // Secure Storage delegation
     fun getGeminiApiKey(): String?
     val isGeminiApiKeySetFlow: Flow<Boolean>

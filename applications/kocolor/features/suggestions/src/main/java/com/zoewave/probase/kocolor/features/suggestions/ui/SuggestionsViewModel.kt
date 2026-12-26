@@ -1,13 +1,14 @@
 package com.zoewave.probase.kocolor.features.suggestions.ui
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.zoewave.probase.core.data.repository.AiConfigurationSettings
 import com.zoewave.probase.kocolor.data.FashionRepository
 import com.zoewave.probase.kocolor.features.suggestions.data.SuggestionEngine
 import com.zoewave.probase.core.model.ritual.FashionAdvice
 import com.zoewave.probase.core.model.ritual.FashionProfile
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -16,7 +17,7 @@ sealed class SuggestionsLoadingState {
     data object Idle : SuggestionsLoadingState()
     data object Loading : SuggestionsLoadingState()
     data class Success(val advice: FashionAdvice) : SuggestionsLoadingState()
-    data class Error(val message: String) : SuggestionsLoadingState()
+    data object Error : SuggestionsLoadingState()
 }
 
 data class SuggestionsScreenUiState(
@@ -31,8 +32,7 @@ sealed class SuggestionsEvent {
 @HiltViewModel
 class SuggestionsViewModel @Inject constructor(
     private val suggestionEngine: SuggestionEngine,
-    private val fashionRepository: FashionRepository,
-    private val aiSettings: AiConfigurationSettings
+    private val fashionRepository: FashionRepository
 ) : ViewModel() {
 
     private val _loadingState = MutableStateFlow<SuggestionsLoadingState>(SuggestionsLoadingState.Idle)
@@ -64,19 +64,14 @@ class SuggestionsViewModel @Inject constructor(
             val profile = uiState.value.fashionProfile ?: return@launch
             _loadingState.value = SuggestionsLoadingState.Loading
 
-            val apiKey = aiSettings.getGeminiApiKey() ?: ""
-            if (apiKey.isBlank()) {
-                _loadingState.value = SuggestionsLoadingState.Error("API Key not set.")
-                return@launch
-            }
-
-            val modelName = aiSettings.aiModelFlow.first()
-
             try {
                 val result = suggestionEngine.getPersonalizedAdvice(profile, query)
                 _loadingState.value = SuggestionsLoadingState.Success(result)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                _loadingState.value = SuggestionsLoadingState.Error(e.localizedMessage ?: "Unknown error")
+                Log.e("SuggestionsViewModel", "Failed to get suggestions", e)
+                _loadingState.value = SuggestionsLoadingState.Error
             }
         }
     }

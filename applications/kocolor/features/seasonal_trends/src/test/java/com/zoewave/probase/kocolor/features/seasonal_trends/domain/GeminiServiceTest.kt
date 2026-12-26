@@ -21,9 +21,9 @@ class GeminiServiceTest {
     }
 
     @Test
-    fun testGenerateContentThrowsWhenApiKeyIsMissing() = runTest {
-        coEvery { aiSettings.isGeminiApiKeySetFlow } returns flowOf(false)
-        coEvery { aiSettings.getGeminiApiKey() } returns null
+    fun testGenerateContentThrowsWhenAiIsDisabled() = runTest {
+        coEvery { aiSettings.isAiEnabledFlow } returns flowOf(false)
+        coEvery { aiSettings.useFirebaseVertexAi } returns flowOf(true)
 
         val exception = assertThrows(IllegalStateException::class.java) {
             kotlinx.coroutines.runBlocking {
@@ -31,13 +31,13 @@ class GeminiServiceTest {
             }
         }
 
-        assertThat(exception.message).contains("Gemini API Key is not configured")
+        assertThat(exception.message).contains("Cloud AI is turned off")
     }
 
     @Test
-    fun testGenerateContentThrowsWhenApiKeyIsBlank() = runTest {
-        coEvery { aiSettings.isGeminiApiKeySetFlow } returns flowOf(true)
-        coEvery { aiSettings.getGeminiApiKey() } returns "   "
+    fun testGenerateContentThrowsWhenFirebaseIsTurnedOff() = runTest {
+        coEvery { aiSettings.isAiEnabledFlow } returns flowOf(true)
+        coEvery { aiSettings.useFirebaseVertexAi } returns flowOf(false)
 
         val exception = assertThrows(IllegalStateException::class.java) {
             kotlinx.coroutines.runBlocking {
@@ -45,6 +45,6 @@ class GeminiServiceTest {
             }
         }
 
-        assertThat(exception.message).contains("Gemini API Key is not configured")
+        assertThat(exception.message).contains("Cloud AI is turned off")
     }
 }

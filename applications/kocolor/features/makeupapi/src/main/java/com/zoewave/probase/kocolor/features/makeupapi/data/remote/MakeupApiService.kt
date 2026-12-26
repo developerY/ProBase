@@ -15,6 +15,6 @@ interface MakeupApiService {
     ): List<MakeupProductDto>
 
     companion object {
-        const val BASE_URL = "http://makeup-api.herokuapp.com/api/v1/"
+        const val BASE_URL = "https://makeup-api.herokuapp.com/api/v1/"
     }
 }

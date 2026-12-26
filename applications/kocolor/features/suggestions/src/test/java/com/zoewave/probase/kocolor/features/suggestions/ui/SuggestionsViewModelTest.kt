@@ -1,7 +1,7 @@
 package com.zoewave.probase.kocolor.features.suggestions.ui
 
+import android.util.Log
 import com.google.common.truth.Truth.assertThat
-import com.zoewave.probase.core.data.repository.AiConfigurationSettings
 import com.zoewave.probase.core.model.ritual.FashionAdvice
 import com.zoewave.probase.core.model.ritual.FashionProfile
 import com.zoewave.probase.core.model.ritual.SeasonalType
@@ -9,7 +9,10 @@ import com.zoewave.probase.core.model.ritual.Undertone
 import com.zoewave.probase.kocolor.data.FashionRepository
 import com.zoewave.probase.kocolor.features.suggestions.data.SuggestionEngine
 import io.mockk.coEvery
+import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkStatic
+import io.mockk.unmockkStatic
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
@@ -30,7 +33,6 @@ class SuggestionsViewModelTest {
 
     private val suggestionEngine: SuggestionEngine = mockk(relaxed = true)
     private val fashionRepository: FashionRepository = mockk(relaxed = true)
-    private val aiSettings: AiConfigurationSettings = mockk(relaxed = true)
 
     private lateinit var viewModel: SuggestionsViewModel
 
@@ -40,10 +42,8 @@ class SuggestionsViewModelTest {
 
         val sampleProfile = FashionProfile(seasonalType = SeasonalType.SUMMER, undertone = Undertone.COOL)
         coEvery { fashionRepository.getProfile() } returns flowOf(sampleProfile)
-        coEvery { aiSettings.getGeminiApiKey() } returns "valid-api-key"
-        coEvery { aiSettings.aiModelFlow } returns flowOf("gemini-3.8-flash")
 
-        viewModel = SuggestionsViewModel(suggestionEngine, fashionRepository, aiSettings)
+        viewModel = SuggestionsViewModel(suggestionEngine, fashionRepository)
     }
 
     @After
@@ -83,7 +83,7 @@ class SuggestionsViewModelTest {
             recommendedPalette = emptyList()
         )
 
-        coEvery { suggestionEngine.getPersonalizedAdvice(any(), any(), any(), any()) } returns sampleAdvice
+        coEvery { suggestionEngine.getPersonalizedAdvice(any(), any()) } returns sampleAdvice
 
         viewModel.getSuggestions("Evening Style")
         testScheduler.advanceUntilIdle()
@@ -92,5 +92,24 @@ class SuggestionsViewModelTest {
         assertThat(state.loadingState).isInstanceOf(SuggestionsLoadingState.Success::class.java)
 
         job.cancel()
+    }
+
+    @Test
+    fun failureShowsErrorState_andRefreshRetries() = runTest {
+        mockkStatic(Log::class)
+        every { Log.e(any<String>(), any<String>(), any()) } returns 0
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
+        testScheduler.advanceUntilIdle()
+        coEvery { suggestionEngine.getPersonalizedAdvice(any(), any()) } throws IllegalStateException("HTTP 403")
+
+        viewModel.getSuggestions()
+        testScheduler.advanceUntilIdle()
+        assertThat(viewModel.uiState.value.loadingState).isEqualTo(SuggestionsLoadingState.Error)
+
+        coEvery { suggestionEngine.getPersonalizedAdvice(any(), any()) } returns mockk()
+        viewModel.onEvent(SuggestionsEvent.OnRefreshClicked)
+        testScheduler.advanceUntilIdle()
+        assertThat(viewModel.uiState.value.loadingState).isInstanceOf(SuggestionsLoadingState.Success::class.java)
+        unmockkStatic(Log::class)
     }
 }

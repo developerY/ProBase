@@ -16,7 +16,8 @@ import com.zoewave.probase.kocolor.model.KoColorRoute
 
 data class LocationInputUiState(
     val locationName: String?,
-    val isLocating: Boolean
+    val isLocating: Boolean,
+    val locationNotFound: Boolean = false
 )
 
 @Composable
@@ -57,9 +58,12 @@ fun LocationInput(
             )
         }
         Text(
-            stringResource(R.string.applications_kocolor_features_analyzer_ai_location_desc),
+            stringResource(
+                if (uiState.locationNotFound) R.string.applications_kocolor_features_analyzer_location_not_found
+                else R.string.applications_kocolor_features_analyzer_ai_location_desc
+            ),
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = if (uiState.locationNotFound) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }

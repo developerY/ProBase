@@ -4,7 +4,9 @@ import android.graphics.Bitmap
 import com.zoewave.probase.core.model.ritual.*
 import com.zoewave.probase.core.util.color.ColorQuantizer
 import com.zoewave.probase.features.ai.core.AiInput
+import com.zoewave.probase.features.ai.core.AiProvider
 import com.zoewave.probase.kocolor.data.usecase.CapabilityRouter
+import com.zoewave.probase.kocolor.data.usecase.executeWithFailover
 import com.zoewave.probase.kocolor.fashionista.math.ItaCalculator
 import kotlinx.serialization.json.Json
 import javax.inject.Inject
@@ -41,6 +43,7 @@ class AnalyzerEngine @Inject constructor(
         }
     }
 
+    /** Throws if every AI provider fails, so callers can show an error instead of advice. */
     suspend fun analyzeStyle(
         face: Bitmap?,
         hair: Bitmap?,
@@ -72,10 +75,14 @@ class AnalyzerEngine @Inject constructor(
             Respond ONLY with valid JSON matching schema:
             {
               "summary": "string",
-              "seasonalType": "SPRING",
-              "undertone": "WARM",
-              "makeupSuggestions": [],
-              "outfitSuggestions": [],
+              "seasonalType": "SPRING" | "SUMMER" | "AUTUMN" | "WINTER",
+              "undertone": "WARM" | "COOL" | "NEUTRAL",
+              "makeupSuggestions": [
+                { "category": "string", "advice": "string", "recommendedColors": ["#HEX"] }
+              ],
+              "outfitSuggestions": [
+                { "occasion": "string", "advice": "string", "keyPieces": ["string"], "colorCombinations": ["string"] }
+              ],
               "recommendedPalette": ["#HEX"]
             }
         """.trimIndent()
@@ -86,36 +93,28 @@ class AnalyzerEngine @Inject constructor(
             textPrompt
         }
 
-        return try {
-            val provider = capabilityRouter.getRankedAvailableProviders().firstOrNull()
-                ?: throw IllegalStateException("No AI providers available")
-
-            val input = if (provider.capability.supportsLocalImageIngestion && downscaledFace != null) {
-                AiInput.Multimodal(
-                    promptString = finalPrompt,
-                    localImage = downscaledFace
-                )
-            } else {
-                AiInput.TextOnly(promptString = finalPrompt)
-            }
-
-            val response = provider.execute(input)
-            val jsonText = response.getOrNull()?.text ?: throw IllegalStateException("Empty response from AI")
-            val finalJson = com.zoewave.probase.features.ai.core.util.JsonSanitizer.extractFirstJsonObject(jsonText) ?: jsonText
-            
-            json.decodeFromString<FashionAdvice>(finalJson)
-        } catch (e: Exception) {
-            FashionAdvice(
-                summary = "Error during analysis: ${e.localizedMessage}",
-                seasonalType = SeasonalType.UNKNOWN,
-                undertone = Undertone.UNKNOWN,
-                makeupSuggestions = emptyList(),
-                outfitSuggestions = emptyList(),
-                recommendedPalette = emptyList()
-            )
-        }
+        return capabilityRouter.executeWithFailover(
+            buildInput = { provider ->
+                if (provider.capability.supportsLocalImageIngestion && downscaledFace != null) {
+                    AiInput.Multimodal(promptString = finalPrompt, localImage = downscaledFace)
+                } else {
+                    AiInput.TextOnly(promptString = finalPrompt)
+                }
+            },
+            parse = { json.decodeFromString<FashionAdvice>(it) }
+        )
     }
 
+    private suspend fun imageCapableProvider(): AiProvider? =
+        capabilityRouter.getRankedAvailableProviders().firstOrNull { it.capability.supportsLocalImageIngestion }
+
+    /** Product photos are only read on-device, so this is false on phones without on-device image AI. */
+    suspend fun canAnalyzeProductPhotos(): Boolean = imageCapableProvider() != null
+
+    /**
+     * Returns null when no provider can read the photo. Never falls back to a text-only prompt:
+     * without the image, the model would invent a product.
+     */
     suspend fun analyzeCosmeticProduct(
         image: Bitmap
     ): CosmeticItem? {
@@ -137,14 +136,8 @@ class AnalyzerEngine @Inject constructor(
         """.trimIndent()
 
         return try {
-            val provider = capabilityRouter.getRankedAvailableProviders().firstOrNull() ?: return null
-            val input = if (provider.capability.supportsLocalImageIngestion) {
-                AiInput.Multimodal(promptString = promptText, localImage = downscaledImage)
-            } else {
-                AiInput.TextOnly(promptString = promptText)
-            }
-
-            val response = provider.execute(input)
+            val provider = imageCapableProvider() ?: return null
+            val response = provider.execute(AiInput.Multimodal(promptString = promptText, localImage = downscaledImage))
             val jsonText = response.getOrNull()?.text ?: return null
             val finalJson = com.zoewave.probase.features.ai.core.util.JsonSanitizer.extractFirstJsonObject(jsonText) ?: jsonText
             

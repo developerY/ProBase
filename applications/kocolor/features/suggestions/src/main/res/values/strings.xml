@@ -7,4 +7,6 @@
     <string name="applications_kocolor_features_suggestions_outfit_suggestions">Outfit Suggestions</string>
     <string name="applications_kocolor_features_suggestions_key_pieces_format">Key pieces: %1$s</string>
     <string name="applications_kocolor_features_suggestions_makeup_suggestions">Makeup Suggestions</string>
+    <string name="applications_kocolor_features_suggestions_error">We couldn\'t get your suggestions. Check your connection and AI settings, then try again.</string>
+    <string name="applications_kocolor_features_suggestions_try_again">Try Again</string>
 </resources>

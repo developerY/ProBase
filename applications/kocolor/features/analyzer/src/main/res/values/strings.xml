@@ -3,6 +3,7 @@
     <string name="applications_kocolor_features_analyzer_title">Fashion Analyzer</string>
     <string name="applications_kocolor_features_analyzer_back">Back</string>
     <string name="applications_kocolor_features_analyzer_loading">Gemini is analyzing your style...</string>
+    <string name="applications_kocolor_features_analyzer_analysis_failed">We couldn\'t analyze your style. Check your connection and AI settings, then try again.</string>
     <string name="applications_kocolor_features_analyzer_try_again">Try Again</string>
     <string name="applications_kocolor_features_analyzer_capture_instruction">Capture up to 4 images for a holistic style analysis</string>
     <string name="applications_kocolor_features_analyzer_face_label">Your Face</string>
@@ -19,6 +20,7 @@
     <string name="applications_kocolor_features_analyzer_location_placeholder">City, Style Capital...</string>
     <string name="applications_kocolor_features_analyzer_local_context_label">Local Context</string>
     <string name="applications_kocolor_features_analyzer_detect_location">Detect Location</string>
+    <string name="applications_kocolor_features_analyzer_location_not_found">We couldn\'t find your city. Check location access, or type it instead.</string>
     <string name="applications_kocolor_features_analyzer_ai_location_desc">AI will tailor your palette to local fashion trends.</string>
     <string name="applications_kocolor_features_analyzer_capture_title_format">Capture %1$s</string>
     <string name="applications_kocolor_features_analyzer_choose_source">Choose a photo source</string>

@@ -113,7 +113,7 @@ class CloudCaptureEngineImpl @Inject constructor() : SmartCaptureEngine {
 
         try {
             val url = "https://generativelanguage.googleapis.com/v1beta/models"
-            val request = Request.Builder().url(url).build()
+            val request = Request.Builder().url(url).addHeader("x-goog-api-key", apiKey).build()
 
             httpClient.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) return@withContext emptyList()

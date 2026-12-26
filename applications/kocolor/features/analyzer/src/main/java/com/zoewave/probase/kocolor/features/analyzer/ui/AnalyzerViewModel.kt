@@ -9,15 +9,17 @@ import android.net.Uri
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.zoewave.probase.core.data.repository.AiConfigurationSettings
 import com.zoewave.probase.core.data.repository.travel.LocationRepository
 import com.zoewave.probase.kocolor.data.FashionRepository
 import com.zoewave.probase.kocolor.data.repository.FashionSessionRepository
+import com.zoewave.probase.kocolor.features.analyzer.R
 import com.zoewave.probase.kocolor.features.analyzer.data.AnalyzerEngine
+import com.zoewave.probase.kocolor.features.analyzer.data.PlaceNameResolver
 import com.zoewave.probase.core.model.ritual.FashionAdvice
 import com.zoewave.probase.core.model.ritual.FashionProfile
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -38,7 +40,8 @@ data class AnalyzerScreenUiState(
     val clothesUri: String? = null,
     val selectedOccasion: String = "Work",
     val locationName: String? = null,
-    val isLocating: Boolean = false
+    val isLocating: Boolean = false,
+    val locationNotFound: Boolean = false
 )
 
 sealed class AnalyzerEvent {
@@ -52,6 +55,7 @@ sealed class AnalyzerEvent {
     data object OnAnalyzeClicked : AnalyzerEvent()
     data class OnSaveClicked(val advice: FashionAdvice) : AnalyzerEvent()
     data object OnResetClicked : AnalyzerEvent()
+    data object OnErrorDismissed : AnalyzerEvent()
 }
 
 @HiltViewModel
@@ -59,15 +63,16 @@ class AnalyzerViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val analyzerEngine: AnalyzerEngine,
     private val fashionRepository: FashionRepository,
-    private val aiSettings: AiConfigurationSettings,
     private val sessionRepository: FashionSessionRepository,
-    private val locationRepository: LocationRepository
+    private val locationRepository: LocationRepository,
+    private val placeNameResolver: PlaceNameResolver
 ) : ViewModel() {
 
     private val _analyzerState = MutableStateFlow<AnalyzerUiState>(AnalyzerUiState.Idle)
     private val _selectedOccasion = MutableStateFlow("Work")
     private val _manualLocation = MutableStateFlow<String?>(null)
     private val _isLocating = MutableStateFlow(false)
+    private val _locationNotFound = MutableStateFlow(false)
 
     val uiState: StateFlow<AnalyzerScreenUiState> = combine(
         _analyzerState,
@@ -77,7 +82,8 @@ class AnalyzerViewModel @Inject constructor(
         sessionRepository.faceUri,
         sessionRepository.hairUri,
         sessionRepository.shoesUri,
-        sessionRepository.clothesUri
+        sessionRepository.clothesUri,
+        _locationNotFound
     ) { params ->
         val analyzerState = params[0] as AnalyzerUiState
         val occasion = params[1] as String
@@ -96,7 +102,8 @@ class AnalyzerViewModel @Inject constructor(
             clothesUri = clothesUri,
             selectedOccasion = occasion,
             locationName = manualLoc,
-            isLocating = isLocating
+            isLocating = isLocating,
+            locationNotFound = params[8] as Boolean
         )
     }.stateIn(
         scope = viewModelScope,
@@ -123,6 +130,7 @@ class AnalyzerViewModel @Inject constructor(
             }
             is AnalyzerEvent.OnLocationChanged -> {
                 _manualLocation.value = event.location
+                _locationNotFound.value = false
             }
             is AnalyzerEvent.OnDetectLocationClicked -> {
                 detectLocation()
@@ -133,10 +141,15 @@ class AnalyzerViewModel @Inject constructor(
             is AnalyzerEvent.OnSaveClicked -> {
                 saveAnalysis(event.advice)
             }
+            // Keeps the photos and occasion so the user can retry without starting over.
+            is AnalyzerEvent.OnErrorDismissed -> {
+                _analyzerState.value = AnalyzerUiState.Idle
+            }
             is AnalyzerEvent.OnResetClicked -> {
                 _analyzerState.value = AnalyzerUiState.Idle
                 _selectedOccasion.value = "Work"
                 _manualLocation.value = null
+                _locationNotFound.value = false
                 sessionRepository.reset()
             }
         }
@@ -145,12 +158,25 @@ class AnalyzerViewModel @Inject constructor(
     private fun detectLocation() {
         viewModelScope.launch {
             _isLocating.value = true
-            locationRepository.updateLocation()
-            val latLng = locationRepository.currentLocation.first()
-            if (latLng != null) {
-                _manualLocation.value = "GPS: ${latLng.latitude}, ${latLng.longitude}"
+            _locationNotFound.value = false
+            try {
+                locationRepository.updateLocation()
+                val placeName = locationRepository.currentLocation.first()
+                    ?.let { placeNameResolver.resolve(it.latitude, it.longitude) }
+                if (placeName != null) {
+                    _manualLocation.value = placeName
+                } else {
+                    // Never fall back to coordinates: this value is included in the AI prompt.
+                    _locationNotFound.value = true
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("AnalyzerViewModel", "Could not detect location", e)
+                _locationNotFound.value = true
+            } finally {
+                _isLocating.value = false
             }
-            _isLocating.value = false
         }
     }
 
@@ -170,17 +196,6 @@ class AnalyzerViewModel @Inject constructor(
 
             _analyzerState.value = AnalyzerUiState.Loading(listOf("Initializing style analysis..."))
             
-            val apiKey = aiSettings.isGeminiApiKeySetFlow.first().let { isSet ->
-                if (isSet) aiSettings.getGeminiApiKey() ?: "" else ""
-            }
-
-            if (apiKey.isBlank()) {
-                _analyzerState.value = AnalyzerUiState.Error("Gemini API Key is not configured. Please go to Settings.")
-                return@launch
-            }
-
-            val modelName = aiSettings.aiModelFlow.first()
-
             try {
                 val faceBitmap = fUri?.let { loadBitmapFromUri(Uri.parse(it)) }
                 val hairBitmap = hUri?.let { loadBitmapFromUri(Uri.parse(it)) }
@@ -197,8 +212,13 @@ class AnalyzerViewModel @Inject constructor(
                 )
                 fashionRepository.generatePrediction(result)
                 _analyzerState.value = AnalyzerUiState.Success(result)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                _analyzerState.value = AnalyzerUiState.Error("Analysis failed: ${e.localizedMessage}")
+                Log.e("AnalyzerViewModel", "Style analysis failed", e)
+                _analyzerState.value = AnalyzerUiState.Error(
+                    context.getString(R.string.applications_kocolor_features_analyzer_analysis_failed)
+                )
             }
         }
     }

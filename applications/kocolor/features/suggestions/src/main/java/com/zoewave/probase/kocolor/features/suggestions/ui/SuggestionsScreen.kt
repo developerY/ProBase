@@ -8,7 +8,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import com.zoewave.probase.kocolor.features.suggestions.R
 import com.zoewave.probase.kocolor.features.suggestions.ui.components.NoProfileState
 import com.zoewave.probase.kocolor.features.suggestions.ui.components.SuggestionsList
@@ -60,6 +62,24 @@ private fun SuggestionsScreenPreview_Loading() {
     }
 }
 
+@Preview(showBackground = true)
+@Composable
+private fun SuggestionsScreenPreview_Error() {
+    MaterialTheme {
+        SuggestionsScreen(
+            uiState = SuggestionsScreenUiState(
+                fashionProfile = FashionProfile(
+                    seasonalType = SeasonalType.WINTER,
+                    undertone = Undertone.COOL
+                ),
+                loadingState = SuggestionsLoadingState.Error
+            ),
+            onEvent = {},
+            navTo = {}
+        )
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SuggestionsScreen(
@@ -101,7 +121,22 @@ fun SuggestionsScreen(
                         )
                     }
                     is SuggestionsLoadingState.Error -> {
-                        Text(state.message, color = MaterialTheme.colorScheme.error, modifier = Modifier.align(Alignment.Center))
+                        Column(
+                            modifier = Modifier.align(Alignment.Center).padding(16.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                text = stringResource(R.string.applications_kocolor_features_suggestions_error),
+                                color = MaterialTheme.colorScheme.error,
+                                textAlign = TextAlign.Center
+                            )
+                            Button(
+                                onClick = { onEvent(SuggestionsEvent.OnRefreshClicked) },
+                                modifier = Modifier.padding(top = 16.dp)
+                            ) {
+                                Text(stringResource(R.string.applications_kocolor_features_suggestions_try_again))
+                            }
+                        }
                     }
                 }
             }

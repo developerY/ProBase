@@ -8,7 +8,6 @@ import android.util.Log
 import androidx.core.net.toUri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.zoewave.probase.core.data.repository.AiConfigurationSettings
 import com.zoewave.probase.core.model.network.DiscoveryStatus
 import com.zoewave.probase.core.model.network.ServiceStatus
 import com.zoewave.probase.core.model.ritual.ArchiveStatus
@@ -122,8 +121,7 @@ class CosmeticsViewModel @Inject constructor(
     private val chemicalRepository: ChemicalRepository,
     private val makeupRepository: MakeupRepository,
     private val weatherRepo: WeatherRepo,
-    private val analyzerEngine: AnalyzerEngine,
-    private val aiSettings: AiConfigurationSettings
+    private val analyzerEngine: AnalyzerEngine
 ) : ViewModel() {
 
     private val _aiResult = MutableStateFlow<CosmeticItem?>(null)
@@ -504,12 +502,10 @@ class CosmeticsViewModel @Inject constructor(
         val uri = sessionRepository.cosmeticDraft.value?.imageUrl ?: return
         viewModelScope.launch {
             sessionRepository.setScanState(FashionSessionRepository.ScanStatus.ANALYZING)
-            sessionRepository.updateServiceStatus("gemini", ServiceStatus.ACCESSING, "Uploading image to Gemini...")
+            sessionRepository.updateServiceStatus("gemini", ServiceStatus.ACCESSING, "Analyzing photo on this device...")
             _aiResult.value = null
             
-            val apiKey = aiSettings.getGeminiApiKey()
-
-            if (!apiKey.isNullOrBlank()) {
+            if (analyzerEngine.canAnalyzeProductPhotos()) {
                 val bitmap = loadBitmapFromUri(uri.toUri())
                 if (bitmap != null) {
                     val result = analyzerEngine.analyzeCosmeticProduct(
@@ -543,7 +539,7 @@ class CosmeticsViewModel @Inject constructor(
                     }
                 }
             } else {
-                sessionRepository.updateServiceStatus("gemini", ServiceStatus.FAILED, "API Key missing.")
+                sessionRepository.updateServiceStatus("gemini", ServiceStatus.FAILED, "Photo scan needs on-device AI, which isn't available on this phone. Enter the details manually.")
                 sessionRepository.setScanState(FashionSessionRepository.ScanStatus.IDLE)
             }
         }

@@ -15,6 +15,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
@@ -61,6 +62,14 @@ class ByokAiProvider @Inject constructor() : AiProvider {
         return input.promptString.length / 4
     }
 
+    // The key goes in a header, not the URL, so it stays out of logs and error messages.
+    internal fun buildRequest(url: String, apiKey: String, body: RequestBody): Request =
+        Request.Builder()
+            .url(url)
+            .addHeader("x-goog-api-key", apiKey)
+            .post(body)
+            .build()
+
     override suspend fun execute(input: AiInput): Result<AiExecutionResult> = withContext(Dispatchers.IO) {
         if (input is AiInput.Multimodal) {
             return@withContext Result.failure(UnsupportedOperationException("BYOK Provider does not support multimodal inputs for privacy and token budget reasons"))
@@ -94,10 +103,7 @@ class ByokAiProvider @Inject constructor() : AiProvider {
         }.toString()
         
         val requestBody = jsonBody.toRequestBody("application/json".toMediaTypeOrNull())
-        val request = Request.Builder()
-            .url(url)
-            .post(requestBody)
-            .build()
+        val request = buildRequest(url, apiKey, requestBody)
 
         try {
             httpClient.newCall(request).execute().use { response ->

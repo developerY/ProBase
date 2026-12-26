@@ -89,7 +89,7 @@ fun StyleCaptureState(
         )
 
         LocationInput(
-            uiState = LocationInputUiState(uiState.locationName, uiState.isLocating),
+            uiState = LocationInputUiState(uiState.locationName, uiState.isLocating, uiState.locationNotFound),
             onEvent = onEvent,
             navTo = {}
         )

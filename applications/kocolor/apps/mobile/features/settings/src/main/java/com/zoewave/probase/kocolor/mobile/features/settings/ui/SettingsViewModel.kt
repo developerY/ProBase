@@ -6,11 +6,14 @@ import androidx.lifecycle.viewModelScope
 import com.zoewave.probase.kocolor.db.KoColorSettings
 import com.zoewave.probase.core.data.service.health.HealthSessionManager
 import com.zoewave.probase.kocolor.features.settings.domain.seeder.VaultSeeder
+import com.zoewave.probase.kocolor.mobile.features.settings.data.AppInstanceIdProvider
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -27,8 +30,15 @@ data class SettingsUiState(
     val currentPalette: String = "CLASSIC",
     val tempUnit: String = "CELSIUS",
     val hydrationGoal: Double = 2.7,
-    val seedingState: SampleDataSeedingState = SampleDataSeedingState.Idle
+    val seedingState: SampleDataSeedingState = SampleDataSeedingState.Idle,
+    val appInstanceId: AppInstanceIdState = AppInstanceIdState.Loading
 )
+
+sealed interface AppInstanceIdState {
+    data object Loading : AppInstanceIdState
+    data object Unavailable : AppInstanceIdState
+    data class Available(val id: String) : AppInstanceIdState
+}
 
 sealed class SampleDataSeedingState {
     data object Idle : SampleDataSeedingState()
@@ -58,7 +68,8 @@ sealed class SettingsEvent {
 class SettingsViewModel @Inject constructor(
     private val koSettings: KoColorSettings,
     private val healthSessionManager: HealthSessionManager,
-    private val vaultSeeder: VaultSeeder
+    private val vaultSeeder: VaultSeeder,
+    private val appInstanceIdProvider: AppInstanceIdProvider
 ) : ViewModel() {
 
     private val _expandState = MutableStateFlow(
@@ -67,14 +78,27 @@ class SettingsViewModel @Inject constructor(
 
     private val _seedingState = MutableStateFlow<SampleDataSeedingState>(SampleDataSeedingState.Idle)
 
+    private val appInstanceIdFlow = flow {
+        emit(AppInstanceIdState.Loading)
+        val id = try {
+            appInstanceIdProvider.getAppInstanceId()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("SettingsViewModel", "Failed to load App Instance ID", e)
+            null
+        }
+        emit(if (id.isNullOrBlank()) AppInstanceIdState.Unavailable else AppInstanceIdState.Available(id))
+    }
+
     val uiState: StateFlow<SettingsUiState> = combine(
         _expandState,
         koSettings.appThemeFlow,
         koSettings.colorPaletteFlow,
         koSettings.temperatureUnitFlow,
-        combine(koSettings.hydrationGoalFlow, _seedingState) { h, s -> h to s }
+        combine(koSettings.hydrationGoalFlow, _seedingState, appInstanceIdFlow) { h, s, id -> Triple(h, s, id) }
     ) { expands, theme, palette, tempUnit, extra ->
-        val (hydrationGoal, seedingState) = extra
+        val (hydrationGoal, seedingState, appInstanceId) = extra
         SettingsUiState(
             isAiExpanded = expands[0] as Boolean,
             isAboutExpanded = expands[1] as Boolean,
@@ -87,7 +111,8 @@ class SettingsViewModel @Inject constructor(
             currentPalette = palette,
             tempUnit = tempUnit,
             hydrationGoal = hydrationGoal,
-            seedingState = seedingState
+            seedingState = seedingState,
+            appInstanceId = appInstanceId
         )
     }.stateIn(
         scope = viewModelScope,
