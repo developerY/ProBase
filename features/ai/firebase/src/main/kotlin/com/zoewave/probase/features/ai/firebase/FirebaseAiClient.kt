@@ -45,7 +45,7 @@ class FirebaseAiClientImpl @Inject constructor(
     private val aiSettings: AiConfigurationSettings
 ) : FirebaseAiClient {
 
-    internal companion object {
+    companion object {
         /** Used when no model is chosen. Flash-Lite is the default because it responds fastest. */
         const val DEFAULT_MODEL = "gemini-flash-lite-latest"
         private const val SECONDARY_MODEL = "gemini-3.8-flash"

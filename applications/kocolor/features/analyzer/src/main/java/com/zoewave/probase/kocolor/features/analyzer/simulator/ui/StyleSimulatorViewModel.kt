@@ -603,13 +603,15 @@ class StyleSimulatorViewModel @Inject constructor(
             }
 
             // 1. Calculate Rotation Scores for all items in availableWardrobe
-            val rotationScores = filteredWardrobe.associate { item ->
-                item.remoteId!! to rotationScoringUseCase.calculateRotationPenalty(
-                    productId = item.remoteId!!,
+            // Clothes the user added themselves have no remoteId; a missing score means no penalty.
+            val rotationScores = filteredWardrobe.mapNotNull { item ->
+                val remoteId = item.remoteId ?: return@mapNotNull null
+                remoteId to rotationScoringUseCase.calculateRotationPenalty(
+                    productId = remoteId,
                     category = item.category.name,
                     isSignature = item.isSignature
                 )
-            }
+            }.toMap()
 
             _simulationStep.value = SimulationStep.APPEARANCE_ANALYSIS
             delay(1000)

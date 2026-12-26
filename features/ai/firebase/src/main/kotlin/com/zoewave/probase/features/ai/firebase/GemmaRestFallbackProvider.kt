@@ -41,7 +41,7 @@ class GemmaRestFallbackProvider @Inject constructor(
 ) : AiProvider {
 
     companion object {
-        private const val DEFAULT_MODEL = "gemma-4-26b-a4b-it"
+        const val DEFAULT_MODEL = "gemma-4-26b-a4b-it"
         private const val DEFAULT_PROXY_URL = "https://kocolor-gemma-proxy.biologica.workers.dev/"
     }
 

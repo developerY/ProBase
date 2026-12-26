@@ -53,16 +53,18 @@ class GeneratePlaylistUseCase @Inject constructor(
             val currentCosmeticAnchors = if (i == 0) day1CosmeticAnchors else emptyList()
 
             // Calculate rotation scores based on current PROJECTED state
-            val rotationScores = wardrobe.associate { item ->
-                val usage = projectedState.getUsage(item.remoteId!!)
-                item.remoteId!! to rotationScoringUseCase.calculateRotationPenalty(
-                    productId = item.remoteId!!,
+            // Clothes the user added themselves have no remoteId; a missing score means no penalty.
+            val rotationScores = wardrobe.mapNotNull { item ->
+                val remoteId = item.remoteId ?: return@mapNotNull null
+                val usage = projectedState.getUsage(remoteId)
+                remoteId to rotationScoringUseCase.calculateRotationPenalty(
+                    productId = remoteId,
                     category = item.category.name,
                     isSignature = item.isSignature,
                     customUseCount = usage?.useCount,
                     customLastUsed = usage?.lastUsedTimestamp
                 )
-            }
+            }.toMap()
 
             val context = StyleRequestContext(
                 intent = "Weekly Rotation",

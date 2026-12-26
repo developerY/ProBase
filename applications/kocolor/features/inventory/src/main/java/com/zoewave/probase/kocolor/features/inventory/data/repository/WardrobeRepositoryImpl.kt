@@ -8,6 +8,7 @@ import android.util.Log
 import com.zoewave.probase.kocolor.data.mapper.toEntity
 import com.zoewave.probase.kocolor.data.mapper.toModel
 import com.zoewave.probase.kocolor.data.repository.WardrobeRepository
+import com.zoewave.probase.kocolor.data.usecase.shortlistByFormality
 import com.zoewave.probase.kocolor.db.dao.ClothingDao
 import com.zoewave.probase.kocolor.mobile.features.color.domain.engine.WardrobeColorEngine
 import com.zoewave.probase.core.util.color.ColorQuantizer
@@ -44,8 +45,8 @@ class WardrobeRepositoryImpl @Inject constructor(
 
     override fun getShortlistByIntent(intent: String): Flow<List<ClothingItem>> {
         val minFormality = mapIntentToFormality(intent)
-        return clothingDao.getClothingByMinFormality(minFormality)
-            .map { entities -> entities.map { it.toModel() } }
+        return clothingDao.getAllClothing()
+            .map { entities -> shortlistByFormality(entities.map { it.toModel() }, minFormality) }
             .catch { e ->
                 Log.e(TAG, "Error fetching shortlist for intent: $intent", e)
                 emit(emptyList())
