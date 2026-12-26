@@ -61,6 +61,8 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zoewave.probase.goswift.data.health.HealthConnectAvailability
 import java.util.Locale
+import com.zoewave.probase.goswift.features.main.graphics.SplitRow
+import com.zoewave.probase.goswift.features.main.graphics.StackingRow
 
 private const val PRIVACY_POLICY_URL =
     "https://github.com/developerY/ProBase/blob/main/applications/goswift/Docs/PlayStore/Legal/PRIVACY_POLICY.md"
@@ -158,13 +160,8 @@ fun HealthSyncUiScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         // Header
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        SplitRow {
             Row(
-                modifier = Modifier.weight(1f, fill = false),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
@@ -241,11 +238,7 @@ fun HealthSyncUiScreen(
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             modifier = Modifier.fillMaxWidth()
         ) {
-            Row(
-                modifier = Modifier.padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
+            StackingRow(spacing = 8.dp, modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Row(
                     modifier = Modifier.weight(1f),
                     verticalAlignment = Alignment.CenterVertically,
@@ -372,11 +365,7 @@ fun HealthSyncUiScreen(
                 .alpha(if (uiState.totalSleepMinutes != null) 1.0f else 0.65f)
         ) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
+                SplitRow {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -415,10 +404,7 @@ fun HealthSyncUiScreen(
                     )
                 }
                 if (uiState.totalSleepMinutes != null) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
+                    SplitRow {
                         Text(
                             text = uiState.deepSleepMinutes?.let { "Deep: ${it / 60}h ${it % 60}m" } ?: "Deep: not reported",
                             style = MaterialTheme.typography.labelSmall,
@@ -443,11 +429,7 @@ fun HealthSyncUiScreen(
                 .fillMaxWidth()
                 .alpha(if (uiState.latestHeartRateBpm != null || uiState.latestHrvMs != null) 1.0f else 0.65f)
         ) {
-            Row(
-                modifier = Modifier.padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
+            SplitRow(Modifier.padding(16.dp)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -493,11 +475,7 @@ fun HealthSyncUiScreen(
                 .fillMaxWidth()
                 .alpha(if (uiState.stepCount != null) 1.0f else 0.65f)
         ) {
-            Row(
-                modifier = Modifier.padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
+            SplitRow(Modifier.padding(16.dp)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)

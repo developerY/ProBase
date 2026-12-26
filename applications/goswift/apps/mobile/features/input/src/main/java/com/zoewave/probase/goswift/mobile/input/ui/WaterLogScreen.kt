@@ -7,13 +7,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -31,6 +30,13 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.zoewave.probase.goswift.features.main.graphics.BarChartCard
+import com.zoewave.probase.goswift.features.main.graphics.GraphicCaption
+import com.zoewave.probase.goswift.features.main.graphics.GraphicCard
+import com.zoewave.probase.goswift.features.main.graphics.GraphicsColors
+import com.zoewave.probase.goswift.features.main.graphics.WaterGlass
+import com.zoewave.probase.goswift.features.main.graphics.hourBars
+import com.zoewave.probase.goswift.features.main.graphics.weekBars
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
@@ -64,15 +70,24 @@ fun WaterLogScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Card(modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Water today", style = MaterialTheme.typography.labelLarge)
-                Text(
-                    text = "${uiState.totalMl} / ${uiState.targetMl} mL",
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold
+        val percent = (uiState.progress * 100).toInt()
+        GraphicCard {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                WaterGlass(
+                    progress = uiState.progress,
+                    description = "$percent% of your water goal",
+                    modifier = Modifier.size(width = 80.dp, height = 110.dp)
                 )
-                LinearProgressIndicator(progress = { uiState.progress }, modifier = Modifier.fillMaxWidth())
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Water today", style = MaterialTheme.typography.labelLarge)
+                    Text(
+                        text = "${uiState.totalMl} / ${uiState.targetMl} mL",
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                    val leftMl = uiState.targetMl - uiState.totalMl
+                    GraphicCaption(if (leftMl > 0) "$leftMl mL to go. The dashed line is your goal." else "Goal reached")
+                }
             }
         }
 
@@ -107,6 +122,22 @@ fun WaterLogScreen(
         ) {
             Text("Log Water")
         }
+
+        BarChartCard(
+            title = "When you drank today",
+            bars = hourBars(uiState.todayByHour),
+            unit = "mL",
+            color = GraphicsColors.water
+        )
+        BarChartCard(
+            title = "Water, last 7 days",
+            bars = weekBars(uiState.weekTotals),
+            unit = "mL",
+            color = GraphicsColors.water,
+            initialSelection = uiState.weekTotals.lastIndex.takeIf { it >= 0 },
+            reference = uiState.targetMl.toDouble(),
+            referenceName = "Daily goal"
+        )
 
         if (uiState.recentLogs.isNotEmpty()) {
             Text("Today's logs", style = MaterialTheme.typography.titleMedium)

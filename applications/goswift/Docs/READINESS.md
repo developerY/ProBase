@@ -15,7 +15,7 @@
 | Mobile release (R8) | Pass | `mobile-release.aab` = 10 MB, minify + shrinkResources, `mapping.txt` generated, Nav3 + core engine symbols retained |
 | Wear release (R8) | Pass | `wear-release.aab` = 11 MB, minify + shrinkResources |
 | Release lint | Pass | Mobile & Wear `lintRelease`: 0 Fatal, 0 Error, no baseline |
-| Unit tests | Pass | 75 tests / 16 suites, 0 failures, 0 skipped, zero placeholder assertions |
+| Unit tests | Pass | 77 tests / 17 suites, 0 failures, 0 skipped, zero placeholder assertions |
 | Instrumented tests | Pass | `GoSwiftSmokeTest` (5 tests, including Water and Calories without Health Connect permission, and importing queued watch logs, and publishing the phone snapshot) passed on a Pixel 9a; `PhoneSnapshotSyncTest` (1 test) passed on a Wear OS 7 emulator; `CalculatorProfileSectionTest` compiles |
 | Caffeine decay engine | Pass | Config validation, multi-dose superposition, past/future timeline continuity, DST/timezone coverage |
 | Persistence | Pass | Room v2 (caffeine, water, and meal logs; v1 → v2 upgrade checked on a Pixel 9a) + Jetpack DataStore (PK config, theme, units, calculator profile) |

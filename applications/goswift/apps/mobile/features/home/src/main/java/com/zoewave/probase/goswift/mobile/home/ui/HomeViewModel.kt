@@ -167,6 +167,8 @@ class HomeViewModel private constructor(
                 _uiState.update { current ->
                     current.copy(
                         remainingMg = snapshot.estimatedRemainingMg,
+                        timelineSeries = snapshot.timelineSeries,
+                        evaluatedAt = snapshot.evaluatedAt,
                         dailyConsumedMg = snapshot.dailyConsumedMg,
                         limitMg = prefs.limitMg,
                         halfLifeHours = prefs.halfLifeHours,

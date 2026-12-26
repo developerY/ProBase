@@ -4,6 +4,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.zoewave.probase.goswift.data.HydrationRepository
 import com.zoewave.probase.goswift.data.PreferencesRepository
+import com.zoewave.probase.goswift.data.stats.DayTotal
+import com.zoewave.probase.goswift.data.stats.LogAmount
+import com.zoewave.probase.goswift.data.stats.dailyTotals
+import com.zoewave.probase.goswift.data.stats.hourlyTotals
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -21,7 +25,9 @@ import kotlin.math.roundToInt
 data class WaterLogUiState(
     val totalMl: Int = 0,
     val targetMl: Int = 2400,
-    val recentLogs: List<WaterLogItem> = emptyList()
+    val recentLogs: List<WaterLogItem> = emptyList(),
+    val todayByHour: List<Double> = List(24) { 0.0 },
+    val weekTotals: List<DayTotal> = emptyList()
 ) {
     val progress: Float get() = (totalMl.toFloat() / targetMl.coerceAtLeast(1)).coerceIn(0f, 1f)
 }
@@ -42,14 +48,19 @@ class WaterLogViewModel @Inject constructor(
         hydrationRepository.observeLocalLogCount() // also emits when a watch log arrives
     ) { _, targetMl, _ ->
         val zoneId = ZoneId.systemDefault()
-        val startOfToday = LocalDate.now(zoneId).atStartOfDay(zoneId).toInstant()
-        val records = hydrationRepository.getHydrationRecords(startOfToday, Instant.now())
+        val today = LocalDate.now(zoneId)
+        val weekStart = today.minusDays(6).atStartOfDay(zoneId).toInstant()
+        val weekRecords = hydrationRepository.getHydrationRecords(weekStart, Instant.now())
+        val amounts = weekRecords.map { LogAmount(it.startTime, it.volume.inMilliliters) }
+        val records = weekRecords.filter { it.startTime >= today.atStartOfDay(zoneId).toInstant() }
         WaterLogUiState(
             totalMl = records.sumOf { it.volume.inMilliliters }.roundToInt(),
             targetMl = targetMl,
             recentLogs = records
                 .sortedByDescending { it.startTime }
-                .map { WaterLogItem(it.volume.inMilliliters.roundToInt(), it.startTime) }
+                .map { WaterLogItem(it.volume.inMilliliters.roundToInt(), it.startTime) },
+            todayByHour = hourlyTotals(amounts, today, zoneId),
+            weekTotals = dailyTotals(amounts, today, zoneId)
         )
     }.stateIn(
         scope = viewModelScope,

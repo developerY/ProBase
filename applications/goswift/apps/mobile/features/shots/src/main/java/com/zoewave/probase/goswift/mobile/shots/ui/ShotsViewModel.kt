@@ -11,6 +11,8 @@ import com.zoewave.probase.goswift.data.caffeine.CaffeineIntakeRecord
 import com.zoewave.probase.goswift.data.caffeine.DeterministicCaffeineDecayEngine
 import com.zoewave.probase.goswift.data.caffeine.PharmacokineticConfig
 import com.zoewave.probase.goswift.data.caffeine.SanitizedCaffeineTrendPayload
+import com.zoewave.probase.goswift.data.stats.LogAmount
+import com.zoewave.probase.goswift.data.stats.dailyTotals
 import com.zoewave.probase.goswift.model.CaffeineShot
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.Flow
@@ -249,6 +251,14 @@ class ShotsViewModel private constructor(
             microdoseQuantumMg = prefs.microdoseQuantumMg.toInt(),
             estimatedRemainingMg = snapshot.estimatedRemainingMg,
             timelineSeries = snapshot.timelineSeries,
+            evaluatedAt = evalTime,
+            sleepThresholdMg = prefs.sleepThresholdMg,
+            weekTotals = dailyTotals(
+                logs = shots.filter { !it.isPlanned }
+                    .map { LogAmount(Instant.ofEpochMilli(it.timestamp), it.mg.toDouble()) },
+                today = today,
+                zoneId = zoneId
+            ),
             todayGroup = todayGroup,
             yesterdayCount = mappedYesterdayItems.size,
             yesterdayTotalMg = mappedYesterdayItems.sumOf { it.amountMg },

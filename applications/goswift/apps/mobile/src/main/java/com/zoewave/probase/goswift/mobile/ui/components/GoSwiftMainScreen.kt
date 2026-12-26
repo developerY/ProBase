@@ -26,6 +26,9 @@ import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDe
 import androidx.navigation3.ui.NavDisplay
 import com.zoewave.probase.goswift.features.main.navigation.GoSwiftDestination
 import com.zoewave.probase.goswift.mobile.ui.navigation.goSwiftNavEntryProvider
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 
 private fun destinationToKey(dest: GoSwiftDestination): String = when (dest) {
     GoSwiftDestination.Home -> "Home"
@@ -103,25 +106,25 @@ fun GoSwiftMainScreen(
                     currentDestination == GoSwiftDestination.HealthSync,
                 onClick = { navigateTo(GoSwiftDestination.Home) },
                 icon = { Icon(imageVector = Icons.Default.Home, contentDescription = "Live Fuel") },
-                label = { Text("Home") }
+                label = { NavLabel("Home") }
             )
             item(
                 selected = currentDestination == GoSwiftDestination.Schedule,
                 onClick = { navigateTo(GoSwiftDestination.Schedule) },
                 icon = { Icon(imageVector = Icons.AutoMirrored.Filled.List, contentDescription = "Schedule") },
-                label = { Text("Schedule") }
+                label = { NavLabel("Schedule") }
             )
             item(
                 selected = currentDestination == GoSwiftDestination.Log,
                 onClick = { navigateTo(GoSwiftDestination.Log) },
                 icon = { Icon(imageVector = Icons.Default.AddCircleOutline, contentDescription = "Log") },
-                label = { Text("Log") }
+                label = { NavLabel("Log") }
             )
             item(
                 selected = currentDestination == GoSwiftDestination.Settings,
                 onClick = { navigateTo(GoSwiftDestination.Settings) },
                 icon = { Icon(imageVector = Icons.Default.Settings, contentDescription = "Settings") },
-                label = { Text("Settings") }
+                label = { NavLabel("Settings") }
             )
         },
         modifier = Modifier.fillMaxSize()
@@ -143,5 +146,16 @@ fun GoSwiftMainScreen(
                 }
             )
         }
+    }
+}
+
+/** Four labels share the width of the phone, so their text stops growing at 150% to stay on one line. */
+@Composable
+private fun NavLabel(text: String) {
+    val density = LocalDensity.current
+    CompositionLocalProvider(
+        LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1.5f))
+    ) {
+        Text(text, maxLines = 1, softWrap = false)
     }
 }

@@ -3,6 +3,9 @@ package com.zoewave.probase.goswift.mobile.nutrition.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.zoewave.probase.goswift.data.NutritionRepository
+import com.zoewave.probase.goswift.data.stats.LogAmount
+import com.zoewave.probase.goswift.data.stats.dailyTotals
+import com.zoewave.probase.goswift.data.stats.hourlyTotals
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -44,10 +47,12 @@ class NutritionViewModel @Inject constructor(
     private fun getDailyNutritionFlow() = flow {
         val now = Instant.now()
         val zoneId = ZoneId.systemDefault()
-        val startOfDay = LocalDate.now(zoneId).atStartOfDay(zoneId).toInstant()
-        val records = nutritionRepository.getNutritionRecords(startOfDay, now)
+        val today = LocalDate.now(zoneId)
+        val startOfDay = today.atStartOfDay(zoneId).toInstant()
+        val weekStart = today.minusDays(6).atStartOfDay(zoneId).toInstant()
+        val records = nutritionRepository.getNutritionRecords(weekStart, now)
 
-        val logs = records
+        val weekLogs = records
             .filter { (it.energy?.inKilocalories ?: 0.0) > 0.0 || it.caffeine == null }
             .map {
                 MealLog(
@@ -59,7 +64,17 @@ class NutritionViewModel @Inject constructor(
             }
             .sortedByDescending { it.timestamp }
 
-        emit(NutritionUiState.Success(logs.sumOf { it.calories }, logs))
+        val logs = weekLogs.filter { it.timestamp >= startOfDay.toEpochMilli() }
+        val amounts = weekLogs.map { LogAmount(Instant.ofEpochMilli(it.timestamp), it.calories) }
+
+        emit(
+            NutritionUiState.Success(
+                dailyCalories = logs.sumOf { it.calories },
+                recentMeals = logs,
+                todayByHour = hourlyTotals(amounts, today, zoneId),
+                weekTotals = dailyTotals(amounts, today, zoneId)
+            )
+        )
     }
 
     fun onEvent(event: NutritionUiEvent) {

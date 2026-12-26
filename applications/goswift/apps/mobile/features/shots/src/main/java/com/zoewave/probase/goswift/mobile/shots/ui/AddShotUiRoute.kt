@@ -30,6 +30,12 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.zoewave.probase.goswift.features.main.graphics.DrinkCup
+import com.zoewave.probase.goswift.features.main.graphics.GraphicCaption
+import com.zoewave.probase.goswift.features.main.graphics.GraphicCard
+import com.zoewave.probase.goswift.features.main.graphics.GraphicHeader
+import com.zoewave.probase.goswift.features.main.graphics.GraphicsColors
+import com.zoewave.probase.goswift.features.main.graphics.MeterBar
 import com.zoewave.probase.goswift.mobile.shots.ui.components.CaffeineClock
 import com.zoewave.probase.goswift.mobile.shots.ui.components.ShotItem
 
@@ -83,6 +89,10 @@ fun AddShotScreen(
             halfLifeHours = uiState.halfLifeHours,
             modifier = Modifier.size(180.dp)
         )
+        GraphicCaption(
+            if (uiState.todayShots.isEmpty()) "Clock of today's caffeine. The hand shows the time now."
+            else "Each dot is a drink in the last 12 hours. Its trail pales as the caffeine wears off, up to now."
+        )
 
         Text(
             text = "Quick Beverage Presets",
@@ -100,7 +110,8 @@ fun AddShotScreen(
             presets.forEach { (name, mg) ->
                 AssistChip(
                     onClick = { onEvent(AddShotUiEvent.SelectPreset(name, mg)) },
-                    label = { Text("$name (${mg}mg)") }
+                    label = { Text("$name (${mg}mg)") },
+                    leadingIcon = { DrinkCup(fill = mg / presets.maxOf { it.second }.toFloat()) }
                 )
             }
         }
@@ -121,6 +132,26 @@ fun AddShotScreen(
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
+
+        val todayMg = uiState.todayShots.sumOf { it.mg }
+        val pendingMg = uiState.mg.toIntOrNull() ?: 0
+        val limitMg = uiState.dailyLimitMg.toInt()
+        val afterText = "${todayMg + pendingMg} of $limitMg mg"
+        GraphicCard {
+            GraphicHeader("Today after this drink", afterText)
+            MeterBar(
+                value = todayMg.toDouble(),
+                pending = pendingMg.toDouble(),
+                max = uiState.dailyLimitMg,
+                color = GraphicsColors.caffeine,
+                description = "Today after this drink: $afterText"
+            )
+            val overMg = todayMg + pendingMg - limitMg
+            GraphicCaption(
+                if (overMg > 0) "$overMg mg over your daily limit"
+                else "Solid: $todayMg mg logged. Pale: this drink, $pendingMg mg."
+            )
+        }
 
         val validMg = (uiState.mg.toIntOrNull() ?: 0) in 1..600
         Button(
