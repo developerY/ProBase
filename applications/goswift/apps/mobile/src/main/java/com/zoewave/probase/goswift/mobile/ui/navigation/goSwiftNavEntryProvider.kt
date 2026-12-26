@@ -28,10 +28,7 @@ fun goSwiftNavEntryProvider(
             SettingsUiRoute(onNavigateBack = onBack)
         }
         GoSwiftDestination.Log -> NavEntry(key) {
-            InputUiRoute(
-                onBack = onBack,
-                navTo = navigateTo
-            )
+            InputUiRoute()
         }
     }
 }

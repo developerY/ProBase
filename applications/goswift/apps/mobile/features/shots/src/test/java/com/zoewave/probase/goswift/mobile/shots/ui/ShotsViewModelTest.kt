@@ -26,7 +26,10 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
+import java.time.Clock
+import java.time.Duration
 import java.time.Instant
+import java.time.ZoneOffset
 import java.time.temporal.ChronoUnit
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -130,6 +133,24 @@ class ShotsViewModelTest {
 
         val afterDelete = viewModel.uiState.value as ShotsUiState.Success
         assertThat(afterDelete.shots).isEmpty()
+        job.cancel()
+    }
+
+    @Test
+    fun `refreshEstimate counts remaining caffeine down as time passes`() = runTest(testDispatcher) {
+        val loggedAt = Instant.parse("2026-12-25T12:00:00Z")
+        shotsFlow.value = listOf(CaffeineShot(id = "s1", mg = 100, timestamp = loggedAt.toEpochMilli()))
+        val viewModel = ShotsViewModel(repository, advisoryAiService)
+        viewModel.clock = Clock.fixed(loggedAt, ZoneOffset.UTC)
+        val job = launch { viewModel.uiState.collect {} }
+        advanceUntilIdle()
+
+        viewModel.clock = Clock.fixed(loggedAt.plus(Duration.ofHours(5)), ZoneOffset.UTC)
+        viewModel.refreshEstimate()
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value as ShotsUiState.Success
+        assertThat(state.estimatedRemainingMg).isWithin(0.01).of(50.0)
         job.cancel()
     }
 }

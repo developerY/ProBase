@@ -10,8 +10,10 @@ GoSwift is a non-medical mobile and Wear OS companion application designed for g
 
 ### 2.1 Caffeine, Hydration & Nutrition Logging
 * **REQ-1.1**: The system shall allow users to log caffeine intakes in milligrams (`1–600 mg`) with beverage/source labels and timestamps, as well as schedule future planned doses.
-* **REQ-1.2**: The system shall support deleting individual logged or planned doses and wiping all local caffeine logs via an explicit confirmation dialog in Settings.
+* **REQ-1.2**: The system shall support deleting individual logged or planned doses and wiping all local caffeine, water, and meal logs via an explicit confirmation dialog in Settings.
 * **REQ-1.3**: The system shall provide one-tap quick-log actions for caffeine, water, and meal calories across both Mobile (`Home` and `Log` tabs) and Wear OS (`Quick Log`).
+* **REQ-1.6**: Recent phone logs, log deletions, and the daily limit, half-life, sleep threshold, and water goal shall reach the paired watch. The body profile and Health Connect data shall not be sent.
+* **REQ-1.5**: Caffeine, water, and meals logged on Wear OS shall reach the paired phone, including logs made while the phone is out of range, without duplicates.
 * **REQ-1.4**: All Wear OS quick-log writes shall execute inside `NonCancellable` persistence blocks before popping navigation so swipe/back transitions never drop user entries.
 
 ### 2.2 Pharmacokinetic Decay & Reference Limit Calculator

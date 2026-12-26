@@ -24,6 +24,7 @@ data class AddShotUiState(
     val sourceName: String = "Espresso",
     val halfLifeHours: Double = 5.0,
     val microdoseQuantumMg: Int = 15,
+    val dailyLimitMg: Double = 400.0,
     val todayShots: List<CaffeineShot> = emptyList(),
     val lastLoggedMessage: String? = null
 )
@@ -48,6 +49,9 @@ class AddShotViewModel @Inject constructor(
     val uiState: StateFlow<AddShotUiState> = _uiState.asStateFlow()
 
     init {
+        viewModelScope.launch {
+            preferencesRepository.dailyLimitMg.collect { limit -> _uiState.update { it.copy(dailyLimitMg = limit) } }
+        }
         viewModelScope.launch {
             combine(
                 repository.getAllShots(),

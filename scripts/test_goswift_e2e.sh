@@ -518,6 +518,10 @@ check_junit_suite "HealthSyncViewModelTest" "HealthSyncViewModel Tests (GSP-002 
 check_junit_suite "ShotsViewModelTest|ScheduleViewModelTest" "Shots/Schedule ViewModel Tests (GSP-020 / GSP-021)"
 check_junit_suite "SettingsViewModelTest|PreferencesRepositoryTest" "Settings / DataStore Persistence Tests (GSP-011)"
 check_junit_suite "HealthConnectRepositoryTest|HealthRepositoryTest" "Health Connect Repository / 30-Day Clamp Tests (GSP-091)"
+check_junit_suite "LocalWellnessLogRepositoryTest" "Water/Meal Logging Without Health Connect Tests (GSP-105)"
+check_junit_suite "PhoneSnapshotTest" "Phone -> Watch Mirror Tests (GSP-107)"
+check_junit_suite "WatchLogTest" "Watch -> Phone Log Sync Tests (GSP-106)"
+check_junit_suite "WaterLogViewModelTest" "Water Tab ViewModel Tests (GSP-105)"
 check_junit_suite "ShotRepositoryTest|ShotDaoTest" "Room v1 Persistence Tests (GSP-013 / GSP-091)"
 if [[ "$WITH_AI_ADVISORY" -eq 1 ]]; then
   check_junit_suite "CaffeineAdvisoryAiServiceTest|AdvisoryPrivacyWallTest|DeterministicAdvisoryFallbackTest" "Bounded AI Fallback & Privacy Wall Tests (GSP-040 / GSP-091)"
@@ -832,10 +836,11 @@ fi
 
 DB_FILE=$(find "$GOSWIFT_ROOT/database" -name "GoSwiftDatabase.kt" 2>/dev/null | head -n 1 || true)
 if [[ -n "$DB_FILE" && -f "$DB_FILE" ]]; then
-  if grep -qE 'version\s*=\s*1\b' "$DB_FILE"; then
-    pass "GSP-013: GoSwiftDatabase remains at clean v1 (version = 1, no unnecessary pre-release migration)"
+  DB_VERSION=$(grep -oE 'version\s*=\s*[0-9]+' "$DB_FILE" | grep -oE '[0-9]+' | head -n 1)
+  if [[ "$DB_VERSION" == "2" ]] && grep -qE 'AutoMigration\(from = 1, to = 2\)' "$DB_FILE"; then
+    pass "GSP-013: GoSwiftDatabase v2 keeps existing logs through the 1 -> 2 migration"
   else
-    warn "GSP-013: GoSwiftDatabase version is not 1 (verify intentional for unreleased v1)"
+    fail "GSP-013: Expected GoSwiftDatabase version 2 with AutoMigration(from = 1, to = 2), found version ${DB_VERSION:-unknown}"
   fi
 fi
 
@@ -877,6 +882,31 @@ if [[ -n "$HC_UI_LEAKS" ]]; then
   echo "$HC_UI_LEAKS" | head -n 10 | sed 's/^/         | /'
 else
   pass "GSP-031: Zero direct HealthConnectClient data calls in $MOBILE_DIR/features/ (isolated to data/)"
+fi
+
+# Shared health modules read Health Connect without handling a missing permission (crashed Log -> Water)
+SHARED_HC_USE=$(grep -rnE 'project\(":features:health[:"]' "$MOBILE_DIR" --include=build.gradle.kts --exclude-dir=build || true)
+if [[ -n "$SHARED_HC_USE" ]]; then
+  fail "GSP-105: GoSwift mobile depends on shared :features:health modules (they crash without Health Connect permission):"
+  echo "$SHARED_HC_USE" | sed 's/^/         | /'
+else
+  pass "GSP-105: Water and meal logging use GoSwift's own Room-backed repositories"
+fi
+
+# Watch -> phone sync: the phone listener path must match the path the watch writes
+SYNC_PREFIX=$(grep -oE 'PATH_PREFIX = "[^"]+"' "$GOSWIFT_ROOT/data/src/main/java/com/zoewave/probase/goswift/data/sync/WatchLog.kt" 2>/dev/null | cut -d'"' -f2)
+if [[ -n "$SYNC_PREFIX" ]] && grep -q "android:pathPrefix=\"$SYNC_PREFIX\"" "$MOBILE_DIR/src/main/AndroidManifest.xml"; then
+  pass "GSP-106: Phone listens on the path the watch writes ($SYNC_PREFIX)"
+else
+  fail "GSP-106: Watch log path '$SYNC_PREFIX' does not match a listener pathPrefix in the phone manifest"
+fi
+
+# Phone -> watch sync: the watch listener path must match the path the phone writes
+STATE_PATH=$(grep -oE 'const val PATH = "[^"]+"' "$GOSWIFT_ROOT/data/src/main/java/com/zoewave/probase/goswift/data/sync/PhoneSnapshot.kt" 2>/dev/null | cut -d'"' -f2)
+if [[ -n "$STATE_PATH" ]] && grep -q "android:pathPrefix=\"$STATE_PATH\"" "$GOSWIFT_ROOT/apps/wear/src/main/AndroidManifest.xml"; then
+  pass "GSP-107: Watch listens on the path the phone writes ($STATE_PATH)"
+else
+  fail "GSP-107: Phone snapshot path '$STATE_PATH' does not match a listener pathPrefix in the watch manifest"
 fi
 
 # Verify 30-day lookback clamping guard exists in data layer (GSP-032)

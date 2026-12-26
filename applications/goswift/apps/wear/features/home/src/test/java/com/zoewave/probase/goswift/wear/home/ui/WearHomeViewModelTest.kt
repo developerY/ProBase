@@ -54,6 +54,8 @@ class WearHomeViewModelTest {
     @Before
     fun setup() {
         Dispatchers.setMain(testDispatcher)
+        every { hydrationRepository.observeLocalLogCount() } returns flowOf(1)
+        every { nutritionRepository.observeLocalLogCount() } returns flowOf(1)
         every { preferencesRepository.dailyLimitMg } returns flowOf(400.0)
         every { preferencesRepository.halfLifeHours } returns flowOf(5.0)
         every { preferencesRepository.sleepThresholdMg } returns flowOf(50.0)

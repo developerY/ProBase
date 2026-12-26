@@ -45,6 +45,7 @@ import com.zoewave.probase.goswift.data.caffeine.ReferenceLimitSuggestion
 import com.zoewave.probase.goswift.data.caffeine.UserCalculatorProfile
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import com.zoewave.probase.goswift.features.main.graphics.SplitRow
 
 object CalculatorProfileTestTags {
     const val UNIT_METRIC = "unit_system_metric"
@@ -372,11 +373,7 @@ fun CalculatorProfileSection(
                         color = MaterialTheme.colorScheme.secondary
                     )
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.Bottom,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
+                    SplitRow {
                         Text(
                             text = "${suggestion.suggestedDailyLimitMg.roundToInt()} mg / day",
                             style = monoNumericStyle,

@@ -2,6 +2,8 @@ package com.zoewave.probase.goswift.mobile.settings.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.zoewave.probase.goswift.data.HydrationRepository
+import com.zoewave.probase.goswift.data.NutritionRepository
 import com.zoewave.probase.goswift.data.PreferencesRepository
 import com.zoewave.probase.goswift.data.ShotRepository
 import com.zoewave.probase.goswift.data.ThemeMode
@@ -65,9 +67,13 @@ data class SettingsUiState(
     val grantedHealthPermissionCount: Int = 0,
     val requiredHealthPermissions: Set<String> = emptySet(),
     val loggedShotCount: Int = 0,
+    val loggedWaterCount: Int = 0,
+    val loggedMealCount: Int = 0,
     val exportJsonPayload: String? = null,
     val toastMessage: String? = null
-)
+) {
+    val hasLocalLogs: Boolean get() = loggedShotCount + loggedWaterCount + loggedMealCount > 0
+}
 
 @HiltViewModel
 class SettingsViewModel private constructor(
@@ -75,6 +81,8 @@ class SettingsViewModel private constructor(
     private val themeRepository: ThemeRepository,
     private val preferencesRepository: PreferencesRepository,
     private val healthRepository: HealthRepository?,
+    private val hydrationRepository: HydrationRepository?,
+    private val nutritionRepository: NutritionRepository?,
     @Suppress("UNUSED_PARAMETER") constructorTag: Int
 ) : ViewModel() {
 
@@ -83,12 +91,16 @@ class SettingsViewModel private constructor(
         shotRepository: ShotRepository,
         themeRepository: ThemeRepository,
         preferencesRepository: PreferencesRepository,
-        healthRepository: HealthRepository
+        healthRepository: HealthRepository,
+        hydrationRepository: HydrationRepository,
+        nutritionRepository: NutritionRepository
     ) : this(
         shotRepository = shotRepository,
         themeRepository = themeRepository,
         preferencesRepository = preferencesRepository,
         healthRepository = healthRepository,
+        hydrationRepository = hydrationRepository,
+        nutritionRepository = nutritionRepository,
         constructorTag = 0
     )
 
@@ -101,6 +113,8 @@ class SettingsViewModel private constructor(
         themeRepository = themeRepository,
         preferencesRepository = preferencesRepository,
         healthRepository = null,
+        hydrationRepository = null,
+        nutritionRepository = null,
         constructorTag = 1
     )
 
@@ -162,6 +176,8 @@ class SettingsViewModel private constructor(
                         grantedHealthPermissionCount = current.grantedHealthPermissionCount,
                         requiredHealthPermissions = current.requiredHealthPermissions,
                         loggedShotCount = current.loggedShotCount,
+                        loggedWaterCount = current.loggedWaterCount,
+                        loggedMealCount = current.loggedMealCount,
                         exportJsonPayload = current.exportJsonPayload,
                         toastMessage = current.toastMessage
                     )
@@ -172,6 +188,21 @@ class SettingsViewModel private constructor(
         viewModelScope.launch {
             shotRepository.getAllShots().collect { shots ->
                 _uiState.update { it.copy(loggedShotCount = shots.size) }
+            }
+        }
+
+        hydrationRepository?.let { repo ->
+            viewModelScope.launch {
+                repo.observeLocalLogCount().collect { count ->
+                    _uiState.update { it.copy(loggedWaterCount = count) }
+                }
+            }
+        }
+        nutritionRepository?.let { repo ->
+            viewModelScope.launch {
+                repo.observeLocalLogCount().collect { count ->
+                    _uiState.update { it.copy(loggedMealCount = count) }
+                }
             }
         }
 
@@ -318,7 +349,9 @@ class SettingsViewModel private constructor(
     fun deleteAllLogs() {
         viewModelScope.launch {
             shotRepository.deleteAllShots()
-            _uiState.update { it.copy(toastMessage = "Deleted all local caffeine logs") }
+            hydrationRepository?.deleteAllLocalLogs()
+            nutritionRepository?.deleteAllLocalLogs()
+            _uiState.update { it.copy(toastMessage = "Deleted all local logs") }
         }
     }
 

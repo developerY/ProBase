@@ -16,6 +16,7 @@ android {
 dependencies {
     implementation(project(":core:ui"))
     implementation(project(":core:util"))
+    implementation(project(":applications:goswift:data"))
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.androidx.compose.material3)
 }

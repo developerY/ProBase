@@ -40,9 +40,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
@@ -50,7 +52,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import com.zoewave.probase.goswift.features.main.graphics.GraphicCaption
+import com.zoewave.probase.goswift.features.main.graphics.GraphicsColors
+import com.zoewave.probase.goswift.features.main.graphics.MeterBar
+import com.zoewave.probase.goswift.mobile.shots.ui.components.CaffeineFadeCard
+import kotlinx.coroutines.delay
 import java.util.Locale
+import com.zoewave.probase.goswift.features.main.graphics.SplitRow
+import com.zoewave.probase.goswift.features.main.graphics.StackingRow
+import com.zoewave.probase.goswift.features.main.graphics.isLargeText
+
+private const val ESTIMATE_REFRESH_MILLIS = 30_000L
 
 @Composable
 fun HomeUiRoute(
@@ -58,9 +73,17 @@ fun HomeUiRoute(
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val lifecycleOwner = LocalLifecycleOwner.current
 
-    LaunchedEffect(Unit) {
-        viewModel.refreshTelemetry()
+    // Caffeine decays continuously: re-evaluate on resume, then regularly while visible
+    LaunchedEffect(lifecycleOwner, viewModel) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            viewModel.refreshTelemetry()
+            while (true) {
+                viewModel.refreshEstimate()
+                delay(ESTIMATE_REFRESH_MILLIS)
+            }
+        }
     }
 
     HomeUiScreen(
@@ -172,6 +195,7 @@ fun HomeUiScreen(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(
+                    modifier = Modifier.weight(1f).padding(end = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
@@ -235,11 +259,7 @@ fun HomeUiScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+                SplitRow {
                     Text(
                         text = "Estimated caffeine remaining",
                         style = MaterialTheme.typography.labelMedium,
@@ -253,6 +273,7 @@ fun HomeUiScreen(
                     )
                 }
 
+                val ringSize = if (isLargeText()) 230.dp else 160.dp
                 val safeLimit = uiState.limitMg.coerceAtLeast(1.0)
                 val progress = (uiState.remainingMg / safeLimit).coerceIn(0.0, 1.0).toFloat()
                 val formattedRemaining = String.format(Locale.US, "%.1f", uiState.remainingMg)
@@ -260,15 +281,16 @@ fun HomeUiScreen(
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .size(180.dp)
+                        .size(ringSize + 20.dp)
                         .semantics {
                             contentDescription =
                                 "Caffeine Remaining Ring: $formattedRemaining milligrams estimated remaining out of ${uiState.limitMg.toInt()} milligrams daily limit"
                         }
                 ) {
                     val trackColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                    val arcColor = Color(0xFFFF6F61)
-                    Canvas(modifier = Modifier.size(160.dp)) {
+                    val arcColor = GraphicsColors.caffeine
+                    val thresholdColor = MaterialTheme.colorScheme.onSurface
+                    Canvas(modifier = Modifier.size(ringSize)) {
                         drawArc(
                             color = trackColor,
                             startAngle = 135f,
@@ -283,6 +305,16 @@ fun HomeUiScreen(
                             useCenter = false,
                             style = Stroke(width = 16.dp.toPx(), cap = StrokeCap.Round)
                         )
+                        // Sleep threshold tick across the ring
+                        val thresholdShare = (uiState.sleepThresholdMg / safeLimit).coerceIn(0.0, 1.0).toFloat()
+                        rotate(degrees = 135f + 270f * thresholdShare) {
+                            drawLine(
+                                color = thresholdColor,
+                                start = Offset(center.x + size.width / 2 - 11.dp.toPx(), center.y),
+                                end = Offset(center.x + size.width / 2 + 11.dp.toPx(), center.y),
+                                strokeWidth = 2.dp.toPx()
+                            )
+                        }
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
@@ -301,10 +333,11 @@ fun HomeUiScreen(
                     }
                 }
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
+                GraphicCaption(
+                    "Full ring = your ${uiState.limitMg.toInt()} mg limit. The line marks ${uiState.sleepThresholdMg.toInt()} mg, your sleep threshold."
+                )
+
+                SplitRow {
                     Column {
                         Text(
                             text = "Sleep Readiness (<${uiState.sleepThresholdMg.toInt()} mg)",
@@ -318,7 +351,7 @@ fun HomeUiScreen(
                             fontWeight = FontWeight.SemiBold
                         )
                     }
-                    Column(horizontalAlignment = Alignment.End) {
+                    Column(horizontalAlignment = if (isLargeText()) Alignment.Start else Alignment.End) {
                         Text(
                             text = "Half-life",
                             style = MaterialTheme.typography.labelSmall,
@@ -335,6 +368,14 @@ fun HomeUiScreen(
             }
         }
 
+        CaffeineFadeCard(
+            title = "How your caffeine fades",
+            points = uiState.timelineSeries.filter { it.timestamp >= uiState.evaluatedAt },
+            now = uiState.evaluatedAt,
+            currentRemainingMg = uiState.remainingMg,
+            sleepThresholdMg = uiState.sleepThresholdMg
+        )
+
         // Quick-Log Strip
         val quantumInt = uiState.microdoseQuantumMg.toInt()
         Text(
@@ -343,10 +384,7 @@ fun HomeUiScreen(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontFamily = FontFamily.Monospace
         )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
+        StackingRow(spacing = 10.dp) {
             Button(
                 onClick = { onLogIntake(uiState.microdoseQuantumMg, "Microdose") },
                 modifier = Modifier.weight(1f),
@@ -420,7 +458,7 @@ fun HomeUiScreen(
             fontFamily = FontFamily.Monospace
         )
 
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+        StackingRow(spacing = 12.dp) {
             // Today's Caffeine Total Card
             Surface(
                 color = MaterialTheme.colorScheme.surfaceContainer,
@@ -454,6 +492,12 @@ fun HomeUiScreen(
                             modifier = Modifier.padding(bottom = 4.dp)
                         )
                     }
+                    MeterBar(
+                        value = uiState.dailyConsumedMg,
+                        max = uiState.limitMg,
+                        color = GraphicsColors.caffeine,
+                        description = "${uiState.dailyConsumedMg.toInt()} of ${uiState.limitMg.toInt()} mg caffeine today"
+                    )
                     Text(
                         text = "Your configured daily limit",
                         style = MaterialTheme.typography.labelSmall,
@@ -497,6 +541,12 @@ fun HomeUiScreen(
                             modifier = Modifier.padding(bottom = 4.dp)
                         )
                     }
+                    MeterBar(
+                        value = uiState.hydrationMl,
+                        max = safeHydrationTarget.toDouble(),
+                        color = GraphicsColors.water,
+                        description = "$hydrationPct% of daily water target"
+                    )
                     Text(
                         text = "$hydrationPct% of daily water target",
                         style = MaterialTheme.typography.labelSmall,
@@ -506,7 +556,7 @@ fun HomeUiScreen(
             }
         }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+        StackingRow(spacing = 12.dp) {
             // Heart Rate & HRV Card
             Surface(
                 color = MaterialTheme.colorScheme.surfaceContainer,

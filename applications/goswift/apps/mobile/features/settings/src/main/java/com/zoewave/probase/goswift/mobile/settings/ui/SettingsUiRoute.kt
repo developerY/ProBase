@@ -71,6 +71,11 @@ import com.zoewave.probase.goswift.data.caffeine.BodyMeasurementConverter
 import com.zoewave.probase.goswift.data.caffeine.MeasurementUnitSystem
 import java.util.Locale
 import kotlin.math.roundToInt
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material3.FilterChip
+import com.zoewave.probase.goswift.features.main.graphics.SplitRow
+import com.zoewave.probase.goswift.features.main.graphics.isLargeText
 
 private const val PRIVACY_POLICY_URL =
     "https://github.com/developerY/ProBase/blob/main/applications/goswift/Docs/PlayStore/Legal/PRIVACY_POLICY.md"
@@ -172,7 +177,7 @@ fun SettingsUiRoute(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun SettingsUiScreen(
     uiState: SettingsUiState,
@@ -203,7 +208,7 @@ fun SettingsUiScreen(
             title = { Text("Delete All Local Logs?") },
             text = {
                 Text(
-                    "This permanently deletes all ${uiState.loggedShotCount} caffeine intake entries stored in GoSwift on this device. Records previously written to Health Connect can be managed in Android Health Connect settings."
+                    "This permanently deletes all caffeine (${uiState.loggedShotCount}), water (${uiState.loggedWaterCount}) and meal (${uiState.loggedMealCount}) entries stored in GoSwift on this device. Records previously written to Health Connect can be managed in Android Health Connect settings."
                 )
             },
             confirmButton = {
@@ -233,11 +238,7 @@ fun SettingsUiScreen(
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
         // Header
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        SplitRow {
             Column {
                 Text(
                     text = "HUMMINGBIRD FUEL",
@@ -303,19 +304,32 @@ fun SettingsUiScreen(
                     ThemeMode.DARK to "Dark",
                     ThemeMode.LIGHT to "Light"
                 )
-                SingleChoiceSegmentedButtonRow(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp)
-                ) {
-                    themeModes.forEachIndexed { index, (mode, label) ->
-                        SegmentedButton(
-                            selected = uiState.themeMode == mode,
-                            onClick = { onUpdateThemeMode(mode) },
-                            shape = SegmentedButtonDefaults.itemShape(index = index, count = themeModes.size),
-                            modifier = Modifier.heightIn(min = 48.dp)
-                        ) {
-                            Text(label)
+                if (isLargeText()) {
+                    // Three segments side by side are too narrow for large labels
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        themeModes.forEach { (mode, label) ->
+                            FilterChip(
+                                selected = uiState.themeMode == mode,
+                                onClick = { onUpdateThemeMode(mode) },
+                                label = { Text(label) }
+                            )
+                        }
+                    }
+                } else {
+                    SingleChoiceSegmentedButtonRow(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                    ) {
+                        themeModes.forEachIndexed { index, (mode, label) ->
+                            SegmentedButton(
+                                selected = uiState.themeMode == mode,
+                                onClick = { onUpdateThemeMode(mode) },
+                                shape = SegmentedButtonDefaults.itemShape(index = index, count = themeModes.size),
+                                modifier = Modifier.heightIn(min = 48.dp)
+                            ) {
+                                Text(label)
+                            }
                         }
                     }
                 }
@@ -347,7 +361,7 @@ fun SettingsUiScreen(
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 // Daily Caffeine Limit (50..600 mg)
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    SplitRow {
                         Text(
                             text = "Daily Caffeine Limit",
                             style = MaterialTheme.typography.labelLarge,
@@ -370,7 +384,7 @@ fun SettingsUiScreen(
 
                 // Elimination Half-Life (2.0..10.0 h)
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    SplitRow {
                         Text(
                             text = "Elimination Half-Life",
                             style = MaterialTheme.typography.labelLarge,
@@ -399,7 +413,7 @@ fun SettingsUiScreen(
 
                 // Sleep Readiness Threshold (15..100 mg)
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    SplitRow {
                         Text(
                             text = "Sleep Readiness Threshold",
                             style = MaterialTheme.typography.labelLarge,
@@ -428,7 +442,7 @@ fun SettingsUiScreen(
 
                 // Daily Hydration Target (1500..4000 mL)
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    SplitRow {
                         Text(
                             text = "Daily Hydration Goal",
                             style = MaterialTheme.typography.labelLarge,
@@ -456,7 +470,7 @@ fun SettingsUiScreen(
 
                 // Microdose Quantum
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    SplitRow {
                         Text(
                             text = "Quick Microdose Preset",
                             style = MaterialTheme.typography.labelLarge,
@@ -469,13 +483,15 @@ fun SettingsUiScreen(
                             fontWeight = FontWeight.Bold
                         )
                     }
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        MicrodoseQuantum.entries.forEach { quantum ->
-                            QuantumChip(
-                                label = quantum.label,
-                                selected = uiState.microdoseQuantum == quantum,
-                                onClick = { onUpdateMicrodoseQuantum(quantum.mgText) }
-                            )
+                    MicrodoseQuantum.entries.chunked(if (isLargeText()) 2 else 4).forEach { quantums ->
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            quantums.forEach { quantum ->
+                                QuantumChip(
+                                    label = quantum.label,
+                                    selected = uiState.microdoseQuantum == quantum,
+                                    onClick = { onUpdateMicrodoseQuantum(quantum.mgText) }
+                                )
+                            }
                         }
                     }
                 }
@@ -665,7 +681,7 @@ fun SettingsUiScreen(
 
                 OutlinedButton(
                     onClick = { showDeleteConfirmDialog = true },
-                    enabled = uiState.loggedShotCount > 0,
+                    enabled = uiState.hasLocalLogs,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                     shape = RoundedCornerShape(12.dp)
                 ) {
@@ -673,13 +689,13 @@ fun SettingsUiScreen(
                         Icon(
                             imageVector = Icons.Default.DeleteForever,
                             contentDescription = null,
-                            tint = if (uiState.loggedShotCount > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                            tint = if (uiState.hasLocalLogs) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(18.dp)
                         )
                         Text(
                             text = "Delete All Local Logs",
                             style = MaterialTheme.typography.labelLarge,
-                            color = if (uiState.loggedShotCount > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = if (uiState.hasLocalLogs) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -743,11 +759,7 @@ fun SettingsUiScreen(
 
 @Composable
 fun SectionHeader(title: String, subtitle: String) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
+    SplitRow {
         Text(
             text = title,
             style = MaterialTheme.typography.labelSmall,

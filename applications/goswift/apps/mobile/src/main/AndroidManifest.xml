@@ -60,6 +60,19 @@
             </intent-filter>
         </activity-alias>
 
+        <!-- Receives caffeine, water and meal logs from the GoSwift watch app -->
+        <service
+            android:name=".sync.WatchLogListenerService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.DATA_CHANGED" />
+                <data
+                    android:host="*"
+                    android:pathPrefix="/goswift/log/"
+                    android:scheme="wear" />
+            </intent-filter>
+        </service>
+
     </application>
 
 </manifest>

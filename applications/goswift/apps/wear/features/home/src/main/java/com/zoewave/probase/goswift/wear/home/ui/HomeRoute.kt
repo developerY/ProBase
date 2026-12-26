@@ -1,13 +1,18 @@
 package com.zoewave.probase.goswift.wear.home.ui
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -97,6 +102,7 @@ fun HomeDashboard(
                         colors = CardDefaults.cardColors()
                     ) {
                         Text("Water: ${uiState.hydrationMl} / ${uiState.hydrationTargetMl} mL")
+                        WatchMeter(uiState.hydrationMl, uiState.hydrationTargetMl, WaterColor)
                     }
                 }
                 item {
@@ -157,6 +163,25 @@ fun CaffeineChip(
                 text = "Today $dailyConsumedMg/$dailyLimitMg mg • $sleepReadyLabel",
                 style = MaterialTheme.typography.labelSmall
             )
+            WatchMeter(dailyConsumedMg, dailyLimitMg, CaffeineColor)
+        }
+    }
+}
+
+// Same colours as the phone's dark theme (GraphicsColors)
+private val CaffeineColor = Color(0xFFF0655A)
+private val WaterColor = Color(0xFF3987E5)
+
+/** Decorative: the same numbers are always written above it. */
+@Composable
+private fun WatchMeter(value: Int, max: Int, color: Color) {
+    Canvas(Modifier.fillMaxWidth().padding(top = 6.dp).height(6.dp)) {
+        val inset = size.height / 2
+        val track = size.width - size.height
+        val share = (value.toFloat() / max.coerceAtLeast(1)).coerceIn(0f, 1f)
+        drawLine(color.copy(alpha = 0.3f), Offset(inset, inset), Offset(inset + track, inset), size.height, StrokeCap.Round)
+        if (share > 0f) {
+            drawLine(color, Offset(inset, inset), Offset(inset + track * share, inset), size.height, StrokeCap.Round)
         }
     }
 }

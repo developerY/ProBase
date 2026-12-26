@@ -2,7 +2,6 @@ package com.zoewave.probase.goswift.mobile.shots.ui
 
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -49,6 +48,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -57,11 +57,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -69,8 +65,23 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import com.zoewave.probase.goswift.features.main.graphics.BarChartCard
+import com.zoewave.probase.goswift.features.main.graphics.GraphicCaption
+import com.zoewave.probase.goswift.features.main.graphics.GraphicCard
+import com.zoewave.probase.goswift.features.main.graphics.GraphicHeader
+import com.zoewave.probase.goswift.features.main.graphics.GraphicsColors
+import com.zoewave.probase.goswift.features.main.graphics.MeterBar
+import com.zoewave.probase.goswift.features.main.graphics.weekBars
+import com.zoewave.probase.goswift.mobile.shots.ui.components.CaffeineFadeCard
 import com.zoewave.probase.goswift.data.caffeine.AdvisorySummaryResult
 import com.zoewave.probase.goswift.data.caffeine.TelemetryPoint
+import kotlinx.coroutines.delay
+import com.zoewave.probase.goswift.features.main.graphics.SplitRow
+
+private const val ESTIMATE_REFRESH_MILLIS = 30_000L
 
 @Composable
 fun ShotsUiRoute(
@@ -78,6 +89,17 @@ fun ShotsUiRoute(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    // Caffeine decays continuously: re-evaluate on resume, then regularly while visible
+    LaunchedEffect(lifecycleOwner, viewModel) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                viewModel.refreshEstimate()
+                delay(ESTIMATE_REFRESH_MILLIS)
+            }
+        }
+    }
 
     ShotsUiScreen(
         uiState = uiState,
@@ -148,11 +170,7 @@ fun ShotsUiScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // 1. Header
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            SplitRow {
                 Column {
                     Text(
                         text = "GoSwift Schedule",
@@ -183,13 +201,38 @@ fun ShotsUiScreen(
             }
 
             // 2. 24-Hour Decay Curve Card
-            if (success.timelineSeries.isNotEmpty()) {
-                DecaySparklineCard(
-                    points = success.timelineSeries,
-                    dailyLimitMg = success.dailyLimitMg,
-                    currentRemainingMg = success.estimatedRemainingMg
+            CaffeineFadeCard(
+                title = "Caffeine in your body, 24 hours",
+                points = success.timelineSeries,
+                now = success.evaluatedAt,
+                currentRemainingMg = success.estimatedRemainingMg,
+                sleepThresholdMg = success.sleepThresholdMg
+            )
+
+            GraphicCard {
+                GraphicHeader(
+                    title = "Today against your limit",
+                    value = "${success.dailyConsumedMg.toInt()} of ${success.dailyLimitMg.toInt()} mg"
                 )
+                MeterBar(
+                    value = success.dailyConsumedMg,
+                    max = success.dailyLimitMg,
+                    color = GraphicsColors.caffeine,
+                    description = "${success.dailyConsumedMg.toInt()} of ${success.dailyLimitMg.toInt()} mg logged today"
+                )
+                val leftMg = success.dailyLimitMg.toInt() - success.dailyConsumedMg.toInt()
+                GraphicCaption(if (leftMg >= 0) "$leftMg mg left before your limit" else "${-leftMg} mg over your limit")
             }
+
+            BarChartCard(
+                title = "Caffeine, last 7 days",
+                bars = weekBars(success.weekTotals),
+                unit = "mg",
+                color = GraphicsColors.caffeine,
+                initialSelection = success.weekTotals.lastIndex,
+                reference = success.dailyLimitMg,
+                referenceName = "Daily limit"
+            )
 
             // 3. Trend Advisory Card
             if (success.advisoryResult != null && success.advisoryResult !is AdvisorySummaryResult.DisabledByUser) {
@@ -441,128 +484,6 @@ fun ShotsUiScreen(
 }
 
 @Composable
-private fun DecaySparklineCard(
-    points: List<TelemetryPoint>,
-    dailyLimitMg: Double,
-    currentRemainingMg: Double
-) {
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "24H CLEARANCE CURVE (-12H TO +12H)",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontFamily = FontFamily.Monospace
-                )
-                Text(
-                    text = "Now: ${String.format(java.util.Locale.US, "%.1f", currentRemainingMg)} mg",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontFamily = FontFamily.Monospace,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-
-            val maxY = maxOf(
-                dailyLimitMg * 0.6,
-                points.maxOfOrNull { it.estimatedRemainingMg } ?: 100.0,
-                60.0
-            )
-            val pastColor = Color(0xFFFF6F61)
-            val futureColor = MaterialTheme.colorScheme.secondary
-            val axisColor = MaterialTheme.colorScheme.outlineVariant
-
-            Canvas(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(90.dp)
-            ) {
-                if (points.size < 2) return@Canvas
-                val stepX = size.width / (points.size - 1).toFloat()
-                val midX = size.width / 2f
-
-                // Baseline & "Now" vertical marker
-                drawLine(
-                    color = axisColor,
-                    start = Offset(0f, size.height),
-                    end = Offset(size.width, size.height),
-                    strokeWidth = 1.dp.toPx()
-                )
-                drawLine(
-                    color = axisColor,
-                    start = Offset(midX, 0f),
-                    end = Offset(midX, size.height),
-                    strokeWidth = 1.dp.toPx()
-                )
-
-                val pastPath = Path()
-                val futurePath = Path()
-                var startedFuture = false
-
-                points.forEachIndexed { idx, pt ->
-                    val x = idx * stepX
-                    val ratio = (pt.estimatedRemainingMg / maxY).coerceIn(0.0, 1.0).toFloat()
-                    val y = size.height - (ratio * (size.height - 8.dp.toPx()))
-                    if (!pt.includesPlanned) {
-                        if (idx == 0) pastPath.moveTo(x, y) else pastPath.lineTo(x, y)
-                    } else {
-                        if (!startedFuture) {
-                            if (idx > 0) {
-                                val prev = points[idx - 1]
-                                val prevRatio = (prev.estimatedRemainingMg / maxY).coerceIn(0.0, 1.0).toFloat()
-                                val prevY = size.height - (prevRatio * (size.height - 8.dp.toPx()))
-                                futurePath.moveTo((idx - 1) * stepX, prevY)
-                                futurePath.lineTo(x, y)
-                            } else {
-                                futurePath.moveTo(x, y)
-                            }
-                            startedFuture = true
-                        } else {
-                            futurePath.lineTo(x, y)
-                        }
-                    }
-                }
-
-                drawPath(
-                    path = pastPath,
-                    color = pastColor,
-                    style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round)
-                )
-                if (startedFuture) {
-                    drawPath(
-                        path = futurePath,
-                        color = futureColor,
-                        style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
-                    )
-                }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text("-12h Logged", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("Now", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface)
-                Text("+12h Projected", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
-            }
-        }
-    }
-}
-
-@Composable
 private fun ExpandableHistorySection(
     title: String,
     subtitle: String,
@@ -640,7 +561,10 @@ private fun LogCaffeineDialog(
         onDismissRequest = onDismiss,
         title = { Text("Log Caffeine Intake") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -651,7 +575,7 @@ private fun LogCaffeineDialog(
                                 sourceName = label
                                 mgText = presetMg.toString()
                             },
-                            label = { Text("$label (${presetMg}mg)") }
+                            label = { Text("$label (${presetMg}mg)", Modifier.padding(vertical = 4.dp)) }
                         )
                     }
                 }
@@ -673,10 +597,7 @@ private fun LogCaffeineDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(
                         selected = !isPlanned,
                         onClick = { isPlanned = false },
@@ -716,6 +637,7 @@ private fun LogCaffeineDialog(
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DoseCard(
     dose: DoseCardItem,
@@ -728,12 +650,8 @@ fun DoseCard(
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SplitRow {
+                FlowRow(itemVerticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Surface(
                         color = Color(dose.accentColorHex).copy(alpha = 0.2f),
                         shape = CircleShape,

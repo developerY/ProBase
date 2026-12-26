@@ -1,10 +1,11 @@
 # Google Play Data Safety Form Answers
 
-**Last Updated:** 2026-12-23
+**Last Updated:** 2026-12-25
 **Target Release:** `v0.1.0-alpha01` (Mobile `versionCode = 1001`, Wear OS `versionCode = 2001`)
 
 1. **Does your app collect or share any of the required user data types?**
-   **No.** GoSwift is a local-first application that stores and processes user logs, preferences, optional Reference Limit Calculator inputs (age, weight, height), and Health Connect records exclusively on the user's device.
+   **No.** GoSwift is a local-first application that stores and processes user logs, preferences, optional Reference Limit Calculator inputs (age, weight, height), and Health Connect records exclusively on the user's own devices.
+   - Caffeine, water, and meals logged on the watch are sent to the user's paired phone, and the phone sends recent logs plus the caffeine limit, half-life, sleep threshold, and water goal to the watch, through Google's Wear OS Data Layer. The body profile and other Health Connect data are not sent. If Bluetooth is unavailable this may be relayed by Google's servers with end-to-end encryption, so it is not readable by ZoeWave or Google.
    - In `v0.1.0-alpha01` Open Testing, the 7-day trend summary runs **100% on-device** (`DeterministicAdvisoryFallback`) with zero network transmission.
    - Even when an optional future Cloud AI provider is bound, a compile-time `SanitizedCaffeineContext` Privacy Wall restricts payloads to anonymous numeric caffeine aggregates (stripped of PII, account identifiers, calculator profile fields, and all Health Connect records). Because no personal, identifiable, or Health Connect data is transmitted off-device, GoSwift does not "collect" or "share" required user data types under Google Play's Data Safety definition.
 
@@ -13,7 +14,7 @@
 
 3. **Do you provide a way for users to request that their data be deleted?**
    **Yes.** Because GoSwift stores data exclusively on-device with Android cloud backups disabled (`android:allowBackup="false"` and explicit `database` + `datastore/` exclusion rules), users have immediate self-service deletion:
-   - **In-App One-Tap Wipe:** Open **Settings → Delete All Local Logs** to permanently erase all local Room caffeine logs.
+   - **In-App One-Tap Wipe:** Open **Settings → Delete All Local Logs** to permanently erase all local Room caffeine, water, and meal logs.
    - **Per-Entry Deletion:** Delete individual caffeine entries directly from the **Schedule** timeline.
    - **System Storage Wipe / Uninstall:** Clear app storage in **Android Settings → Apps → GoSwift → Storage & cache → Clear storage**, or uninstall GoSwift to permanently remove both the SQLite database and Jetpack DataStore preferences.
 

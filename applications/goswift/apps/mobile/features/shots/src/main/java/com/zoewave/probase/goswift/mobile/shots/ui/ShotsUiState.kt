@@ -2,7 +2,9 @@ package com.zoewave.probase.goswift.mobile.shots.ui
 
 import com.zoewave.probase.goswift.data.caffeine.AdvisorySummaryResult
 import com.zoewave.probase.goswift.data.caffeine.TelemetryPoint
+import com.zoewave.probase.goswift.data.stats.DayTotal
 import com.zoewave.probase.goswift.model.CaffeineShot
+import java.time.Instant
 
 data class DoseCardItem(
     val id: String,
@@ -37,6 +39,9 @@ sealed interface ShotsUiState {
         val microdoseQuantumMg: Int = 15,
         val estimatedRemainingMg: Double = 0.0,
         val timelineSeries: List<TelemetryPoint> = emptyList(),
+        val evaluatedAt: Instant = Instant.EPOCH,
+        val sleepThresholdMg: Double = 50.0,
+        val weekTotals: List<DayTotal> = emptyList(),
         val todayGroup: DayDoseGroup? = null,
         val yesterdayCount: Int = 0,
         val yesterdayTotalMg: Int = 0,

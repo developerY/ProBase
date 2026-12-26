@@ -10,15 +10,16 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
+import com.zoewave.probase.goswift.features.main.graphics.GraphicsColors
 import com.zoewave.probase.goswift.mobile.nutrition.ui.MealLog
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 @Composable
 fun CalorieBubbleContainer(
     meals: List<MealLog>,
-    modifier: Modifier = Modifier,
-    targetCalories: Double = 2500.0
+    modifier: Modifier = Modifier
 ) {
     val infiniteTransition = rememberInfiniteTransition(label = "bubbleBobbing")
     val time by infiniteTransition.animateFloat(
@@ -31,14 +32,7 @@ fun CalorieBubbleContainer(
         label = "time"
     )
 
-    val currentTotal = meals.sumOf { it.calories }
-    val progress = (currentTotal / targetCalories).toFloat().coerceIn(0f, 1f)
-    
-    val animatedProgress by animateFloatAsState(
-        targetValue = progress,
-        animationSpec = tween(1000, easing = FastOutSlowInEasing),
-        label = "progress"
-    )
+    val bubbleColor = GraphicsColors.food
 
     Box(modifier = modifier.aspectRatio(1f).padding(16.dp)) {
         Canvas(modifier = Modifier.fillMaxSize()) {
@@ -61,28 +55,12 @@ fun CalorieBubbleContainer(
                 style = Stroke(width = strokeWidth)
             )
 
-            // Draw energy "liquid" at bottom (arc representing fill)
-            if (animatedProgress > 0) {
-                drawArc(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(
-                            Color(0xFFFFC107).copy(alpha = 0.3f),
-                            Color(0xFFFF9800).copy(alpha = 0.5f)
-                        )
-                    ),
-                    startAngle = 90f - (animatedProgress * 180f),
-                    sweepAngle = animatedProgress * 360f,
-                    useCenter = true,
-                    topLeft = Offset(center.x - containerRadius, center.y - containerRadius),
-                    size = size
-                )
-            }
-
             // Draw bubbles for each meal
             meals.take(10).forEachIndexed { index, meal ->
                 val baseSize = 40.dp.toPx()
-                val bubbleSize = (meal.calories / 500.0 * baseSize).coerceIn(10.dp.toPx().toDouble(), 60.dp.toPx().toDouble()).toFloat()
+                val bubbleSize = (sqrt(meal.calories / 500.0) * baseSize).coerceIn(10.dp.toPx().toDouble(), 60.dp.toPx().toDouble()).toFloat()
                 
+                // sqrt above: the area, not the width, grows with the calories
                 // Deterministic but "random" looking position inside container
                 val angleOffset = (index * 137.5).toFloat() // Golden angle
                 val radiusPos = containerRadius * 0.6f
@@ -96,8 +74,8 @@ fun CalorieBubbleContainer(
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(
-                            Color(0xFFFFEB3B).copy(alpha = 0.8f),
-                            Color(0xFFFF9800).copy(alpha = 0.4f)
+                            bubbleColor.copy(alpha = 0.55f),
+                            bubbleColor.copy(alpha = 0.85f)
                         ),
                         center = Offset(x, y),
                         radius = bubbleSize

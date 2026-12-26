@@ -1,9 +1,9 @@
 package com.zoewave.probase.goswift.mobile.nutrition.ui
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material3.*
@@ -12,14 +12,24 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.zoewave.probase.goswift.features.main.graphics.BarChartCard
+import com.zoewave.probase.goswift.features.main.graphics.GraphicCaption
+import com.zoewave.probase.goswift.features.main.graphics.GraphicCard
+import com.zoewave.probase.goswift.features.main.graphics.GraphicHeader
+import com.zoewave.probase.goswift.features.main.graphics.GraphicsColors
+import com.zoewave.probase.goswift.features.main.graphics.MeterBar
+import com.zoewave.probase.goswift.features.main.graphics.hourBars
+import com.zoewave.probase.goswift.features.main.graphics.weekBars
 import com.zoewave.probase.goswift.mobile.nutrition.R
 import com.zoewave.probase.goswift.mobile.nutrition.ui.components.CalorieBubbleContainer
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import kotlin.math.roundToInt
 
 @Composable
 fun NutritionUiRoute(
@@ -60,20 +70,25 @@ fun NutritionScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         when (uiState) {
             NutritionUiState.Loading -> {
-                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                Box(Modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator()
                 }
             }
             is NutritionUiState.Success -> {
-                CalorieBubbleContainer(
-                    meals = uiState.recentMeals,
-                    modifier = Modifier.height(250.dp)
-                )
+                if (uiState.recentMeals.isNotEmpty()) {
+                    CalorieBubbleContainer(
+                        meals = uiState.recentMeals,
+                        modifier = Modifier.height(220.dp)
+                    )
+                    GraphicCaption("Each bubble is a meal. Bigger bubbles have more calories.")
+                    Spacer(Modifier.height(12.dp))
+                }
 
                 DailyCalorieCard(uiState.dailyCalories)
                 
@@ -114,6 +129,24 @@ fun NutritionScreen(
                 ) {
                     Text(stringResource(R.string.applications_goswift_apps_mobile_features_nutrition_add_log))
                 }
+
+                Spacer(Modifier.height(24.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    if (uiState.recentMeals.isNotEmpty()) MealShareCard(uiState.recentMeals)
+                    BarChartCard(
+                        title = "When you ate today",
+                        bars = hourBars(uiState.todayByHour),
+                        unit = "kcal",
+                        color = GraphicsColors.food
+                    )
+                    BarChartCard(
+                        title = "Calories, last 7 days",
+                        bars = weekBars(uiState.weekTotals),
+                        unit = "kcal",
+                        color = GraphicsColors.food,
+                        initialSelection = uiState.weekTotals.lastIndex.takeIf { it >= 0 }
+                    )
+                }
                 
                 Spacer(Modifier.height(24.dp))
                 
@@ -124,16 +157,36 @@ fun NutritionScreen(
                 )
                 Spacer(Modifier.height(8.dp))
                 
-                LazyColumn(
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    items(uiState.recentMeals) { log ->
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    uiState.recentMeals.forEach { log ->
                         MealLogItem(log)
                     }
                 }
             }
         }
+    }
+}
+
+/** The largest meals today, each as a share of today's calories. */
+@Composable
+private fun MealShareCard(meals: List<MealLog>) {
+    val total = meals.sumOf { it.calories }
+    GraphicCard {
+        GraphicHeader("Where today's calories came from", "% of today")
+        meals.sortedByDescending { it.calories }.take(5).forEach { meal ->
+            val percent = if (total > 0.0) (meal.calories / total * 100).roundToInt() else 0
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        meal.name, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Text("$percent%", style = MaterialTheme.typography.bodyMedium)
+                }
+                MeterBar(meal.calories, total, GraphicsColors.food, "${meal.name}: $percent% of today's calories")
+            }
+        }
+        if (meals.size > 5) GraphicCaption("Showing your 5 largest of ${meals.size} meals")
     }
 }
 
@@ -144,7 +197,7 @@ fun DailyCalorieCard(calories: Double) {
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
     ) {
         Column(
-            modifier = Modifier.padding(24.dp),
+            modifier = Modifier.fillMaxWidth().padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Icon(Icons.Default.Restaurant, contentDescription = null, modifier = Modifier.size(48.dp))
@@ -169,11 +222,11 @@ fun MealLogItem(log: MealLog) {
         
     Card(modifier = Modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Column {
+            Column(Modifier.weight(1f).padding(end = 12.dp)) {
                 Text(log.name, style = MaterialTheme.typography.bodyLarge)
                 Text(time, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.outline)
             }

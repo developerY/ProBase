@@ -1,12 +1,15 @@
 package com.zoewave.probase.goswift.mobile.settings.ui
 
 import com.google.common.truth.Truth.assertThat
+import com.zoewave.probase.goswift.data.HydrationRepository
+import com.zoewave.probase.goswift.data.NutritionRepository
 import com.zoewave.probase.goswift.data.PreferencesRepository
 import com.zoewave.probase.goswift.data.ShotRepository
 import com.zoewave.probase.goswift.data.ThemeMode
 import com.zoewave.probase.goswift.data.ThemeRepository
 import com.zoewave.probase.goswift.data.caffeine.MeasurementUnitSystem
 import com.zoewave.probase.goswift.data.caffeine.UserCalculatorProfile
+import com.zoewave.probase.goswift.data.health.HealthRepository
 import com.zoewave.probase.goswift.model.CaffeineShot
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -131,5 +134,29 @@ class SettingsViewModelTest {
 
         coVerify(exactly = 1) { shotRepository.deleteAllShots() }
         assertThat(viewModel.uiState.value.loggedShotCount).isEqualTo(0)
+    }
+
+    @Test
+    fun `deleteAllLogs also clears local water and meal logs`() = runTest(testDispatcher) {
+        val waterCount = MutableStateFlow(2)
+        val mealCount = MutableStateFlow(1)
+        val hydrationRepository = mockk<HydrationRepository>()
+        val nutritionRepository = mockk<NutritionRepository>()
+        every { hydrationRepository.observeLocalLogCount() } returns waterCount
+        every { nutritionRepository.observeLocalLogCount() } returns mealCount
+        coEvery { hydrationRepository.deleteAllLocalLogs() } answers { waterCount.value = 0 }
+        coEvery { nutritionRepository.deleteAllLocalLogs() } answers { mealCount.value = 0 }
+
+        val viewModel = SettingsViewModel(
+            shotRepository, themeRepository, preferencesRepository,
+            mockk<HealthRepository>(relaxed = true), hydrationRepository, nutritionRepository
+        )
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertThat(viewModel.uiState.value.hasLocalLogs).isTrue() // water and meals only
+
+        viewModel.deleteAllLogs()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertThat(viewModel.uiState.value.hasLocalLogs).isFalse()
     }
 }

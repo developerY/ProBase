@@ -1,6 +1,8 @@
 package com.zoewave.probase.goswift.data
 
 import com.google.common.truth.Truth.assertThat
+import com.zoewave.probase.goswift.data.sync.WatchLog
+import com.zoewave.probase.goswift.data.sync.WatchLogSender
 import com.zoewave.probase.goswift.database.ShotDao
 import com.zoewave.probase.goswift.database.ShotEntity
 import com.zoewave.probase.goswift.model.CaffeineShot
@@ -10,6 +12,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
+import java.util.Optional
 
 class ShotRepositoryTest {
 
@@ -19,7 +22,7 @@ class ShotRepositoryTest {
     @Before
     fun setup() {
         fakeDao = FakeShotDao()
-        repository = ShotRepositoryImpl(fakeDao)
+        repository = ShotRepositoryImpl(fakeDao, Optional.empty())
     }
 
     @Test
@@ -75,6 +78,17 @@ class ShotRepositoryTest {
         repository.deleteAllShots()
 
         assertThat(repository.getAllShots().first()).isEmpty()
+    }
+
+    @Test
+    fun `caffeine logged on the watch is sent, planned doses are not`() = runTest {
+        val sent = mutableListOf<WatchLog>()
+        val watchRepository = ShotRepositoryImpl(fakeDao, Optional.of(WatchLogSender { sent += it }))
+
+        watchRepository.addShot(CaffeineShot(id = "s1", mg = 80, timestamp = 1_000L, sourceName = "Espresso 80mg"))
+        watchRepository.addShot(CaffeineShot(id = "s2", mg = 20, timestamp = 2_000L, isPlanned = true))
+
+        assertThat(sent).containsExactly(WatchLog.Caffeine("s1", 1_000L, "Espresso 80mg", 80))
     }
 
     private class FakeShotDao : ShotDao {

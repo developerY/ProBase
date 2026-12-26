@@ -16,8 +16,11 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import java.time.Clock
@@ -96,8 +99,12 @@ class HomeViewModel private constructor(
     )
 
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
-    private val healthDataFlow = refreshTrigger
-        .onStart { emit(Unit) }
+    private val healthDataFlow = merge(
+        refreshTrigger.onStart { emit(Unit) },
+        // Water or meals arrived from the phone
+        hydrationRepository.observeLocalLogCount().drop(1).map { },
+        nutritionRepository.observeLocalLogCount().drop(1).map { }
+    )
         .flatMapLatest {
             flow {
                 val now = clock.instant()

@@ -1,7 +1,12 @@
 package com.zoewave.probase.goswift.mobile.home.ui
 
+import com.zoewave.probase.goswift.data.caffeine.TelemetryPoint
+import java.time.Instant
+
 data class HomeUiState(
     val remainingMg: Double = 0.0,
+    val timelineSeries: List<TelemetryPoint> = emptyList(),
+    val evaluatedAt: Instant = Instant.EPOCH,
     val dailyConsumedMg: Double = 0.0,
     val limitMg: Double = 400.0,
     val halfLifeHours: Double = 5.0,
