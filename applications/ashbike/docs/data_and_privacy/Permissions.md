@@ -19,7 +19,7 @@ Google Play Store uses `<uses-feature>` declarations to filter device compatibil
 |---|---|---|
 | `android.hardware.location` | **`required="true"`** | Primary capability for GPS ride tracking, speed, and distance calculations. |
 | `android.hardware.location.gps` | **`required="true"`** | Hardware GPS sensor for high-accuracy route mapping. |
-| `android.hardware.camera` | **`required="false"`** | Optional feature used for station QR code scanning or bike serials. Marked optional so non-camera tablets or displays can install the app. |
+| `android.hardware.camera` | **`required="false"`** | The app does not request the camera permission. Libraries still declare the feature, so it is marked optional so non-camera tablets or displays can install the app. |
 | `android.hardware.microphone` | **`required="false"`** | Optional feature used for Smart Glasses (XR) voice gear commands (`RECORD_AUDIO`). Marked optional so devices without microphones can install the app. |
 | `android.hardware.faketouch` | **`required="false"`** | Touchscreen emulation for trackpads, Chromebooks, or projected smart glass HUD displays. |
 | `android.hardware.screen.portrait` | **`required="false"`** | Portrait orientation preference. Marked optional to support landscape head-units or tablets. |

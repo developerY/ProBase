@@ -3,7 +3,7 @@
 | Hardware Feature | Status in AshBike | Purpose & Play Store Protection |
 |---|---|---|
 | `android.hardware.location` / `location.gps` | Required (`required="true"`) | **Core Feature.** Required for live GPS ride tracking, speedometer, distance calculation, and route mapping. |
-| `android.hardware.camera` | Optional (`required="false"`) | **Optional.** Used transitively for bike-share QR code station scanning or serial number scanning. Marked as optional so devices without cameras, including tablets, can still install the app. |
+| `android.hardware.camera` | Optional (`required="false"`) | **Optional.** The app does not request the camera permission; QR scanning runs in Google Play services. Libraries still declare the feature, so it is marked optional so devices without cameras, including tablets, can still install the app. |
 | `android.hardware.microphone` | Optional (`required="false"`) | **Optional.** Used with Smart Glasses (XR) for hands-free voice gear commands (`RECORD_AUDIO`). Marked as optional so devices without microphones can still install the app. |
 | `android.hardware.faketouch` | Optional (`required="false"`) | **Optional.** Allows touchscreen emulation so the app can run on non-touch displays, including Chromebooks, trackpads, and projected Smart Glasses HUDs. |
 | `android.hardware.screen.portrait` | Optional (`required="false"`) | **Optional.** Portrait is the primary screen orientation. Marked as optional so landscape bike head units and tablets can install the app. |

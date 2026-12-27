@@ -13,7 +13,7 @@
 
 | Target | Verdict |
 |---|---|
-| **Phone, production** | **Not ready.** Release signing and Play Console steps are open, and the P0-1 to P0-5 fixes need final checks. |
+| **Phone, production** | **Not ready.** Play Console steps are open, no bundle signed with the real upload key has been tested, and the P0-1 to P0-5 fixes need final checks. |
 | **Phone, internal testing** | Reasonable once the updated privacy policy is live and a release build passes a smoke test. |
 | **Wear OS, any Play track** | **Not ready.** It declares dozens of unrelated health permissions, shows fake data, and its release sync to the phone is broken. |
 | **Glasses (XR)** | **Not ready.** Voice control cannot work, and its tests fail. Leave it out of v1. |
@@ -42,7 +42,7 @@ code; see [section 6](#6-corrections-to-earlier-docs).
 | Permissions, watch | 🔴 Blocker | Full Health Connect set, `AD_ID`, `RECORD_AUDIO` |
 | Feature completeness | 🟡 Verify | Unfinished controls are hidden and their permissions removed |
 | Database upgrades | 🟠 High | Schema changes will erase rides |
-| Release build | 🔴 Blocker | Watch sync breaks under R8; debug-signing fallback |
+| Release build | 🔴 Blocker | Watch sync breaks under R8. Signing fixed: no release is packaged without a key |
 | Tests | 🟠 High | 3 failures, 3 modules do not compile, no CI |
 | Lint | 🟢 Good | 0 errors on both apps |
 
@@ -117,8 +117,9 @@ The code behind the hidden features is still there. To bring one back, restore i
 permission together, and update `scripts/test_ashbike_e2e.sh`, which now fails if the Bluetooth, NFC,
 or heart rate permissions ship.
 
-**Limits:** heart rate recorded on the watch is no longer exported to Health Connect. `CAMERA` is
-still in the phone manifest, merged from the AI capture and glasses modules.
+`CAMERA` is removed too. The QR scanner runs in Google Play services and does not need it.
+
+**Limits:** heart rate recorded on the watch is no longer exported to Health Connect.
 
 ### P0-5. The location permission flow is wrong (fixed)
 
@@ -176,7 +177,7 @@ R8 creates two specific problems:
 |---|---|---|
 | 1 | **Updates can erase rides.** Destructive migration is enabled and `exportSchema = false`. Harmless at version 1, but the first schema change without a migration deletes history. | Export schemas now, remove the destructive fallback, and test migrations. |
 | 2 | **"Delete all" has no confirmation.** One tap in the ride history header erases every ride (`TripSectionHeader.kt:92`). | Add a confirmation or undo. |
-| 3 | **Release signing falls back to debug keys** when credentials are missing, with only a console message. That happened in this evaluation. | Fail release bundles unless a local-only flag is set. |
+| 3 | **Fixed: release signing fell back to debug keys** when credentials were missing. Packaging a phone or watch release now fails without the upload key (`apps/release-signing.gradle.kts`). `-PashbikeLocalRelease=true` allows a debug-signed local build. | Set up the upload key and sign one bundle with it. |
 | 4 | **Tests are not green**, and no CI configuration was found. | Repair the tests and require them, plus lint, on every PR. |
 | 5 | **Long rides and large histories do extra work.** The full path is copied on the main thread at every GPS update, and history loads every point of every ride. | Append incrementally and use the summary query for lists. |
 | 6 | **Health Connect re-sync can duplicate data.** Only the exercise session has a `clientRecordId`; distance and calories do not. Recorded rides are also marked as manual entries. | Add stable IDs to all records and use the correct recording method. |
@@ -251,7 +252,7 @@ The Crashlytics mapping upload was deliberately skipped.
 1. **Reduce v1 to a phone-only GPS ride tracker.** Hide sensors, NFC, glasses, and unfinished settings.
 2. **Field-test ride safety and accuracy** (P0-1, P0-2, now fixed in code).
 3. **Publish the policy and submit the Data safety form** (P0-3).
-4. **Fix P1 items 1 to 4** before real users have data to lose.
+4. **Fix P1 items 1, 2, and 4** before real users have data to lose.
 5. **Smoke-test a properly signed release build**, then use the internal and closed tracks.
 6. **Use a staged rollout**, watching crashes and ANRs.
 7. **Release Wear OS separately** after P0-6 and a sync test between two release builds.
@@ -267,6 +268,7 @@ The Crashlytics mapping upload was deliberately skipped.
 - [ ] The same flows on a physical phone and on Android 12
 - [ ] Release build: start, stop, history, detail, weather, Health Connect sync
 - [ ] All tests compile and pass in CI
+- [x] Packaging a release without a signing key fails (phone and watch)
 - [ ] Release bundle signed with the upload key
 - [ ] Privacy policy, Data safety form, and listing match the build
 - [ ] Health Connect and foreground service declarations approved in Play Console

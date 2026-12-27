@@ -10,6 +10,10 @@ plugins {
     // alias(libs.plugins.androidx.baselineprofile)
 }
 
+apply(from = "../release-signing.gradle.kts")
+val releaseCredentials: Map<String, String>? by extra
+val localRelease: Boolean by extra
+
 android {
     namespace = "com.zoewave.probase.ashbike.mobile"
 
@@ -21,26 +25,14 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
-    // ✅ 3. Signing Configs (Kept explicit for security/CI flexibility)
+    // ✅ 3. Signing: see release-signing.gradle.kts for where the key comes from
     signingConfigs {
-        create("release") {
-            // Use safe providers to read local.properties or gradle.properties
-            val storeFileProp = providers.gradleProperty("RELEASE_STORE_FILE").orNull
-            val storePasswordProp = providers.gradleProperty("RELEASE_STORE_PASSWORD").orNull
-            val keyAliasProp = providers.gradleProperty("RELEASE_KEY_ALIAS").orNull
-            val keyPasswordProp = providers.gradleProperty("RELEASE_KEY_PASSWORD").orNull
-
-            if (!storeFileProp.isNullOrEmpty() && !storePasswordProp.isNullOrEmpty()) {
-                storeFile = file(storeFileProp)
-                storePassword = storePasswordProp
-                keyAlias = keyAliasProp
-                keyPassword = keyPasswordProp
-            } else {
-                println("⚠️ Release signing keys not found. Falling back to debug keys for local testing.")
-                storeFile = signingConfigs.getByName("debug").storeFile
-                storePassword = signingConfigs.getByName("debug").storePassword
-                keyAlias = signingConfigs.getByName("debug").keyAlias
-                keyPassword = signingConfigs.getByName("debug").keyPassword
+        releaseCredentials?.let { credentials ->
+            create("release") {
+                storeFile = file(credentials.getValue("RELEASE_STORE_FILE"))
+                storePassword = credentials.getValue("RELEASE_STORE_PASSWORD")
+                keyAlias = credentials.getValue("RELEASE_KEY_ALIAS")
+                keyPassword = credentials.getValue("RELEASE_KEY_PASSWORD")
             }
         }
     }
@@ -49,7 +41,11 @@ android {
     // (Minification/ProGuard is already handled by your Convention Plugin)
     buildTypes {
         getByName("release") {
-            signingConfig = signingConfigs.getByName("release")
+            signingConfig = when {
+                releaseCredentials != null -> signingConfigs.getByName("release")
+                localRelease -> signingConfigs.getByName("debug")
+                else -> null // checkReleaseSigning stops the build
+            }
             ndk {
                 debugSymbolLevel = "FULL"
             }

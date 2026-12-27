@@ -294,7 +294,8 @@ if [[ "$RUN_GRADLE" -eq 1 ]]; then
   for task in "${CORE_TASKS[@]}" "${MODULE_TEST_TASKS[@]}"; do
     printf "Running ./gradlew %s ...\n" "$task"
     TMP_LOG=$(mktemp)
-    if ./gradlew "$task" >"$TMP_LOG" 2>&1; then
+    # Uses the upload key when it is configured; otherwise builds a local test bundle.
+    if ./gradlew "$task" -PashbikeLocalRelease=true >"$TMP_LOG" 2>&1; then
       pass "Gradle PASSED: $task"
     else
       if [[ "$task" == *":testDebugUnitTest" ]] && grep -q "not found in project" "$TMP_LOG"; then
@@ -638,9 +639,7 @@ print("OK" if ok else "FAIL")
 [[ "$HC_INTENT_OK" == "OK" ]] && pass "Both Android <=13 and Android 14+ Health Connect privacy intent filters verified" || fail "Health Connect privacy intent filter configuration incomplete"
 
 # Hardware & Play-policy stripped permissions
-HAS_CAMERA=$(py_get 'print(any(p["name"]=="android.permission.CAMERA" for p in d["permissions"]))')
 CAM_FEAT=$(py_get 'print(",".join(f["required"] for f in d["features"] if f["name"]=="android.hardware.camera"))')
-[[ "$HAS_CAMERA" == "True" ]] && pass "CAMERA permission present (QR code reader)" || fail "CAMERA permission missing"
 [[ "$CAM_FEAT" == "false" ]] && pass "android.hardware.camera is required=false" || warn "android.hardware.camera required='$CAM_FEAT'"
 
 ARCORE_LEAK=$(grep -niE "ar\.core|arcore|camera\.ar|InstallActivity" "$MERGED_MANIFEST" || true)
@@ -648,6 +647,7 @@ ARCORE_LEAK=$(grep -niE "ar\.core|arcore|camera\.ar|InstallActivity" "$MERGED_MA
 
 BANNED_PERMS=$(py_get '
 banned = {
+    "android.permission.CAMERA",
     "android.permission.RECORD_AUDIO",
     "android.permission.VIBRATE",
     "android.permission.BLUETOOTH_ADVERTISE",
@@ -663,7 +663,7 @@ if [[ -n "$BANNED_PERMS" ]]; then
   fail "Stripped/banned permissions leaked back into merged manifest:"
   echo "$BANNED_PERMS" | sed 's/^/         | /'
 else
-  pass "RECORD_AUDIO, VIBRATE, BLUETOOTH_ADVERTISE, BG_LOCATION, AD_ID & AICore all absent"
+  pass "CAMERA, RECORD_AUDIO, VIBRATE, BLUETOOTH_ADVERTISE, BG_LOCATION, AD_ID & AICore all absent"
 fi
 
 # ==============================================================================
