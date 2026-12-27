@@ -3,8 +3,6 @@ package com.zoewave.probase.gotmind.data.catalog
 import com.zoewave.probase.gotmind.model.calm.*
 
 object ZenCatalog {
-    const val HERO_MOMENT_OF_CALM_IMAGE_URL = "https://lh3.googleusercontent.com/aida/ALJJyrAVUEoRZ8Ah6UMUk-c8JPwFRksK2z-pWZvB6sXKcZWz0f-w_GrUvy-T7UYRAnG07gD6DHK9y6hEn8CNcpOxbZaJktghtJDtYc7oCQPZLxwf3y9zSFcg4dxKNhLupPLqYlnsiJqvYiUUk4jBF5LwZeuz0GOQ4qzMxAzKpsmA57-I9xG6Pfxp0wWkk6bvlwd3HgajhI8rbothjr8yPVKCIJ0uDkOpJWNWSx8Df0mk80ldhOHmLdDQnLR6420"
-
     val featuredMeditation = MeditationSession(
         id = "moment_of_calm",
         categoryId = MeditationCategoryId.CALM,
@@ -238,33 +236,27 @@ object ZenCatalog {
     val soundscapes: List<SoundscapeItem> = listOf(
         SoundscapeItem(
             id = SoundscapeId.OCEAN_WAVES,
-            title = "Ocean Waves",
-            imageUrl = "https://lh3.googleusercontent.com/aida/ALJJyrC1K0rGXELHKQf-k833CeQ9_Kk2erJLLPvOZFSZSXhQRgL9ghYEyHmfdQSC_KSoTX_tBZQ3_HQ6YVQoe72VDdizEiHV_1SAXScfzhoQAJBiMS-fpgm8rTke6TrsoO4MOoLcmIlpu-7mGg4OTIxDdcxkVB6X_oGMOo5DHVVbwpXArN6dOFNsMTYaj1-UAUnA4RuRqlps8MBzIGzV9fG3aLSU2ss3suZhDMq3ddVIDegQ3NJI-LUqBOPbXg"
+            title = "Ocean Waves"
         ),
         SoundscapeItem(
             id = SoundscapeId.RAIN,
-            title = "Rain",
-            imageUrl = "https://lh3.googleusercontent.com/aida/ALJJyrA3ce4esWWhyWOlLmev4E33_Ja9_QnG7N-j1G5BM_hh50X_bK2qFFdqMUcJvkg5H2_oNy7qBdO8B-E9HKHCQ__Qi4c4zjOHTCXbt1s5YiWA5FI7gNbejeb3jLkbcgDyXpUiqIyqipzekek9Rk_rdsgtIEnh6n3jVuL90Hn-mmhsoSPkUpgN9aOOzJcVBMsSM1X2LHaaAUPxjZsWSAlgATPWdfYIqLxG_zl8bo8bhvgq1AZ0"
+            title = "Rain"
         ),
         SoundscapeItem(
             id = SoundscapeId.FOREST,
-            title = "Forest",
-            imageUrl = "https://lh3.googleusercontent.com/aida/ALJJyrB8ZM6ra484GM2-kBInJYqV0WEhef3YRMIxH--80gGdRMNH2Gl5S5z86_GPgt-2xEyMHJyPNiT29BV0MIZz4ZOw6swiaCTx6AHWoqoXKy1c7Xcrc_gyCEiqD-PczMADhdV7RmfjXLbQIH_28E_qfqnFxC2I2OHPahklRm_l95cmwhOsHHRJ2FHOiKWAizyKZDBpdtn4Q4-9cfCIkCaSy_-xuic1Gb73U78eJxVPB6is3kLHYBY"
+            title = "Forest"
         ),
         SoundscapeItem(
             id = SoundscapeId.GENTLE_RAINFALL,
-            title = "Gentle Rainfall",
-            imageUrl = "https://lh3.googleusercontent.com/aida/ALJJyrAlMSKS4XEoYDwK4K3DYU6CcRnwpt-zVB43VqVqiyzNwwVxqKNaSdM2m-LXlaU_ATFm_PgNiH-9_fRlh8Ai0TU36CYH3jHLJvZTS2aw1JTmcdb18kRTyESf0Db3s2wGUP5vxUm4jW33KzskydP4DaPN76CGHcx15mlkN0uSMYQ1Xz1rrgd1nkS9g4DcHucYJpDMogvI1qU2MSmmm2fzIa219NnIDBJ5I38y3lFZQHEXprQK4lzn7g-n6nJf0krr"
+            title = "Gentle Rainfall"
         ),
         SoundscapeItem(
             id = SoundscapeId.WATER_STREAM,
-            title = "Water Stream",
-            imageUrl = "https://lh3.googleusercontent.com/aida/ALJJyrC-YOOjJuWvHYKwLUg4PnZ4OCrxMu314QcvVu27Ba9xCi4xFB-FSM8_Cs2Xc_adV3PaV1eiV-l-87GB8_jmj7pFyoAyNtKmJx93cdNSagxcr7tUWgHvJyv81XQbwxIgsoxmtFKWLTPq6AetgWxB745b0XLobhG7bgqGMS5ghjXggXgh-pJaa0bK75fKr7r0OClwLqYTzfZiDN-BJIxg-rKJA-5_FkIngXsLFep5Jx9efc7JQDfT9bg5S70M"
+            title = "Water Stream"
         ),
         SoundscapeItem(
             id = SoundscapeId.NIGHT_AMBIENCE,
-            title = "Night Ambience",
-            imageUrl = "https://lh3.googleusercontent.com/aida/ALJJyrDRFJ1V7zdW9N026sYsCdMdz9CYPfOsv6j2RXmXUWQB65JuEfpc9xJgq-RZvt8tLlJZnyqrvsELOBAP-70NbKSC7H6d7IvQQ2SuvrEC-gKovEKomLgy16shJ8ORt9UqQbsZyCHsEJodnjuhAdWgTdzDeuwvnrew4bF09ROznUm1oJNIzzm8aN8opJzChFq763ZrUV68isZ7x3nD99nJ2K68iFh4XD3OaIv4ez_GebBkB5AKnbQYrjUNGCwi6Q"
+            title = "Night Ambience"
         )
     )
 

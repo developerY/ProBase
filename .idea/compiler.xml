@@ -2,6 +2,7 @@
 <project version="4">
   <component name="CompilerConfiguration">
     <bytecodeTargetLevel target="17">
+      <module name="ProBase.applications.kocolor.features.suggestions" target="21" />
       <module name="ProBase.applications.seaweed.apps.mobile.features.review" target="21" />
       <module name="ProBase.applications.seaweed.apps.mobile.features.smartcamera" target="21" />
       <module name="ProBase.applications.seaweed.features.affordability" target="21" />

@@ -50,6 +50,7 @@ interface AppSettingsRepository {
     val quietScreenDimmingFlow: Flow<Boolean>
     val weeklyGoalTargetFlow: Flow<Int>
     val dailyReminderEnabledFlow: Flow<Boolean>
+    val breathingAudioEnabledFlow: Flow<Boolean>
 
     suspend fun setQuietStartingBell(enabled: Boolean)
     suspend fun setQuietEndingBell(enabled: Boolean)
@@ -58,6 +59,7 @@ interface AppSettingsRepository {
     suspend fun setQuietScreenDimming(enabled: Boolean)
     suspend fun setWeeklyGoalTarget(target: Int)
     suspend fun setDailyReminder(enabled: Boolean)
+    suspend fun setBreathingAudioEnabled(enabled: Boolean)
 }
 
 @Singleton
@@ -220,6 +222,7 @@ class AppSettingsRepositoryImpl @Inject constructor(
     private val QUIET_DIMMING = booleanPreferencesKey("quiet_dimming")
     private val WEEKLY_GOAL = intPreferencesKey("zen_weekly_goal")
     private val DAILY_REMINDER = booleanPreferencesKey("zen_daily_reminder")
+    private val BREATHING_AUDIO = booleanPreferencesKey("zen_breathing_audio")
 
     override val quietStartingBellFlow: Flow<Boolean> = dataStore.data.map { it[QUIET_START_BELL] ?: true }
     override val quietEndingBellFlow: Flow<Boolean> = dataStore.data.map { it[QUIET_END_BELL] ?: true }
@@ -228,6 +231,7 @@ class AppSettingsRepositoryImpl @Inject constructor(
     override val quietScreenDimmingFlow: Flow<Boolean> = dataStore.data.map { it[QUIET_DIMMING] ?: false }
     override val weeklyGoalTargetFlow: Flow<Int> = dataStore.data.map { it[WEEKLY_GOAL] ?: 3 }
     override val dailyReminderEnabledFlow: Flow<Boolean> = dataStore.data.map { it[DAILY_REMINDER] ?: true }
+    override val breathingAudioEnabledFlow: Flow<Boolean> = dataStore.data.map { it[BREATHING_AUDIO] ?: true }
 
     override suspend fun setQuietStartingBell(enabled: Boolean) { dataStore.edit { it[QUIET_START_BELL] = enabled } }
     override suspend fun setQuietEndingBell(enabled: Boolean) { dataStore.edit { it[QUIET_END_BELL] = enabled } }
@@ -236,4 +240,5 @@ class AppSettingsRepositoryImpl @Inject constructor(
     override suspend fun setQuietScreenDimming(enabled: Boolean) { dataStore.edit { it[QUIET_DIMMING] = enabled } }
     override suspend fun setWeeklyGoalTarget(target: Int) { dataStore.edit { it[WEEKLY_GOAL] = target } }
     override suspend fun setDailyReminder(enabled: Boolean) { dataStore.edit { it[DAILY_REMINDER] = enabled } }
+    override suspend fun setBreathingAudioEnabled(enabled: Boolean) { dataStore.edit { it[BREATHING_AUDIO] = enabled } }
 }

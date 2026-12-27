@@ -5,6 +5,7 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 
 class ZenAudioEngineTest {
     private lateinit var audioEngine: ZenAudioEngine
@@ -37,6 +38,12 @@ class ZenAudioEngineTest {
         audioEngine.playBreathCue(isInhale = true)
         audioEngine.playBreathCue(isInhale = false)
         assertNotNull(audioEngine)
+    }
+
+    @Test
+    fun `engine can still play after a screen releases it`() {
+        audioEngine.release()
+        assertTrue(audioEngine.canPlay)
     }
 
     @Test

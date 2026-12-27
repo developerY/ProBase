@@ -55,6 +55,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.painterResource
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.zoewave.probase.gotmind.features.learn.R
@@ -309,6 +310,14 @@ fun LearnBottomBar(
     }
 }
 
+/** Artwork shipped in the APK, so launch lessons have images offline or if the CDN is down. */
+private fun bundledArtwork(imageUrl: String): Int? = when {
+    "img_learn_cosmos_path" in imageUrl -> R.drawable.img_learn_cosmos_path
+    "img_learn_japanese_chado" in imageUrl -> R.drawable.img_learn_japanese_chado
+    "img_learn_ocean_tides" in imageUrl -> R.drawable.img_learn_ocean_tides
+    else -> null
+}
+
 @Composable
 fun LearnCdnArtwork(
     imageUrl: String,
@@ -349,8 +358,11 @@ fun LearnCdnArtwork(
                     .crossfade(true)
                     .build()
             }
+            val bundled = bundledArtwork(imageUrl)?.let { painterResource(it) }
             AsyncImage(
                 model = request,
+                placeholder = bundled,
+                error = bundled,
                 contentDescription = contentDescription,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.matchParentSize()

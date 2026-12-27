@@ -47,7 +47,7 @@ class CalmSharedViewModelTest {
         `when`(mockAppSettingsRepo.quietSilentModeFlow).thenReturn(flowOf(false))
         `when`(mockAppSettingsRepo.quietScreenDimmingFlow).thenReturn(flowOf(false))
         `when`(mockAppSettingsRepo.weeklyGoalTargetFlow).thenReturn(flowOf(3))
-        `when`(mockAppSettingsRepo.dailyReminderEnabledFlow).thenReturn(flowOf(true))
+        `when`(mockAppSettingsRepo.breathingAudioEnabledFlow).thenReturn(flowOf(true))
 
         mockCalmDao = mock(CalmDao::class.java)
         `when`(mockCalmDao.getAllSavedMixes()).thenReturn(flowOf(emptyList()))

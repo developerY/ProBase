@@ -27,7 +27,6 @@ data class TeaUiState(
     val totalStageSeconds: Int = TeaContentRepository.ritualStages.first().defaultSeconds,
     val isTimerRunning: Boolean = false,
     val checkedMicroSteps: Set<String> = emptySet(),
-    val kettleSoundEnabled: Boolean = true,
     val isKettlePlaying: Boolean = false,
     val chimeEnabled: Boolean = true,
     val completedRitualsCount: Int = 0,
@@ -75,7 +74,6 @@ class TeaViewModel @Inject constructor(
             preferencesRepository.preferences.collect { prefs ->
                 _uiState.update { state ->
                     state.copy(
-                        kettleSoundEnabled = prefs.kettleSoundEnabled,
                         chimeEnabled = prefs.chimeEnabled,
                         completedRitualsCount = prefs.completedRitualsCount,
                     )
@@ -104,12 +102,9 @@ class TeaViewModel @Inject constructor(
     }
 
     fun toggleKettleSound() {
-        val newEnabled = !_uiState.value.kettleSoundEnabled
-        _uiState.update { it.copy(kettleSoundEnabled = newEnabled, isKettlePlaying = newEnabled) }
-        audioController.setKettleRunning(newEnabled)
-        viewModelScope.launch {
-            preferencesRepository.setKettleSoundEnabled(newEnabled)
-        }
+        val playing = !_uiState.value.isKettlePlaying
+        _uiState.update { it.copy(isKettlePlaying = playing) }
+        audioController.setKettleRunning(playing)
     }
 
     fun onAppBackground() {

@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -27,6 +28,10 @@ sealed interface SettingsEvent {
     data class SetMindWaveNodeShape(val shape: NodeShape) : SettingsEvent
     data class SetInstrument(val instrument: InstrumentType) : SettingsEvent
     data class SetSongMaster(val enabled: Boolean) : SettingsEvent
+    data class SetZenStartingBell(val enabled: Boolean) : SettingsEvent
+    data class SetZenEndingBell(val enabled: Boolean) : SettingsEvent
+    data class SetZenScreenDimming(val enabled: Boolean) : SettingsEvent
+    data class SetZenWeeklyGoal(val target: Int) : SettingsEvent
 }
 
 @HiltViewModel
@@ -40,6 +45,14 @@ class SettingsViewModel @Inject constructor(
 
     val gameSettings: StateFlow<GameSettings> = appSettingsRepository.gameSettingsFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), GameSettings())
+
+    val zenSettings: StateFlow<ZenSettings> = combine(
+        appSettingsRepository.quietStartingBellFlow,
+        appSettingsRepository.quietEndingBellFlow,
+        appSettingsRepository.quietScreenDimmingFlow,
+        appSettingsRepository.weeklyGoalTargetFlow,
+        ::ZenSettings
+    ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ZenSettings())
 
     private val _firebaseId = MutableStateFlow("")
     val firebaseId: StateFlow<String> = _firebaseId.asStateFlow()
@@ -69,6 +82,18 @@ class SettingsViewModel @Inject constructor(
             }
             is SettingsEvent.SetSongMaster -> viewModelScope.launch {
                 appSettingsRepository.saveSongMasterEnabled(event.enabled)
+            }
+            is SettingsEvent.SetZenStartingBell -> viewModelScope.launch {
+                appSettingsRepository.setQuietStartingBell(event.enabled)
+            }
+            is SettingsEvent.SetZenEndingBell -> viewModelScope.launch {
+                appSettingsRepository.setQuietEndingBell(event.enabled)
+            }
+            is SettingsEvent.SetZenScreenDimming -> viewModelScope.launch {
+                appSettingsRepository.setQuietScreenDimming(event.enabled)
+            }
+            is SettingsEvent.SetZenWeeklyGoal -> viewModelScope.launch {
+                appSettingsRepository.setWeeklyGoalTarget(event.target)
             }
         }
     }

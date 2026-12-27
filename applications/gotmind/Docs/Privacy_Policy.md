@@ -1,6 +1,6 @@
 # Privacy Policy for GotMind
 
-**Effective Date:** December 21, 2026
+**Effective Date:** December 26, 2026
 
 This Privacy Policy describes how information is handled when you use **GotMind** (including Games, Learn, and Zen/Mental Wellness, collectively the "App"), developed and published by **ZoeWave**. We are committed to a "Local-First" and privacy-centric approach to mobile gaming, lifelong learning, and wellness. All mental wellness features (guided meditations, breathing exercises, mindfulness exercises, soundscapes, quiet time, tea rituals, and personal progress) and educational features (Daily Discovery, Learning Paths, Explore Knowledge, Crosswords, Saved & Vocabulary) are non-medical, local-first experiences.
 
@@ -27,12 +27,12 @@ The App operates on a **Local-First Storage** model:
 - All game progress, completed lessons, learning bookmarks, saved vocabulary, meditation and tea session history, high scores, and preferences are stored 100% locally on your device.
 - We never upload or transmit your personal learning progress, bookmarks, scores, or wellness records to ZoeWave or any server.
 - Static educational content (lessons, daily words, puzzles, and images) is downloaded read-only over HTTPS from our static Cloudflare CDN, cryptographically verified on-device (SHA-256 and Ed25519 signature verification), and cached locally so GotMind Learn works offline.
-- If enabled in your Android device settings, standard Android Auto Backup may back up local app data to your personal Google account. This is controlled entirely by your device's operating system settings.
+- The App turns off Android cloud backup, so your local app data is not backed up to your Google account. If you move to a new phone using a direct device-to-device transfer, some devices may copy local app data to the new phone. That transfer is handled by your device's operating system, not by ZoeWave.
 - Internet access is used solely for read-only static educational content downloads from Cloudflare CDN and by the diagnostic SDKs listed in Section 2.
 
 ## 4. Data Retention and Deletion
 - **Local Data:** Retained on your device until you clear the App's storage or uninstall GotMind. Because we have no access to your device, uninstalling the App or clearing its storage permanently deletes all local progress, cached lessons, scores, bookmarked lessons, saved vocabulary, and settings.
-- **Diagnostic & Analytics Data:** Firebase Crashlytics retains crash traces for 90 days, and Google Analytics for Firebase retains event-level data for 2 to 14 months before automatic deletion. To request earlier deletion of Firebase data associated with your device, locate your **Firebase Device ID** in **Settings > About** and email it to **developer@ZoeWave.com**. Full instructions are available in our [Data Deletion Instructions](https://github.com/developerY/ProBase/blob/main/applications/gotmind/Docs/Data_Deletion_Instructions.md).
+- **Diagnostic & Analytics Data:** Firebase Crashlytics retains crash traces for 90 days, and Google Analytics for Firebase retains event-level data for 2 to 14 months before automatic deletion. To request earlier deletion of Firebase data associated with your device, find your **Firebase Device ID** in the App under **Settings > Support** (open Settings from the Home screen) and email it to **developer@ZoeWave.com**. Full instructions are available in our [Data Deletion Instructions](https://github.com/developerY/ProBase/blob/main/applications/gotmind/Docs/Data_Deletion_Instructions.md).
 
 ## 5. Source Availability
 The source code for this App is available for review ("Source Available"), though it is not licensed as Open Source. This transparency is intended to allow independent verification of our privacy claims and technical architecture.

@@ -47,6 +47,14 @@ class TeaAudioEngineTest {
     }
 
     @Test
+    fun `engine can still play after a screen releases it`() {
+        engine.setKettleRunning(true)
+        engine.release()
+        assertTrue(engine.canPlay)
+        io.mockk.verify { coordinator.notifyEngineStopped(AudioEngineType.TEA) }
+    }
+
+    @Test
     fun `test Zen Tea Audio Engine Unit Tests - play chime does not throw`() = runTest(testDispatcher) {
         // Can't run real AudioTrack in JVM, but we can verify it doesn't crash on standard coroutine execution (or catches the error)
         engine.playChime()

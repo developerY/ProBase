@@ -22,7 +22,7 @@ import com.zoewave.probase.gotmind.database.dao.ScoreDao
         LearnDailyWordEntity::class,
         LearnCrosswordEntity::class
     ],
-    version = 1,
+    version = 6,
     exportSchema = true
 )
 abstract class GotMindDatabase : RoomDatabase() {

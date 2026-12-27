@@ -31,7 +31,9 @@ class CalmScreensTest {
                 onOpenMeditations = {},
                 onOpenSoundscapes = {},
                 onOpenQuietTime = {},
-                onOpenMindfulness = {}
+                onOpenMindfulness = {},
+                onZenTeaClick = {},
+                onOpenProgress = {}
             )
         }
 

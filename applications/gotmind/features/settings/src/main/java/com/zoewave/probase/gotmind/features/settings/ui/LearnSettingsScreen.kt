@@ -14,9 +14,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.outlined.Lightbulb
-import androidx.compose.material.icons.outlined.MenuBook
-import androidx.compose.material.icons.outlined.Science
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.HorizontalDivider
@@ -25,10 +22,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -39,14 +32,13 @@ import com.zoewave.probase.gotmind.model.GotMindRoute
 @Composable
 fun LearnSettingsScreen(
     modifier: Modifier = Modifier,
+    interests: List<String> = emptyList(),
+    selectedInterests: Set<String> = emptySet(),
+    onToggleInterest: (String) -> Unit = {},
+    audioNarrationEnabled: Boolean = false,
+    onToggleAudioNarration: (Boolean) -> Unit = {},
     navTo: (GotMindRoute) -> Unit = {}
 ) {
-    var dailyReminder by remember { mutableStateOf(true) }
-    var scienceCategory by remember { mutableStateOf(true) }
-    var mindCategory by remember { mutableStateOf(true) }
-    var historyCategory by remember { mutableStateOf(true) }
-    var fontSizePreference by remember { mutableStateOf("Standard") }
-
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -74,8 +66,8 @@ fun LearnSettingsScreen(
             )
         }
 
-        // --- Discovery Preferences ---
-        SettingsSectionTitle("Discovery Preferences")
+        // --- Reading Preferences ---
+        SettingsSectionTitle("Reading Preferences")
         ElevatedCard(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(24.dp),
@@ -83,27 +75,15 @@ fun LearnSettingsScreen(
         ) {
             Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
                 SettingsSwitchField(
-                    title = "Daily Learning Reminder",
-                    subtitle = "Receive a gentle notification with the featured discovery",
-                    checked = dailyReminder,
-                    onCheckedChange = { dailyReminder = it }
-                )
-                HorizontalDivider(color = Color.White.copy(alpha = 0.05f))
-                SettingsDropdownField(
-                    label = "Reading Font Size",
-                    currentValue = fontSizePreference,
-                    options = listOf("Standard", "Large", "Extra Large"),
-                    optionLabels = mapOf(
-                        "Standard" to "Standard (14sp)",
-                        "Large" to "Large (16sp)",
-                        "Extra Large" to "Extra Large (18sp)"
-                    ),
-                    onSelected = { fontSizePreference = it }
+                    title = "Audio Narration",
+                    subtitle = "Show a read-aloud button on lessons",
+                    checked = audioNarrationEnabled,
+                    onCheckedChange = onToggleAudioNarration
                 )
             }
         }
 
-        // --- Topic Customization ---
+        // --- Topic Interests ---
         SettingsSectionTitle("Topic Interests")
         ElevatedCard(
             modifier = Modifier.fillMaxWidth(),
@@ -111,26 +91,15 @@ fun LearnSettingsScreen(
             colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
         ) {
             Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
-                SettingsSwitchField(
-                    title = "Science & Cosmos",
-                    subtitle = "Space, physics, and biological discovery",
-                    checked = scienceCategory,
-                    onCheckedChange = { scienceCategory = it }
-                )
-                HorizontalDivider(color = Color.White.copy(alpha = 0.05f))
-                SettingsSwitchField(
-                    title = "Mind & Psychology",
-                    subtitle = "Cognition, memory, and neurobiology",
-                    checked = mindCategory,
-                    onCheckedChange = { mindCategory = it }
-                )
-                HorizontalDivider(color = Color.White.copy(alpha = 0.05f))
-                SettingsSwitchField(
-                    title = "History & Culture",
-                    subtitle = "Ideas, philosophy, and global traditions",
-                    checked = historyCategory,
-                    onCheckedChange = { historyCategory = it }
-                )
+                interests.forEachIndexed { index, interest ->
+                    if (index > 0) HorizontalDivider(color = Color.White.copy(alpha = 0.05f))
+                    SettingsSwitchField(
+                        title = interest,
+                        subtitle = "Include $interest in your interests",
+                        checked = interest in selectedInterests,
+                        onCheckedChange = { onToggleInterest(interest) }
+                    )
+                }
             }
         }
 
