@@ -32,6 +32,7 @@ import com.zoewave.probase.gotmind.model.GotMindRoute
 @Composable
 fun ZenSettingsScreen(
     modifier: Modifier = Modifier,
+    zenSettings: ZenSettings = ZenSettings(),
     onEvent: (SettingsScreenEvent) -> Unit = {},
     navTo: (GotMindRoute) -> Unit = {}
 ) {
@@ -72,23 +73,23 @@ fun ZenSettingsScreen(
             Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
                 SettingsSwitchField(
                     title = "Starting Bell Chime",
-                    subtitle = "Play a soft singing-bowl chime when meditation begins",
-                    checked = true,
-                    onCheckedChange = { }
+                    subtitle = "Play a soft singing-bowl chime when Quiet Time begins",
+                    checked = zenSettings.startingBell,
+                    onCheckedChange = { onEvent(SettingsScreenEvent.Settings(SettingsEvent.SetZenStartingBell(it))) }
                 )
                 HorizontalDivider(color = Color.White.copy(alpha = 0.05f))
                 SettingsSwitchField(
                     title = "Ending Bell Chime",
-                    subtitle = "Play three soft chimes when the timer finishes",
-                    checked = true,
-                    onCheckedChange = { }
+                    subtitle = "Play a soft chime when Quiet Time finishes",
+                    checked = zenSettings.endingBell,
+                    onCheckedChange = { onEvent(SettingsScreenEvent.Settings(SettingsEvent.SetZenEndingBell(it))) }
                 )
                 HorizontalDivider(color = Color.White.copy(alpha = 0.05f))
                 SettingsSwitchField(
                     title = "Screen Dimming",
-                    subtitle = "Reduce screen brightness during active meditation",
-                    checked = true,
-                    onCheckedChange = { }
+                    subtitle = "Reduce screen brightness during Quiet Time",
+                    checked = zenSettings.screenDimming,
+                    onCheckedChange = { onEvent(SettingsScreenEvent.Settings(SettingsEvent.SetZenScreenDimming(it))) }
                 )
             }
         }
@@ -101,23 +102,16 @@ fun ZenSettingsScreen(
             colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
         ) {
             Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
-                SettingsSwitchField(
-                    title = "Daily Mindfulness Reminder",
-                    subtitle = "Receive a gentle evening reminder to reset",
-                    checked = false,
-                    onCheckedChange = { }
-                )
-                HorizontalDivider(color = Color.White.copy(alpha = 0.05f))
                 SettingsDropdownField(
                     label = "Weekly Mindful Goal",
-                    currentValue = 5,
+                    currentValue = zenSettings.weeklyGoal,
                     options = listOf(3, 5, 7),
                     optionLabels = mapOf(
                         3 to "3 Sessions / week",
                         5 to "5 Sessions / week",
                         7 to "7 Sessions / week (Daily)"
                     ),
-                    onSelected = { }
+                    onSelected = { onEvent(SettingsScreenEvent.Settings(SettingsEvent.SetZenWeeklyGoal(it))) }
                 )
             }
         }

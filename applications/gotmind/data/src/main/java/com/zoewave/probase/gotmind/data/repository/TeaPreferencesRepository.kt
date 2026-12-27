@@ -16,7 +16,6 @@ import kotlinx.coroutines.flow.map
 private val Context.teaDataStore: DataStore<Preferences> by preferencesDataStore(name = "quiet_bowl_prefs")
 
 data class TeaPreferences(
-    val kettleSoundEnabled: Boolean = true,
     val chimeEnabled: Boolean = true,
     val completedRitualsCount: Int = 0,
 )
@@ -25,21 +24,15 @@ data class TeaPreferences(
 class TeaPreferencesRepository @Inject constructor(@ApplicationContext private val context: Context) {
 
     private object Keys {
-        val KETTLE_SOUND = booleanPreferencesKey("kettle_sound_enabled")
         val CHIME = booleanPreferencesKey("chime_enabled")
         val COMPLETED_COUNT = intPreferencesKey("completed_rituals_count")
     }
 
     val preferences: Flow<TeaPreferences> = context.teaDataStore.data.map { prefs ->
         TeaPreferences(
-            kettleSoundEnabled = prefs[Keys.KETTLE_SOUND] ?: true,
             chimeEnabled = prefs[Keys.CHIME] ?: true,
             completedRitualsCount = prefs[Keys.COMPLETED_COUNT] ?: 0,
         )
-    }
-
-    suspend fun setKettleSoundEnabled(enabled: Boolean) {
-        context.teaDataStore.edit { it[Keys.KETTLE_SOUND] = enabled }
     }
 
     suspend fun setChimeEnabled(enabled: Boolean) {

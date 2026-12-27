@@ -6,11 +6,13 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.zoewave.probase.gotmind.model.learn.LearnUserLearningState
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.time.LocalDate
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
@@ -34,6 +36,7 @@ class LearnPreferencesRepository @Inject constructor(
         val AUDIO_NARRATION = booleanPreferencesKey("audio_narration")
         val SYNCED_BUNDLE_VERSION = intPreferencesKey("synced_bundle_version")
         val DAILY_DISCOVERY_LESSON_ID = stringPreferencesKey("daily_discovery_lesson_id")
+        val DAILY_DISCOVERY_SET_ON = longPreferencesKey("daily_discovery_set_on_epoch_day")
         val ALL_INTERESTS_ORDERED = stringPreferencesKey("all_interests_ordered")
     }
 
@@ -60,6 +63,11 @@ class LearnPreferencesRepository @Inject constructor(
         prefs[Keys.DAILY_DISCOVERY_LESSON_ID] ?: DEFAULT_DAILY_DISCOVERY_ID
     }
 
+    /** Epoch day the current catalog arrived; Daily Discovery rotates forward from here. */
+    val dailyDiscoverySetOnFlow: Flow<Long> = context.gotMindDataStore.data.map { prefs ->
+        prefs[Keys.DAILY_DISCOVERY_SET_ON] ?: SEED_EPOCH_DAY
+    }
+
     val allInterestsFlow: Flow<List<String>> = context.gotMindDataStore.data.map { prefs ->
         val raw = prefs[Keys.ALL_INTERESTS_ORDERED]
         if (raw.isNullOrBlank()) {
@@ -77,6 +85,7 @@ class LearnPreferencesRepository @Inject constructor(
         context.gotMindDataStore.edit { prefs ->
             prefs[Keys.SYNCED_BUNDLE_VERSION] = bundleVersion
             prefs[Keys.DAILY_DISCOVERY_LESSON_ID] = dailyDiscoveryLessonId
+            prefs[Keys.DAILY_DISCOVERY_SET_ON] = LocalDate.now().toEpochDay()
             if (allInterests.isNotEmpty()) {
                 prefs[Keys.ALL_INTERESTS_ORDERED] = allInterests.joinToString("|")
             }
@@ -132,6 +141,7 @@ class LearnPreferencesRepository @Inject constructor(
 
     companion object {
         const val DEFAULT_DAILY_DISCOVERY_ID: String = "ocean_tides"
+        private val SEED_EPOCH_DAY: Long = LocalDate.of(2026, 12, 21).toEpochDay()
         val DEFAULT_INTERESTS: List<String> = listOf(
             "Science",
             "History",

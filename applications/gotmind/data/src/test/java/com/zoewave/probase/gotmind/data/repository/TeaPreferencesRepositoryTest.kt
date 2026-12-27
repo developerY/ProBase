@@ -9,7 +9,6 @@ class TeaPreferencesRepositoryTest {
     @Test
     fun `test Zen Tea Preferences Unit Tests - fallback data`() {
         val repo = TeaPreferences()
-        assertTrue(repo.kettleSoundEnabled)
         assertTrue(repo.chimeEnabled)
         assertEquals(0, repo.completedRitualsCount)
     }

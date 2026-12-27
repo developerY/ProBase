@@ -19,7 +19,7 @@ class CalmRepository @Inject constructor(
     val quietSilentMode = appSettingsRepository.quietSilentModeFlow
     val quietScreenDimming = appSettingsRepository.quietScreenDimmingFlow
     val weeklyGoalTarget = appSettingsRepository.weeklyGoalTargetFlow
-    val dailyReminderEnabled = appSettingsRepository.dailyReminderEnabledFlow
+    val breathingAudioEnabled = appSettingsRepository.breathingAudioEnabledFlow
 
     suspend fun setQuietStartingBell(enabled: Boolean) = appSettingsRepository.setQuietStartingBell(enabled)
     suspend fun setQuietEndingBell(enabled: Boolean) = appSettingsRepository.setQuietEndingBell(enabled)
@@ -27,7 +27,7 @@ class CalmRepository @Inject constructor(
     suspend fun setQuietSilentMode(enabled: Boolean) = appSettingsRepository.setQuietSilentMode(enabled)
     suspend fun setQuietScreenDimming(enabled: Boolean) = appSettingsRepository.setQuietScreenDimming(enabled)
     suspend fun setWeeklyGoalTarget(target: Int) = appSettingsRepository.setWeeklyGoalTarget(target)
-    suspend fun setDailyReminder(enabled: Boolean) = appSettingsRepository.setDailyReminder(enabled)
+    suspend fun setBreathingAudioEnabled(enabled: Boolean) = appSettingsRepository.setBreathingAudioEnabled(enabled)
 
     val savedSoundMixes: Flow<List<SavedSoundMixEntity>> = calmDao.getAllSavedMixes()
     val favoriteExercises: Flow<List<FavoriteExerciseEntity>> = calmDao.getAllFavorites()

@@ -87,6 +87,7 @@ class LearnSyncRepositoryTest {
         preferencesRepository = mockk(relaxed = true)
         every { preferencesRepository.syncedBundleVersionFlow } returns syncedVersionState
         every { preferencesRepository.dailyDiscoveryLessonIdFlow } returns dailyDiscoveryIdState
+        every { preferencesRepository.dailyDiscoverySetOnFlow } returns MutableStateFlow(java.time.LocalDate.now().toEpochDay())
         every { preferencesRepository.allInterestsFlow } returns allInterestsState
         coEvery {
             preferencesRepository.updateCatalogMetadata(any(), any(), any())
@@ -105,6 +106,14 @@ class LearnSyncRepositoryTest {
             .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
             .build()
             .create(LearnCdnApi::class.java)
+    }
+
+    @Test
+    fun `daily content rotates once per day and wraps`() {
+        assertEquals(2, LearnSyncRepository.rotatedIndex(start = 2, daysElapsed = 0, size = 11))
+        assertEquals(3, LearnSyncRepository.rotatedIndex(start = 2, daysElapsed = 1, size = 11))
+        assertEquals(1, LearnSyncRepository.rotatedIndex(start = 2, daysElapsed = 10, size = 11))
+        assertEquals(2, LearnSyncRepository.rotatedIndex(start = 2, daysElapsed = -4, size = 11))
     }
 
     @After

@@ -25,10 +25,12 @@ import com.zoewave.probase.gotmind.model.learn.LearnSubjectCategory
 import com.zoewave.probase.gotmind.model.learn.LearnVocabularyWord
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.ByteArrayOutputStream
+import java.io.IOException
 import java.time.LocalDate
 import javax.inject.Inject
 import javax.inject.Named
 import javax.inject.Singleton
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -116,9 +118,13 @@ class LearnSyncRepository(
             if (words.isEmpty()) {
                 null
             } else {
-                val todayIso = LocalDate.now().toString()
-                val matched = words.lastOrNull { it.publishDate <= todayIso } ?: words.first()
-                matched.toVocabularyWord()
+                val today = LocalDate.now()
+                val latest = words.indexOfLast { it.publishDate <= today.toString() }.coerceAtLeast(0)
+                // Past the last scheduled word, cycle through the catalog instead of repeating one.
+                val daysPast = runCatching {
+                    today.toEpochDay() - LocalDate.parse(words[latest].publishDate).toEpochDay()
+                }.getOrDefault(0L)
+                words[rotatedIndex(latest, daysPast, words.size)].toVocabularyWord()
             }
         }
 
@@ -130,9 +136,15 @@ class LearnSyncRepository(
     val dailyDiscoveryLessonFlow: Flow<LearnLesson?> =
         combine(
             lessonsFlow,
-            preferencesRepository.dailyDiscoveryLessonIdFlow
-        ) { lessons, discoveryId ->
-            lessons.find { it.id == discoveryId } ?: lessons.firstOrNull()
+            preferencesRepository.dailyDiscoveryLessonIdFlow,
+            preferencesRepository.dailyDiscoverySetOnFlow
+        ) { lessons, discoveryId, setOnEpochDay ->
+            if (lessons.isEmpty()) {
+                null
+            } else {
+                val start = lessons.indexOfFirst { it.id == discoveryId }.coerceAtLeast(0)
+                lessons[rotatedIndex(start, LocalDate.now().toEpochDay() - setOnEpochDay, lessons.size)]
+            }
         }
 
     val allInterestsFlow: Flow<List<String>> = preferencesRepository.allInterestsFlow
@@ -161,6 +173,11 @@ class LearnSyncRepository(
 
                 persistBundle(verifiedBundle)
                 LearnSyncOutcome.Updated(verifiedBundle.bundleVersion)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: IOException) {
+                // Offline or CDN unreachable: expected, and the cached catalog still works.
+                LearnSyncOutcome.Failed(e)
             } catch (e: Exception) {
                 nonFatalLogger(e)
                 LearnSyncOutcome.Failed(e)
@@ -425,5 +442,8 @@ class LearnSyncRepository(
 
     companion object {
         const val SEED_ASSET_NAME: String = "learn_seed.json"
+
+        internal fun rotatedIndex(start: Int, daysElapsed: Long, size: Int): Int =
+            (start + daysElapsed.coerceAtLeast(0L)).mod(size)
     }
 }

@@ -41,7 +41,6 @@ import com.zoewave.probase.gotmind.model.learn.LearnUserLearningState
 fun MyLearningScreen(
     userState: LearnUserLearningState,
     onToggleInterest: (String) -> Unit,
-    onToggleOfflineDownloads: (Boolean) -> Unit,
     onToggleAudioNarration: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     allInterests: List<String> = LearnPreferencesRepository.DEFAULT_INTERESTS
@@ -210,39 +209,6 @@ fun MyLearningScreen(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(end = 16.dp),
-                            verticalArrangement = Arrangement.spacedBy(2.dp)
-                        ) {
-                            Text(
-                                text = stringResource(R.string.learn_offline_downloads),
-                                style = MaterialTheme.typography.titleMedium,
-                                color = colorScheme.onSurface
-                            )
-                            Text(
-                                text = stringResource(R.string.learn_offline_downloads_desc),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Switch(
-                            checked = userState.offlineDownloadsEnabled,
-                            onCheckedChange = onToggleOfflineDownloads,
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = colorScheme.onPrimary,
-                                checkedTrackColor = colorScheme.primary
-                            ),
-                            modifier = Modifier.testTag("switch_offline_downloads")
-                        )
-                    }
-
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,

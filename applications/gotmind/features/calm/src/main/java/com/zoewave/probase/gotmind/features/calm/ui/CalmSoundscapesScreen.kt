@@ -30,7 +30,13 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.Forest
+import androidx.compose.material.icons.outlined.Grain
+import androidx.compose.material.icons.outlined.NightsStay
 import androidx.compose.material.icons.outlined.Timer
+import androidx.compose.material.icons.outlined.Water
+import androidx.compose.material.icons.outlined.WaterDrop
+import androidx.compose.material.icons.outlined.Waves
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -43,12 +49,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
 import com.zoewave.probase.gotmind.data.catalog.ZenCatalog
 import com.zoewave.probase.gotmind.database.SavedSoundMixEntity
 import com.zoewave.probase.gotmind.model.calm.SoundscapeId
@@ -284,6 +290,17 @@ fun CalmSoundscapesScreen(
     }
 }
 
+private data class SoundscapeArt(val icon: ImageVector, val background: Color, val tint: Color)
+
+private fun artFor(id: SoundscapeId): SoundscapeArt = when (id) {
+    SoundscapeId.OCEAN_WAVES -> SoundscapeArt(Icons.Outlined.Waves, Color(0xFFBAE6FD), Color(0xFF075985))
+    SoundscapeId.RAIN -> SoundscapeArt(Icons.Outlined.WaterDrop, Color(0xFFC7D2FE), Color(0xFF3730A3))
+    SoundscapeId.FOREST -> SoundscapeArt(Icons.Outlined.Forest, Color(0xFFBBF7D0), Color(0xFF166534))
+    SoundscapeId.GENTLE_RAINFALL -> SoundscapeArt(Icons.Outlined.Grain, Color(0xFFCBD5E1), Color(0xFF334155))
+    SoundscapeId.WATER_STREAM -> SoundscapeArt(Icons.Outlined.Water, Color(0xFF99F6E4), Color(0xFF115E59))
+    SoundscapeId.NIGHT_AMBIENCE -> SoundscapeArt(Icons.Outlined.NightsStay, Color(0xFF312E81), Color(0xFFE0E7FF))
+}
+
 @Composable
 private fun SoundscapeTileCard(
     item: SoundscapeItem,
@@ -317,18 +334,20 @@ private fun SoundscapeTileCard(
             modifier = Modifier.padding(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            val art = artFor(item.id)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(96.dp)
                     .clip(RoundedCornerShape(16.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .background(art.background),
+                contentAlignment = Alignment.Center
             ) {
-                AsyncImage(
-                    model = item.imageUrl,
-                    contentDescription = "${item.title} artwork",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
+                Icon(
+                    imageVector = art.icon,
+                    contentDescription = null,
+                    tint = art.tint,
+                    modifier = Modifier.size(44.dp)
                 )
             }
 

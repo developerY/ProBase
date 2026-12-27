@@ -29,7 +29,11 @@ sealed interface GotMindRoute {
     @Serializable data object SoundMind : GotMindRoute
 
     @Serializable data object CalmBreathing : GotMindRoute
+    /** Breathing screen that immediately starts the 1-minute reset. */
+    @Serializable data object CalmQuickBreath : GotMindRoute
     @Serializable data object CalmGuidedMeditation : GotMindRoute
+    /** Guided meditation screen that immediately starts the featured session. */
+    @Serializable data object CalmFeaturedMeditation : GotMindRoute
     @Serializable data object CalmSoundscapes : GotMindRoute
     @Serializable data object CalmQuietTime : GotMindRoute
     @Serializable data object CalmMindfulness : GotMindRoute

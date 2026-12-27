@@ -52,8 +52,7 @@ enum class SoundscapeId(val label: String) {
 
 data class SoundscapeItem(
     val id: SoundscapeId,
-    val title: String,
-    val imageUrl: String
+    val title: String
 )
 
 data class MindfulnessStep(

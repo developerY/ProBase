@@ -26,10 +26,16 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
@@ -75,6 +81,27 @@ import com.zoewave.probase.gotmind.mobile.ui.theme.GotMindTheme
 import com.zoewave.probase.gotmind.model.GotMindRoute
 import com.zoewave.probase.gotmind.model.TopLevelDestination
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.serialization.json.Json
+
+/** Keeps the user on their current screen across rotation, theme changes and process death. */
+private val BackStackSaver = listSaver<SnapshotStateList<GotMindRoute>, String>(
+    save = { stack -> stack.map { Json.encodeToString(GotMindRoute.serializer(), it) } },
+    restore = { saved ->
+        saved.map { Json.decodeFromString(GotMindRoute.serializer(), it) }.toMutableStateList()
+    }
+)
+
+/** Runs [action] once per navigation entry; it is not repeated after rotation. */
+@Composable
+private fun StartOnce(action: () -> Unit) {
+    var started by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (!started) {
+            started = true
+            action()
+        }
+    }
+}
 
 val topLevelDestinations = listOf(
     TopLevelDestination(GotMindRoute.Games, Icons.Default.Games, R.string.nav_games),
@@ -98,7 +125,9 @@ class MainActivity : ComponentActivity() {
                 appTheme = themeSettings.theme,
                 palette = themeSettings.palette
             ) {
-                val backStack = remember { mutableStateListOf<GotMindRoute>(GotMindRoute.Home) }
+                val backStack = rememberSaveable(saver = BackStackSaver) {
+                    mutableStateListOf<GotMindRoute>(GotMindRoute.Home)
+                }
                 val currentRoute = backStack.lastOrNull() ?: GotMindRoute.Home
                 val mainPages = setOf(GotMindRoute.Home, GotMindRoute.Games, GotMindRoute.Learn, GotMindRoute.Calm)
                 val pillarPages = setOf(GotMindRoute.Games, GotMindRoute.Learn, GotMindRoute.Calm)
@@ -217,25 +246,22 @@ class MainActivity : ComponentActivity() {
                                                 onMindIntentionChange = viewModel::updateMindIntention,
                                                 onCycleMindPrompt = viewModel::cycleMindPrompt,
                                                 onSaveMindReflection = viewModel::saveMindReflection,
-                                                onQuickBreathReset = {
-                                                    viewModel.startQuickBreathReset()
-                                                    navigateTo(GotMindRoute.CalmBreathing)
-                                                },
-                                                onBeginMomentOfCalm = {
-                                                    val session = com.zoewave.probase.gotmind.data.catalog.ZenCatalog.featuredMeditation
-                                                    viewModel.selectMeditationSession(session)
-                                                    navigateTo(GotMindRoute.CalmGuidedMeditation)
-                                                },
+                                                onQuickBreathReset = { navigateTo(GotMindRoute.CalmQuickBreath) },
+                                                onBeginMomentOfCalm = { navigateTo(GotMindRoute.CalmFeaturedMeditation) },
                                                 onOpenBreathing = { navigateTo(GotMindRoute.CalmBreathing) },
                                                 onOpenMeditations = { navigateTo(GotMindRoute.CalmGuidedMeditation) },
                                                 onOpenSoundscapes = { navigateTo(GotMindRoute.CalmSoundscapes) },
                                                 onOpenQuietTime = { navigateTo(GotMindRoute.CalmQuietTime) },
                                                 onOpenMindfulness = { navigateTo(GotMindRoute.CalmMindfulness) },
-                                                onZenTeaClick = { navigateTo(GotMindRoute.TeaCeremony) }
+                                                onZenTeaClick = { navigateTo(GotMindRoute.TeaCeremony) },
+                                                onOpenProgress = { navigateTo(GotMindRoute.CalmProgress) }
                                             )
                                         }
-                                        GotMindRoute.CalmBreathing -> {
+                                        GotMindRoute.CalmBreathing, GotMindRoute.CalmQuickBreath -> {
                                             val viewModel: CalmSharedViewModel = hiltViewModel()
+                                            if (route == GotMindRoute.CalmQuickBreath) {
+                                                StartOnce { viewModel.startQuickBreathReset() }
+                                            }
                                             val state by viewModel.breathingState.collectAsState()
                                             val prefs by viewModel.preferences.collectAsState()
                                             CalmBreathingScreen(
@@ -253,8 +279,15 @@ class MainActivity : ComponentActivity() {
                                                 }
                                             )
                                         }
-                                        GotMindRoute.CalmGuidedMeditation -> {
+                                        GotMindRoute.CalmGuidedMeditation, GotMindRoute.CalmFeaturedMeditation -> {
                                             val viewModel: CalmSharedViewModel = hiltViewModel()
+                                            if (route == GotMindRoute.CalmFeaturedMeditation) {
+                                                StartOnce {
+                                                    viewModel.selectMeditationSession(
+                                                        com.zoewave.probase.gotmind.data.catalog.ZenCatalog.featuredMeditation
+                                                    )
+                                                }
+                                            }
                                             val playerState by viewModel.meditationState.collectAsState()
                                             val progressState by viewModel.progressState.collectAsState()
                                             CalmGuidedMeditationScreen(
@@ -318,7 +351,6 @@ class MainActivity : ComponentActivity() {
                                             val state by viewModel.progressState.collectAsState()
                                             CalmProgressScreen(
                                                 state = state,
-                                                onToggleDailyReminder = viewModel::toggleDailyReminder,
                                                 onCycleWeeklyGoal = viewModel::cycleWeeklyGoalTarget
                                             )
                                         }
@@ -351,7 +383,6 @@ class MainActivity : ComponentActivity() {
                                         is GotMindRoute.TeaRitualSession -> {
                                             val viewModel: TeaViewModel = hiltViewModel()
                                             val state by viewModel.uiState.collectAsState()
-                                            val route = currentRoute as GotMindRoute.TeaRitualSession
                                             if (state.activeSessionSeasonId != route.ritualId) {
                                                 viewModel.startSession(route.ritualId)
                                             }
@@ -384,7 +415,6 @@ class MainActivity : ComponentActivity() {
                                             val userState by learnVm.userState.collectAsState()
                                             val lessons by learnVm.lessons.collectAsState()
                                             val dailyLesson by learnVm.dailyDiscoveryLesson.collectAsState()
-                                            val route = currentRoute as GotMindRoute.LearnLessonDetail
                                             val lesson = lessons.find { it.id == route.lessonId }
                                                 ?: dailyLesson
                                                 ?: lessons.firstOrNull()
@@ -457,7 +487,6 @@ class MainActivity : ComponentActivity() {
                                                 userState = userState,
                                                 allInterests = allInterests,
                                                 onToggleInterest = learnVm::toggleInterest,
-                                                onToggleOfflineDownloads = learnVm::setOfflineDownloads,
                                                 onToggleAudioNarration = learnVm::setAudioNarration
                                             )
                                         }
@@ -512,12 +541,22 @@ class MainActivity : ComponentActivity() {
                                             )
                                         }
                                         GotMindRoute.LearnSettings -> {
+                                            val learnVm: LearnViewModel = hiltViewModel()
+                                            val userState by learnVm.userState.collectAsState()
+                                            val allInterests by learnVm.allInterests.collectAsState()
                                             LearnSettingsScreen(
+                                                interests = allInterests,
+                                                selectedInterests = userState.selectedInterests,
+                                                onToggleInterest = learnVm::toggleInterest,
+                                                audioNarrationEnabled = userState.audioNarrationEnabled,
+                                                onToggleAudioNarration = learnVm::setAudioNarration,
                                                 navTo = navigateTo
                                             )
                                         }
                                         GotMindRoute.ZenSettings -> {
+                                            val zenSettings by settingsVm.zenSettings.collectAsState()
                                             ZenSettingsScreen(
+                                                zenSettings = zenSettings,
                                                 onEvent = { event ->
                                                     when (event) {
                                                         is com.zoewave.probase.gotmind.features.settings.ui.SettingsScreenEvent.Settings -> settingsVm.handleEvent(event.event)
@@ -594,7 +633,8 @@ fun GotMindBottomBar(
         GotMindRoute.Home -> null
         GotMindRoute.MemBlox, GotMindRoute.GotMindClassic, GotMindRoute.SoundMind -> GotMindRoute.Games
         GotMindRoute.LearnPaths, GotMindRoute.LearnExplore, GotMindRoute.LearnSaved, GotMindRoute.LearnMyLearning, is GotMindRoute.LearnLessonDetail -> GotMindRoute.Learn
-        GotMindRoute.CalmBreathing, GotMindRoute.CalmGuidedMeditation, GotMindRoute.CalmSoundscapes,
+        GotMindRoute.CalmBreathing, GotMindRoute.CalmQuickBreath,
+        GotMindRoute.CalmGuidedMeditation, GotMindRoute.CalmFeaturedMeditation, GotMindRoute.CalmSoundscapes,
         GotMindRoute.CalmQuietTime, GotMindRoute.CalmMindfulness, GotMindRoute.CalmProgress,
         GotMindRoute.TeaCeremony, GotMindRoute.SeasonalRituals, GotMindRoute.TeaUtensilsGuide -> GotMindRoute.Calm
         else -> currentRoute

@@ -28,7 +28,7 @@ class CalmRepositoryTest {
         `when`(mockAppSettingsRepo.quietSilentModeFlow).thenReturn(flowOf(false))
         `when`(mockAppSettingsRepo.quietScreenDimmingFlow).thenReturn(flowOf(false))
         `when`(mockAppSettingsRepo.weeklyGoalTargetFlow).thenReturn(flowOf(5))
-        `when`(mockAppSettingsRepo.dailyReminderEnabledFlow).thenReturn(flowOf(true))
+        `when`(mockAppSettingsRepo.breathingAudioEnabledFlow).thenReturn(flowOf(true))
 
         `when`(mockCalmDao.getAllSavedMixes()).thenReturn(flowOf(emptyList()))
         `when`(mockCalmDao.getAllFavorites()).thenReturn(flowOf(emptyList()))
@@ -45,6 +45,6 @@ class CalmRepositoryTest {
         assertEquals(false, repository.quietSilentMode.first())
         assertEquals(false, repository.quietScreenDimming.first())
         assertEquals(5, repository.weeklyGoalTarget.first())
-        assertEquals(true, repository.dailyReminderEnabled.first())
+        assertEquals(true, repository.breathingAudioEnabled.first())
     }
 }

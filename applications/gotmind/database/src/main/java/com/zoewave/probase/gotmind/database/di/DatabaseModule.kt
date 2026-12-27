@@ -3,6 +3,7 @@ package com.zoewave.probase.gotmind.database.di
 import android.content.Context
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import com.zoewave.probase.gotmind.database.GOTMIND_MIGRATIONS
 import com.zoewave.probase.gotmind.database.GotMindDatabase
 import com.zoewave.probase.gotmind.database.dao.CalmDao
 import com.zoewave.probase.gotmind.database.dao.LearnCatalogDao
@@ -25,6 +26,7 @@ object DatabaseModule {
     fun provideGotMindDatabase(@ApplicationContext ctx: Context): GotMindDatabase =
         Room.databaseBuilder(ctx, GotMindDatabase::class.java, "gotmind.db")
             .setDriver(BundledSQLiteDriver())
+            .addMigrations(*GOTMIND_MIGRATIONS)
             .build()
 
     @Provides

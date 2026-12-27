@@ -10,6 +10,13 @@ data class SettingsUiState(
     val firebaseId: String = ""
 )
 
+data class ZenSettings(
+    val startingBell: Boolean = true,
+    val endingBell: Boolean = true,
+    val screenDimming: Boolean = false,
+    val weeklyGoal: Int = 3
+)
+
 sealed interface SettingsScreenEvent {
     data class Settings(val event: SettingsEvent) : SettingsScreenEvent
     data class MemBlox(val event: MemBloxEvent) : SettingsScreenEvent

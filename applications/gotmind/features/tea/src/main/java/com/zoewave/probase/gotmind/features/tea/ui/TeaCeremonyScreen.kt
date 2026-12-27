@@ -98,15 +98,15 @@ fun TeaCeremonyScreen(
                 TeaTopBar(
                     title = stringResource(R.string.tea_screen_title_tea_ceremony),
                     showHomeMark = true,
-                    trailingIcon = if (uiState.kettleSoundEnabled) {
+                    trailingIcon = if (uiState.isKettlePlaying) {
                         Icons.AutoMirrored.Rounded.VolumeUp
                     } else {
                         Icons.AutoMirrored.Rounded.VolumeOff
                     },
                     trailingContentDescription = stringResource(
-                        if (uiState.kettleSoundEnabled) R.string.tea_cd_kettle_sound_on else R.string.tea_cd_kettle_sound_off,
+                        if (uiState.isKettlePlaying) R.string.tea_cd_kettle_sound_on else R.string.tea_cd_kettle_sound_off,
                     ),
-                    trailingActive = uiState.kettleSoundEnabled,
+                    trailingActive = uiState.isKettlePlaying,
                     trailingTestTag = "tea_audio_button",
                     onTrailingClick = onToggleKettleSound,
                 )

@@ -8,7 +8,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.math.PI
@@ -230,9 +229,15 @@ class ZenAudioEngine @Inject constructor(
         }
     }
 
+    /**
+     * Stops all playback. The engine is a process-wide singleton shared by every Zen screen, so
+     * its scope must outlive any one ViewModel: cancelling it would silence Zen until restart.
+     */
     fun release() {
         stopAmbientStream()
         chimeJob?.cancel()
-        scope.cancel()
+        coordinator.notifyEngineStopped(AudioEngineType.ZEN)
     }
+
+    internal val canPlay: Boolean get() = scope.isActive
 }

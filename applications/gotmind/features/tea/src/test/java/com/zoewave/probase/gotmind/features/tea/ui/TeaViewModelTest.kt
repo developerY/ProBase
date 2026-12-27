@@ -16,7 +16,9 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import com.zoewave.probase.gotmind.data.repository.TeaPreferences
@@ -52,6 +54,20 @@ class TeaViewModelTest {
         assertEquals(0, state.selectedStageIndex)
         assertNotNull(state.stages)
         assertNotNull(state.seasons)
+    }
+
+    @Test
+    fun `kettle starts off and the button matches the sound`() = runTest(testDispatcher) {
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.isKettlePlaying)
+
+        viewModel.toggleKettleSound()
+        assertTrue(viewModel.uiState.value.isKettlePlaying)
+        verify { mockAudio.setKettleRunning(true) }
+
+        viewModel.toggleKettleSound()
+        assertFalse(viewModel.uiState.value.isKettlePlaying)
+        verify { mockAudio.setKettleRunning(false) }
     }
 
     @Test

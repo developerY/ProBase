@@ -7,7 +7,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.math.PI
@@ -186,8 +185,10 @@ class TeaAudioEngine(
         }
     }
 
+    /** Stops playback only: this is a singleton, so its scope must outlive any one ViewModel. */
     override fun release() {
-        stopKettleLoop()
-        scope.cancel()
+        setKettleRunning(false)
     }
+
+    internal val canPlay: Boolean get() = scope.isActive
 }

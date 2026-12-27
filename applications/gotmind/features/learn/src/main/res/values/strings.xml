@@ -38,8 +38,6 @@
     <string name="learn_vocabulary">Vocabulary</string>
     <string name="learn_words_collected">Words collected</string>
     <string name="learn_your_interests">Your Interests</string>
-    <string name="learn_offline_downloads">Offline downloads</string>
-    <string name="learn_offline_downloads_desc">Save Daily Discovery for offline reading</string>
     <string name="learn_audio_narration">Audio narration</string>
     <string name="learn_audio_narration_desc">Optional voice narration with captions</string>
     <string name="learn_knowledge_check">KNOWLEDGE CHECK</string>

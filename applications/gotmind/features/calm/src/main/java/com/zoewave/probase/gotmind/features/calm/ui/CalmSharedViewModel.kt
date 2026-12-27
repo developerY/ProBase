@@ -83,7 +83,6 @@ data class ProgressUiState(
     val totalSessions: Int = 0,
     val thisWeekSessions: Int = 0,
     val weeklyGoalTarget: Int = 3,
-    val dailyReminderEnabled: Boolean = true,
     val favoriteExercises: List<FavoriteExerciseEntity> = emptyList(),
     val recentSessions: List<SessionRecordEntity> = emptyList()
 )
@@ -142,6 +141,8 @@ class CalmSharedViewModel @Inject constructor(
         )
     }.combine(repository.weeklyGoalTarget) { prefs, goal ->
         prefs.copy(weeklyGoalTarget = goal)
+    }.combine(repository.breathingAudioEnabled) { prefs, audio ->
+        prefs.copy(breathingAudioEnabled = audio)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), CalmPreferencesState())
 
     val savedSoundMixes = repository.savedSoundMixes.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -150,14 +151,12 @@ class CalmSharedViewModel @Inject constructor(
         repository.totalMinutes,
         repository.totalSessionsCount,
         repository.thisWeekCount,
-        repository.dailyReminderEnabled,
         repository.favoriteExercises
-    ) { min, sess, weekSess, reminder, favs ->
+    ) { min, sess, weekSess, favs ->
         ProgressUiState(
             totalMinutes = min,
             totalSessions = sess,
             thisWeekSessions = weekSess,
-            dailyReminderEnabled = reminder,
             favoriteExercises = favs
         )
     }.combine(repository.recentSessions) { state, recent ->
@@ -240,7 +239,8 @@ class CalmSharedViewModel @Inject constructor(
     }
 
     fun toggleBreathingAudio() {
-        // Not implemented in DB yet, but could be added
+        val enabled = !preferences.value.breathingAudioEnabled
+        viewModelScope.launch { repository.setBreathingAudioEnabled(enabled) }
     }
 
     private fun runBreathingLoop() {
@@ -478,7 +478,6 @@ class CalmSharedViewModel @Inject constructor(
     }
 
     // --- Progress & Favorites ---
-    fun toggleDailyReminder(enabled: Boolean) = viewModelScope.launch { repository.setDailyReminder(enabled) }
     fun cycleWeeklyGoalTarget() {
         val current = preferences.value.weeklyGoalTarget
         val next = when (current) { 3 -> 5; 5 -> 7; else -> 3 }
