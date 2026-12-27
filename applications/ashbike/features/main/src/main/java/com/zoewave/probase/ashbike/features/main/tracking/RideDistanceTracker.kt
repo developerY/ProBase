@@ -39,7 +39,12 @@ class RideDistanceTracker {
         lastSpeedMps = 0f
     }
 
-    fun onFix(fix: LocationPoint): Update {
+    fun onFix(rawFix: LocationPoint): Update {
+        // One NaN would spread into every total, and SQLite refuses to store it.
+        val fix = rawFix.copy(
+            altitude = rawFix.altitude?.takeIf { it.isFinite() },
+            speed = rawFix.speed?.takeIf { it.isFinite() }
+        )
         val accuracy = fix.accuracy
         if (accuracy != null && accuracy > MAX_ACCURACY_METERS) return rejected()
 

@@ -15,8 +15,8 @@
 |---|---|
 | **Phone, production** | **Not ready.** Play Console steps are open, no bundle signed with the real upload key has been tested, and the P0-1 to P0-5 fixes need final checks. |
 | **Phone, internal testing** | Reasonable once the updated privacy policy is live and a release build passes a smoke test. |
-| **Wear OS, any Play track** | **Not ready.** It declares dozens of unrelated health permissions, shows fake data, and its release sync to the phone is broken. |
-| **Glasses (XR)** | **Not ready.** Voice control cannot work, and its tests fail. Leave it out of v1. |
+| **Wear OS, any Play track** | **Nearly ready for internal testing.** Permissions and release sync are fixed (P0-6, P0-7), but sync has not been run between a real watch and phone, and several watch screens are unfinished. |
+| **Glasses (XR)** | **Not shipping yet.** The module is no longer part of the phone app. Its source stays in the repository. |
 
 The architecture is sound and most fixes are small and local. The main risk is trust: a ride tracker
 must not lose or misreport rides, and its privacy statements must be true.
@@ -39,10 +39,10 @@ code; see [section 6](#6-corrections-to-earlier-docs).
 | Tracking accuracy | 🟡 Verify | Fixed in code and tests. Needs a field comparison |
 | Privacy and policy | 🟡 Publish | Policy, backup, and logs fixed. Policy must go live; Data safety form must be submitted |
 | Permissions, phone | 🟢 Fixed | One flow, checked on an emulator |
-| Permissions, watch | 🔴 Blocker | Full Health Connect set, `AD_ID`, `RECORD_AUDIO` |
+| Permissions, watch | 🟢 Fixed | Only what a ride needs; a test guards the full list |
 | Feature completeness | 🟡 Verify | Unfinished controls are hidden and their permissions removed |
 | Database upgrades | 🟠 High | Schema changes will erase rides |
-| Release build | 🔴 Blocker | Watch sync breaks under R8. Signing fixed: no release is packaged without a key |
+| Release build | 🟡 Verify | Watch sync and signing fixed. Needs a real watch and phone, both on release builds |
 | Tests | 🟠 High | 3 failures, 3 modules do not compile, no CI |
 | Lint | 🟢 Good | 0 errors on both apps |
 
@@ -80,7 +80,7 @@ Emulator rides starting about 2 km apart recorded no distance between them.
 
 - Climb uses raw GPS altitude, so a sudden altitude error above 5 m still counts.
 - On the watch, only the last location of each Health Services batch is used, so batched rides may
-  cut corners. The watch changes compile but have not been run.
+  cut corners.
 - The first GPS fix took about 4 seconds after Start on the emulator; movement before it is not counted.
 
 ### P0-3. The privacy policy is not accurate (fixed in the repo, not yet live)
@@ -119,7 +119,7 @@ or heart rate permissions ship.
 
 `CAMERA` is removed too. The QR scanner runs in Google Play services and does not need it.
 
-**Limits:** heart rate recorded on the watch is no longer exported to Health Connect.
+**Limits:** heart rate is not exported to Health Connect. The watch shows it but does not save it with a ride.
 
 ### P0-5. The location permission flow is wrong (fixed)
 
@@ -138,38 +138,44 @@ upgrading to precise without a restart, returning from Settings, and the ride no
 location, a phone that has no recent position can wait on the GPS screen. Older Android versions,
 including 12, were not tested.
 
-### P0-6. The Wear OS app cannot be submitted as it is
-**Confirmed, except where noted.** This blocks only the watch release.
+### P0-6. Watch permissions and fake data (fixed, checked on an emulator)
 
-- The merged release manifest contains the full shared Health Connect set, including reproductive
-  health, sleep, and nutrition. It also has `AD_ID`, `RECORD_AUDIO`, `CAMERA`, and
-  `FOREGROUND_SERVICE_DATA_SYNC`. Only the phone manifest strips these.
-- The watch-face complication always shows a hardcoded **"Last Ride: 12.4 km"**
-  (`AshBikeComplicationService.kt`).
-- `allowBackup="true"` has no exclusion rules, so watch rides can be backed up, contrary to the policy.
-- **Needs device check:** the app requires `BODY_SENSORS`. For apps targeting Android 16 or later, heart-rate access
-  [moves to `READ_HEART_RATE`](https://developer.android.com/about/versions/16/behavior-changes-16).
-  The permission screen needs every listed permission, so it may block users on Wear OS 6.
-- The phone's telemetry opt-out has no equivalent on the watch, which also includes Firebase.
+| Was | Now |
+|---|---|
+| About 80 Health Connect permissions, plus `AD_ID`, `RECORD_AUDIO`, `CAMERA`, and `NFC` | Unused AI, health, NFC, and glasses modules removed from the build; `WearManifestTest` fails if any unlisted permission appears |
+| `BODY_SENSORS` only, which Android 16 no longer grants to this app | `READ_HEART_RATE` on Android 16 and later, `BODY_SENSORS` before that |
+| Every permission was required, so one refusal blocked the app | Only precise location is required; the reason is shown before Android asks |
+| Sensors started before permission was given | The tracking service starts only after location is allowed |
+| The watch face always showed "Last Ride: 12.4 km" | It shows the last saved ride, or "No rides yet" |
+| Firebase collected data with no way to opt out | Analytics and crash reporting are off on the watch |
 
-**Fix:** remove the shared health and AI dependencies from the watch build, or strip their permissions;
-use real complication data; add backup rules; migrate the heart-rate permission.
+**Also fixed:** the watch reported unknown altitude as `NaN`, which made the final save of a ride fail.
+The ride stayed hidden until the next launch.
 
-### P0-7. Watch sync breaks in release builds, and no release build is proven
-**Sync mismatch confirmed in R8 output; not yet reproduced on devices.** No signed-off test result exists in the repository, and
-`BLE_HUB_HARDWARE_TEST.md` is blank.
+**Limits:**
 
-R8 creates two specific problems:
+- Crashes on the watch are visible only in Play Console (Android vitals).
+- Heart rate is shown but not saved with the ride.
+- "AshBike Labs" on the watch leads to placeholder screens, and its Ride Map entry crashes (`TODO()`
+  in `ashBikeWearNavEntryProvider.kt`). Hide it before release.
 
-- **Watch-to-phone sync:** rides are sent as Gson JSON, and R8 renames the fields differently in each
-  app. For `RideLocationEntity`, the watch sends `a` = `rideId` (text), but the phone reads `a` as `id`
-  (a number). Parsing should fail, so the ride is neither saved on the phone nor acknowledged. Debug
-  builds are not minified, so they do not show the problem.
-- **Weather:** Gson response classes have no keep rules reaching the app, and R8's usage report lists
-  several as removed. Weather may fail only in release builds. **Needs device check.**
+### P0-7. Watch sync broke in release builds (fixed in code, needs two real devices)
 
-**Fix:** use `kotlinx.serialization` with explicit names and a payload version, or add
-`@SerializedName` and keep rules. Then run the full ride loop on release builds.
+| Was | Now |
+|---|---|
+| Rides were sent with field names that R8 shortened differently in each app | One shared format, `RideSyncPayload`, with fixed names and a version number |
+| The phone saved in a background task that could be cancelled when its service stopped | Saving and acknowledging finish before the service returns |
+| A ride that failed to send was never retried, and "Tap to Sync" did nothing | Unacknowledged rides are resent when the watch app opens, and the button works |
+| A resent ride would have replaced the phone's copy, including its Health Connect status | A ride already on the phone is acknowledged and left alone |
+| Synced rides, including routes, stayed in the Data Layer | Removed once the phone confirms |
+| Weather replies relied on field names that R8 renamed | Those classes are kept |
+
+**Checked:** both minified apps contain the same field names. On emulators, the minified watch app saved a
+ride and queued it for the phone, and the minified phone app recorded a ride and loaded live weather. Unit
+tests cover the format, resending, and duplicate rides.
+
+**Still to check:** a full ride from a real watch to a real phone, both on release builds. Update both apps
+together: a new watch app cannot sync with an old phone app, but it keeps the rides and resends them.
 
 ## 4. P1: fix before a wide rollout
 
@@ -184,7 +190,7 @@ R8 creates two specific problems:
 | 7 | **API keys ship inside the app** (OpenWeather, Yelp, Maps). Keys in an APK can be extracted. | Restrict the Maps key. Proxy OpenWeather and Yelp, or enforce quotas. |
 | 8 | **Analytics and crash reporting are on by default**, with no first-run choice. They may start before the saved opt-out is applied. | Decide on opt-in with legal advice for your markets. Disable collection in the manifest until the preference loads. |
 | 9 | **Ride duration uses the wall clock**, so a time change mid-ride alters duration and average speed. | Use `elapsedRealtime()`. |
-| 10 | **Glasses voice control is broken.** The code requests `RECORD_AUDIO`, which the phone manifest removes. | Remove glasses from v1 or restore and declare the permission. |
+| 10 | **Glasses are not in this release.** Their voice control needs `RECORD_AUDIO`, which the phone manifest removes. | Before shipping them, restore the module dependency, launch button, and permission, and fix `GlassViewModelTest`. |
 
 ## 5. P2: cleanup
 
@@ -214,9 +220,9 @@ Mark the two older audits as superseded so nobody releases on their conclusions.
 
 ## 7. Verification results
 
-This table is from the original evaluation, before the P0-1, P0-2, P0-3, and P0-5 fixes. After them, unit tests passed in
+This table is from the original evaluation, before the P0 fixes. After them, unit tests passed in
 `features/main`, `database`, `data`, `apps/mobile`, its home and rides features, and `apps/wear/data`.
-The phone debug app built and the Wear app compiled. Lint was not rerun. Phone R8 was rerun after the P0-3 and P0-5 fixes and succeeded.
+After the P0-6 and P0-7 fixes, tests in `apps/wear`, `apps/wear/features/rides`, and `apps/mobile/data` also pass. Lint was rerun on both apps: 0 errors, with the same warning counts. Phone R8 was rerun after the P0-3 and P0-5 fixes and succeeded.
 
 | Check | Result |
 |---|---|
@@ -226,7 +232,7 @@ The phone debug app built and the Wear app compiled. Lint was not rerun. Phone R
 | Phone `lintRelease` | 0 errors, 14 warnings. The `Instantiatable` check is disabled. |
 | Wear `lintRelease` | 0 errors, 71 warnings |
 | Phone R8 | Succeeded |
-| Wear R8 | Succeeded; output shows the sync mismatch in P0-7 |
+| Wear R8 | Succeeded; output showed the sync mismatch, since fixed (P0-7) |
 | Phone release manifest | 3 Health Connect permissions, all write-only (4 at the original evaluation); no background location or `AD_ID` |
 | Privacy policy URL | Reachable (HTTP 200) |
 
@@ -255,7 +261,7 @@ The Crashlytics mapping upload was deliberately skipped.
 4. **Fix P1 items 1, 2, and 4** before real users have data to lose.
 5. **Smoke-test a properly signed release build**, then use the internal and closed tracks.
 6. **Use a staged rollout**, watching crashes and ANRs.
-7. **Release Wear OS separately** after P0-6 and a sync test between two release builds.
+7. **Release Wear OS separately** after a sync test between two release builds.
 
 ### Release gate
 

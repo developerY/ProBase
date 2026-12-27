@@ -63,7 +63,7 @@ dependencies {
     // Share the exact same logic/database as Mobile!
     implementation(project(":applications:ashbike:features:main"))
     implementation(project(":applications:ashbike:model"))
-    // implementation(project(":applications:ashbike:database"))
+    implementation(project(":applications:ashbike:database"))
 
     // module
     implementation(project(":applications:ashbike:apps:wear:features:home"))
@@ -125,7 +125,14 @@ dependencies {
     // Note: Core Compose, Hilt, and KTX are added automatically by plugins
 
     // Testing & Debug
+    testImplementation(libs.junit)
     //debugImplementation(libs.androidx.ui.tooling)
     //debugImplementation(libs.androidx.ui.test.manifest)
     debugImplementation(libs.androidx.tiles.tooling)
+}
+
+// WearManifestTest reads the merged manifest, so build it first.
+tasks.matching { it.name == "testDebugUnitTest" }.configureEach {
+    dependsOn("processDebugMainManifest")
+    inputs.files(layout.buildDirectory.dir("intermediates/merged_manifest/debug"))
 }

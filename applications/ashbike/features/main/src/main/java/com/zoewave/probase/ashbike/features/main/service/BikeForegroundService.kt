@@ -1,5 +1,12 @@
 package com.zoewave.probase.ashbike.features.main.service
 
+import kotlinx.coroutines.flow.catch
+import androidx.core.content.ContextCompat
+import androidx.core.app.ServiceCompat
+import android.content.pm.ServiceInfo
+import android.content.pm.PackageManager
+import android.content.ComponentName
+import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.os.Binder
@@ -156,7 +163,11 @@ class BikeForegroundService : LifecycleService() {
     private fun setupObservers() {
         // Heart Rate
         lifecycleScope.launch {
-            heartRateRepository.heartRate.collect { bpm ->
+            // The watch sensor flow fails when heart rate is unavailable or not permitted.
+            // Riding without it must still work.
+            heartRateRepository.heartRate.catch { e ->
+                Log.w(TAG, "Heart rate is unavailable", e)
+            }.collect { bpm ->
                 if (_rideInfo.value.heartbeat != bpm) {
                     _rideInfo.value = _rideInfo.value.copy(heartbeat = bpm)
                 }
@@ -369,7 +380,12 @@ class BikeForegroundService : LifecycleService() {
         checkpointRide()
 
         // Start Notification & High Accuracy GPS
-        startForeground(BikeNotificationManager.NOTIFICATION_ID, notificationManager.buildNotification(newState))
+        ServiceCompat.startForeground(
+            this,
+            BikeNotificationManager.NOTIFICATION_ID,
+            notificationManager.buildNotification(newState),
+            permittedForegroundTypes()
+        )
 
         lifecycleScope.launch {
             val level = currentEnergyLevelState.first()
@@ -436,6 +452,21 @@ class BikeForegroundService : LifecycleService() {
             isHealthDataSynced = false,
             weatherCondition = _rideInfo.value.bikeWeatherInfo?.conditionDescription
         )
+    }
+
+    /**
+     * The types this app declares, minus `health` when no health permission is granted. Android
+     * throws if a type is started without one, and heart rate is optional on the watch.
+     */
+    private fun permittedForegroundTypes(): Int {
+        val declared = packageManager.getServiceInfo(ComponentName(this, javaClass), 0).foregroundServiceType
+        val hasHealthPermission = listOf(
+            Manifest.permission.BODY_SENSORS,
+            Manifest.permission.ACTIVITY_RECOGNITION,
+            "android.permission.health.READ_HEART_RATE"
+        ).any { ContextCompat.checkSelfPermission(this, it) == PackageManager.PERMISSION_GRANTED }
+        return if (hasHealthPermission) declared
+        else declared and ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH.inv()
     }
 
     private fun stopAndFinalizeFormalRide() {

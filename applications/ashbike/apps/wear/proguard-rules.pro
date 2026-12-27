@@ -29,6 +29,12 @@
 # Serialization
 -keep class * extends kotlinx.serialization.KSerializer { *; }
 
+# Weather responses are read by Gson, which matches JSON to these field names.
+-keep class com.zoewave.probase.core.model.weather.** { *; }
+-keep class com.zoewave.probase.core.network.api.interfaces.OpenMeteoResponse { *; }
+-keep class com.zoewave.probase.core.network.api.interfaces.CurrentData { *; }
+-keep class com.zoewave.probase.core.network.api.interfaces.HourlyData { *; }
+
 # Debug logs can contain location and ride details, including from shared modules. Drop them in release.
 -assumenosideeffects class android.util.Log {
     public static int v(...);

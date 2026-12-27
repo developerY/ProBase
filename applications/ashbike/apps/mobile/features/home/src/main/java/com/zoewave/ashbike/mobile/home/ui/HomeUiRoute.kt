@@ -6,7 +6,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.provider.Settings
-import android.util.Log
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -21,12 +20,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.xr.projected.ProjectedContext
-import androidx.xr.projected.experimental.ExperimentalProjectedApi
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.rememberMultiplePermissionsState
-import com.zoewave.ashbike.mobile.glass.GlassesMainActivity
-import com.zoewave.ashbike.mobile.home.R
 import com.zoewave.ashbike.mobile.home.components.BikeDashboardContent
 import com.zoewave.ashbike.mobile.home.components.WaitingForGpsScreen
 import com.zoewave.ashbike.mobile.home.ui.BikeSideEffect
@@ -39,10 +34,9 @@ import com.zoewave.probase.ashbike.features.main.ui.LoadingScreen
 import com.zoewave.probase.feature.places.ui.CoffeeShopEvent
 import com.zoewave.probase.feature.places.ui.CoffeeShopUIState
 import com.zoewave.probase.feature.places.ui.CoffeeShopViewModel
-import kotlinx.coroutines.flow.collectLatest
 
 
-@OptIn(ExperimentalPermissionsApi::class, ExperimentalProjectedApi::class)
+@OptIn(ExperimentalPermissionsApi::class)
 @RequiresPermission(anyOf = [Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION])
 @Composable
 fun HomeUiRoute(
@@ -55,17 +49,6 @@ fun HomeUiRoute(
     val homeUiState by viewModel.uiState.collectAsStateWithLifecycle()
     val cafeUiState by coffeeShopViewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
-
-    LaunchedEffect(Unit) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
-            ProjectedContext.isProjectedDeviceConnected(context, this.coroutineContext)
-                .collectLatest { isConnected ->
-                    viewModel.updateGlassConnection(isConnected)
-                }
-        } else {
-            viewModel.updateGlassConnection(false)
-        }
-    }
 
     DisposableEffect(Unit) {
         viewModel.bikeServiceManager.bindService(context)
@@ -83,22 +66,6 @@ fun HomeUiRoute(
     LaunchedEffect(key1 = true) {
         viewModel.effects.collect { effect ->
             when (effect) {
-                is BikeSideEffect.LaunchGlassProjection -> {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
-                        try {
-                            val options = ProjectedContext.createProjectedActivityOptions(context)
-                            val intent = Intent(context, GlassesMainActivity::class.java).apply {
-                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                            }
-                            context.startActivity(intent, options.toBundle())
-                        } catch (e: Exception) {
-                            Log.e("BikeUiRoute", "Projection Launch Failed", e)
-                            Toast.makeText(context, context.getString(R.string.applications_ashbike_apps_mobile_features_home_toast_projection_failed, e.message ?: ""), Toast.LENGTH_LONG).show()
-                        }
-                    } else {
-                        Toast.makeText(context, context.getString(R.string.applications_ashbike_apps_mobile_features_home_toast_android15_required), Toast.LENGTH_SHORT).show()
-                    }
-                }
                 is BikeSideEffect.ShowToast -> {
                     Toast.makeText(context, effect.message, Toast.LENGTH_SHORT).show()
                 }

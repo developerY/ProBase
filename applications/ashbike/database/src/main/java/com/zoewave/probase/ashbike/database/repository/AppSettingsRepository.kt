@@ -7,7 +7,6 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.zoewave.ashbike.model.bike.LocationEnergyLevel
 import com.zoewave.probase.core.data.repository.SecureApiKeyRepository
-import com.zoewave.probase.features.ai.capture.domain.SmartCaptureSettings
 import com.zoewave.probase.core.data.repository.AiConfigurationSettings
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -30,7 +29,7 @@ private object SettingsPrefsKeys {
 }
 
 // 2b) Repository contract – your ViewModel only talks to this
-interface AppSettingsRepository : AiConfigurationSettings, SmartCaptureSettings {
+interface AppSettingsRepository : AiConfigurationSettings {
     val themeFlow: Flow<String>
     val languageFlow: Flow<String>
     val notificationsFlow: Flow<String>
@@ -143,13 +142,6 @@ class DataStoreAppSettingsRepository @Inject constructor(
             secureApiKeyRepository.saveKey(apiKey)
         }
     }
-
-    // SmartCaptureSettings Implementation
-    override val userApiKeyFlow: Flow<String?> = isGeminiApiKeySetFlow.map { 
-        if (it) getGeminiApiKey() else null 
-    }
-    
-    override val userAiModelFlow: Flow<String> = aiModelFlow
 
     override suspend fun setTheme(theme: String) {
         dataStore.edit { prefs -> prefs[SettingsPrefsKeys.THEME] = theme }

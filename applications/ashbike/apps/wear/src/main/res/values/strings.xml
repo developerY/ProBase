@@ -79,6 +79,13 @@
     <string name="initial_distance">0.00 km</string>
 
     <!-- Permissions -->
-    <string name="applications_ashbike_apps_wear_grant_sensor_access">Grant Sensor Access</string>
+    <string name="applications_ashbike_apps_wear_permission_title">Record your rides</string>
+    <string name="applications_ashbike_apps_wear_permission_body">AshBike uses your precise location to record speed, distance, and route, including when the screen is off during a ride. Heart rate, activity, and notifications are optional. Finished rides are sent to your phone.</string>
+    <string name="applications_ashbike_apps_wear_permission_continue">Continue</string>
+    <string name="applications_ashbike_apps_wear_permission_settings">Open settings</string>
+    <string name="applications_ashbike_apps_wear_privacy_title">Privacy</string>
+    <string name="applications_ashbike_apps_wear_privacy_body">AshBike reads your heart rate to show it on this watch while the app is open or a ride is recording. It is not saved or shared.\n\nFull policy:\n%1$s</string>
+    <string name="applications_ashbike_apps_wear_last_ride_distance">Last ride: %1$s km</string>
+    <string name="applications_ashbike_apps_wear_no_rides">No rides yet</string>
 
 </resources>

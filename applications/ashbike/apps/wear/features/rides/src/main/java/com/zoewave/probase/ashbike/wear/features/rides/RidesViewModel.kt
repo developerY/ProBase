@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.zoewave.ashbike.model.bike.BikeRide
 import com.zoewave.probase.ashbike.database.BikeRideRepo
+import com.zoewave.probase.ashbike.wear.data.sync.PendingRideSync
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -15,7 +16,8 @@ import javax.inject.Inject
 
 @HiltViewModel
 class RidesViewModel @Inject constructor(
-    private val repo: BikeRideRepo
+    private val repo: BikeRideRepo,
+    private val pendingRideSync: PendingRideSync
 ) : ViewModel() {
 
     // The single source of truth for the UI
@@ -57,7 +59,7 @@ class RidesViewModel @Inject constructor(
 
     private fun syncRide(ride: BikeRide) {
         viewModelScope.launch {
-            // TODO: Trigger your WearRideSyncEngine here!
+            pendingRideSync.resend(ride.rideId)
         }
     }
 

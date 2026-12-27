@@ -20,7 +20,7 @@ dependencies {
     implementation(project(":core:ui"))
     implementation(project(":core:network"))
     implementation(project(":core:data"))
-    implementation(project(":features:health"))
+    implementation(project(":applications:ashbike:apps:wear:data"))
 
     // --- AshBike Data / Database ---
     implementation(project(":applications:ashbike:database"))

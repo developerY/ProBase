@@ -17,8 +17,6 @@ dependencies {
     implementation(project(":core:ui"))
     implementation(project(":core:network"))
     implementation(project(":core:data"))
-    implementation(project(":features:weather"))
-    implementation(project(":features:places"))
 
     // --- AshBike Shared Modules ---
     // ✅ Keep database/data access
@@ -65,7 +63,6 @@ dependencies {
 
     // --- Collections ---
     implementation(libs.kotlinx.collections.immutable)
-    implementation(libs.androidx.projected)
 
     // -- preview
     // The lightweight annotations (Required for the compiler to read your code)

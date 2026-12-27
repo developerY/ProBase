@@ -20,7 +20,7 @@ import com.zoewave.ashbike.mobile.home.ui.HomeUiState
 @Composable
 fun BikeDashboard(
     modifier: Modifier = Modifier,
-    uiState: HomeUiState.Success, // Assumes this now has .glassGear
+    uiState: HomeUiState.Success,
     onHomeEvent: (HomeEvent) -> Unit,
 ) {
 
@@ -46,11 +46,11 @@ fun BikeDashboard(
                     value = uiState.formattedMotor, modifier = Modifier.weight(1f)
                 )
 
-                // 3. Gear Stat (From Glass)
+                // 3. Gear Stat
                 BikeStatCard(
                     icon = Icons.Default.Settings, // Gear Icon
                     label = "Gear",
-                    value = uiState.formattedGear, // Connected to Glass Data
+                    value = uiState.formattedGear,
                     modifier = Modifier.weight(1f)
                 )
             }

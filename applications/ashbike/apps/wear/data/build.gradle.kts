@@ -33,7 +33,6 @@ dependencies {
     implementation(libs.google.play.services.location)
     implementation(libs.google.play.services.wearable)
 
-    implementation(libs.squareup.retrofit.converter.gson)
     implementation((libs.kotlinx.coroutines.play.services))
 
     testImplementation(libs.junit)

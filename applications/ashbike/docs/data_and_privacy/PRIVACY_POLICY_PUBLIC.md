@@ -44,6 +44,8 @@ If you do not want location used at all, you can refuse the permission or remove
 * Rides, routes, statistics, your settings, and the name, height, and weight you enter are stored in the app's private storage on your device.
 * Height and weight are optional, and are used only to estimate calories.
 * If you use AshBike on a Wear OS watch, completed rides are sent from the watch to your phone through Google Play services.
+* If you allow it, the watch reads your heart rate and shows it on the watch. Heart rate is not saved or shared.
+* The watch app does not send analytics or crash reports.
 * AshBike excludes its data from Android cloud backup and device-to-device transfer. Your rides, profile, and settings will not move to a new phone.
 
 ---
@@ -69,7 +71,7 @@ AshBike does not read any data from Health Connect. Other apps you have authoris
 
 ## 5. Crash Reports and Usage Statistics
 
-AshBike uses Google Firebase. Both services are **on by default**, and each can be turned off in **Settings**.
+The AshBike phone app uses Google Firebase. Both services are **on by default**, and each can be turned off in **Settings**.
 
 * **Firebase Crashlytics:** crash details, device model, operating system version, app state, and an installation identifier.
 * **Google Analytics for Firebase:** app usage events, basic device information, approximate region derived from IP address, and an app instance identifier.

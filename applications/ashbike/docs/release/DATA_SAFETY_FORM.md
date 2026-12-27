@@ -1,4 +1,4 @@
-# Play Console Data Safety Answers: AshBike Phone
+# Play Console Data Safety Answers: AshBike Phone and Watch
 
 Draft answers based on the code as of December 2026. They must match
 [the privacy policy](../data_and_privacy/PRIVACY_POLICY_PUBLIC.md). Review them against
@@ -39,10 +39,17 @@ These stay on the device, so Google does not require them: ride history, name, h
 settings, QR code contents, and records written to Health Connect. Health Connect has its own
 declaration.
 
+## Watch app
+
+The watch app uses the same package name, so these answers cover it too. It has Firebase analytics and
+crash reporting turned off. Heart rate is shown on the watch and is not saved or sent. Rides go to the
+user's own phone through the Wearable Data Layer; confirm how Google's definitions treat that transfer.
+
 ## Check before submitting
 
 - [ ] Google Analytics event retention is set to 2 months, as the policy states
 - [ ] Google Analytics data sharing and Google signals are off
 - [ ] Google's own disclosure for the Maps SDK adds nothing to this table
 - [ ] The updated policy is live at the public URL
-- [ ] Health Connect declaration lists only distance, exercise, and total calories; heart rate is no longer requested
+- [ ] Health Connect declaration lists only distance, exercise, and total calories; the phone no longer requests heart rate
+- [ ] If the watch app is released: the Play health declaration covers its heart rate permission (live display only)

@@ -1,53 +1,39 @@
 package com.zoewave.probase.ashbike.wear
 
-import android.Manifest
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.zoewave.probase.ashbike.wear.data.health.WearPermissions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.navigation3.ui.NavDisplay
 import androidx.wear.compose.material3.AppScaffold
-import androidx.wear.compose.material3.Button
-import androidx.wear.compose.material3.Text
 import androidx.wear.compose.navigation3.SwipeDismissableSceneStrategy
-import com.google.accompanist.permissions.ExperimentalPermissionsApi
-import com.google.accompanist.permissions.rememberMultiplePermissionsState
 import com.zoewave.probase.ashbike.wear.ui.navigation.AshBikeRoute
 import com.zoewave.probase.ashbike.wear.ui.navigation.ashBikeWearNavEntryProvider
 
-@OptIn(ExperimentalPermissionsApi::class)
+/** @param onReady called once rides can be recorded, so sensors are never started before that. */
 @Composable
-fun AshBikeWearUI() {
-    // 1. The Gatekeeper: Define required hardware sensors
-    val permissionState = rememberMultiplePermissionsState(
-        permissions = listOf(
-            Manifest.permission.ACCESS_FINE_LOCATION,
-            Manifest.permission.ACCESS_COARSE_LOCATION,
-            Manifest.permission.BODY_SENSORS,
-            Manifest.permission.ACTIVITY_RECOGNITION
-        )
-    )
-
-    // 2. The Permission Wall
-    // If permissions are missing, show a dedicated screen to ask for them.
-    // This completely blocks access to the Pager and ViewModels until granted.
-    if (!permissionState.allPermissionsGranted) {
-        AppScaffold {
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                Button(onClick = { permissionState.launchMultiplePermissionRequest() }) {
-                    Text(stringResource(R.string.applications_ashbike_apps_wear_grant_sensor_access))
-                }
-            }
-        }
-        return // Halt UI composition here until the user taps 'Allow'
+fun AshBikeWearUI(onReady: () -> Unit) {
+    val context = LocalContext.current
+    var canRecord by remember { mutableStateOf(WearPermissions.canRecordRides(context)) }
+    // Picks up a change made in system settings.
+    LifecycleResumeEffect(Unit) {
+        canRecord = WearPermissions.canRecordRides(context)
+        onPauseOrDispose { }
     }
+
+    if (!canRecord) {
+        AppScaffold {
+            WearPermissionScreen(onResult = { canRecord = WearPermissions.canRecordRides(context) })
+        }
+        return
+    }
+    LaunchedEffect(Unit) { onReady() }
 
     // 3. The Source of Truth for Nav3
     // We explicitly set the starting destination to your new Pager

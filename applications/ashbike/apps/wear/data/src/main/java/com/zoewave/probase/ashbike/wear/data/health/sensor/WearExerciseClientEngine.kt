@@ -1,11 +1,9 @@
 package com.zoewave.probase.ashbike.wear.data.health.sensor
 
 import android.content.Context
-import android.content.pm.PackageManager
 import android.os.Build
 import android.util.Log
 import androidx.annotation.RequiresApi
-import androidx.core.content.ContextCompat
 import androidx.health.services.client.ExerciseClient
 import androidx.health.services.client.ExerciseUpdateCallback
 import androidx.health.services.client.data.Availability
@@ -18,6 +16,7 @@ import androidx.health.services.client.data.LocationAccuracy
 import androidx.health.services.client.data.LocationAvailability
 import com.zoewave.ashbike.data.services.RideTrackingEngine
 import com.zoewave.ashbike.model.bike.LocationPoint
+import com.zoewave.probase.ashbike.wear.data.health.WearPermissions
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -38,32 +37,6 @@ class WearExerciseClientEngine @Inject constructor(
     private val _currentLocation = MutableStateFlow<LocationPoint?>(null)
     override val currentLocation: StateFlow<LocationPoint?> = _currentLocation.asStateFlow()
     private var latestWatchSpeedMps: Float? = null
-
-    private fun logPermissionStatus() {
-        val requiredPermissions = listOf(
-            android.Manifest.permission.ACCESS_FINE_LOCATION,
-            android.Manifest.permission.ACCESS_COARSE_LOCATION,
-            android.Manifest.permission.BODY_SENSORS,
-            android.Manifest.permission.ACTIVITY_RECOGNITION
-        )
-
-        Log.d(TAG, "🛡️ --- CHECKING HEALTH SERVICES PERMISSIONS ---")
-        var allGranted = true
-        for (permission in requiredPermissions) {
-            val isGranted = ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
-            if (isGranted) {
-                Log.d(TAG, "✅ GRANTED: $permission")
-            } else {
-                Log.e(TAG, "❌ DENIED: $permission")
-                allGranted = false
-            }
-        }
-
-        if (!allGranted) {
-            Log.e(TAG, "🚨 WARNING: Missing permissions! ExerciseClient will likely fail silently.")
-        }
-        Log.d(TAG, "🛡️ --------------------------------------------")
-    }
 
     /**
      * The callback that receives batched hardware updates from the watch's sensor chip.
@@ -97,7 +70,7 @@ class WearExerciseClientEngine @Inject constructor(
                 val latestDataPoint = locationData.last()
                 // Grab the spatial coordinates from inside the wrapper
                 val latestLoc = latestDataPoint.value
-                Log.d(TAG, "📍 LOCATION Received: Lat/Lng: ${latestLoc.latitude}, ${latestLoc.longitude}")
+                Log.d(TAG, "📍 LOCATION Received")
 
                 // Convert the watch's boot-relative time to a standard Unix Epoch timestamp
                 val bootTimeOffset = System.currentTimeMillis() - android.os.SystemClock.elapsedRealtime()
@@ -106,11 +79,12 @@ class WearExerciseClientEngine @Inject constructor(
                 _currentLocation.value = LocationPoint(
                     latitude = latestLoc.latitude,
                     longitude = latestLoc.longitude,
-                    altitude = latestLoc.altitude?.toFloat(),
+                    // Health Services reports an unknown altitude or bearing as NaN.
+                    altitude = latestLoc.altitude.toFloat().takeIf { it.isFinite() },
                     timestamp = locationTimestamp,
                     // Now, this actually contains the real speed instead of 'null'!
                     speed = latestWatchSpeedMps,
-                    bearing = latestLoc.bearing.toFloat(),
+                    bearing = latestLoc.bearing.toFloat().takeIf { it.isFinite() },
                     accuracy = (latestDataPoint.accuracy as? LocationAccuracy)
                         ?.horizontalPositionErrorMeters?.toFloat()
                         ?.takeIf { it.isFinite() && it < Float.MAX_VALUE }
@@ -154,20 +128,19 @@ class WearExerciseClientEngine @Inject constructor(
     override fun startRide(intervalMs: Long, minIntervalMs: Long) {
         Log.d(TAG, "🚀 startRide() called. Requesting Health Services...")
 
-        // 🚨 Check the permissions right here!
-        logPermissionStatus()
-
         // 1. Define what we are doing.
         // Notice we ignore the intervalMs because Health Services handles its
         // own battery optimizations based on ExerciseType.BIKING.
+        // Health Services rejects the whole exercise if any type lacks its permission.
+        val dataTypes = buildSet<DataType<*, *>> {
+            add(DataType.LOCATION)
+            if (WearPermissions.canReadHeartRate(context)) add(DataType.HEART_RATE_BPM)
+            if (WearPermissions.canReadSpeed(context)) add(DataType.SPEED)
+        }
+        latestWatchSpeedMps = null
         val config = ExerciseConfig(
             exerciseType = ExerciseType.BIKING,
-            dataTypes = setOf(
-                DataType.HEART_RATE_BPM,
-                DataType.LOCATION,
-                DataType.DISTANCE_TOTAL,
-                DataType.SPEED
-            ),
+            dataTypes = dataTypes,
             isAutoPauseAndResumeEnabled = false,
             isGpsEnabled = true
         )

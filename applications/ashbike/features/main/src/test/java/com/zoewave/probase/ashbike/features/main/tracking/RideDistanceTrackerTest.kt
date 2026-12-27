@@ -53,6 +53,17 @@ class RideDistanceTrackerTest {
         assertThat(tracker.onFix(fix(50.0, 25.0, speed = null)).speedMps).isEqualTo(0f)
     }
 
+    /** Watches report an unknown altitude as NaN, which the database refuses to store. */
+    @Test
+    fun `an unknown altitude or speed does not spoil the totals`() {
+        val updates = (0..20).map {
+            tracker.onFix(fix(it * 5.0, it.toDouble(), speed = Float.NaN, altitude = Float.NaN))
+        }
+        assertThat(updates.sumOf { it.climbMeters + it.descentMeters }).isEqualTo(0.0)
+        assertThat(updates.sumOf { it.distanceMeters.toDouble() }).isWithin(1.0).of(100.0)
+        assertThat(updates.all { it.speedMps.isFinite() }).isTrue()
+    }
+
     @Test
     fun `drift while stationary adds nothing`() {
         val drift = (0..120).map { tracker.onFix(fix((it % 5) * 4.0, it.toDouble(), speed = 0f)) }

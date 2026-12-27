@@ -68,7 +68,7 @@
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" tools:node="remove" />
     <uses-permission android:name="android.permission.NFC" tools:node="remove" />
 
-    <!-- Merged from the AI capture and glasses modules. The QR scanner runs in Google Play services and needs no permission. -->
+    <!-- Not used by any shipped feature; stays removed even if a library adds it. The QR scanner runs in Google Play services and needs no permission. -->
     <uses-permission android:name="android.permission.CAMERA" tools:node="remove" />
 
     <!-- The missing ones from the failing E2E script -->
