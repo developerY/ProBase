@@ -7,7 +7,10 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 
 class CalculateCaloriesUseCaseTest {
 
@@ -57,16 +60,21 @@ class CalculateCaloriesUseCaseTest {
 
     @Test
     fun `phantom speed guard defers calories if distance has not increased`() = runBlocking {
-        var time = 1000L
-        val results = useCase(
-            distanceKmFlow = flow { emit(0f); delay(10); emit(0f); delay(10); emit(10f) },
-            currentSpeedKmhFlow = flow { emit(20f); delay(10); emit(20f); delay(10); emit(20f) },
-            userStatsFlow = flow { emit(defaultUser) },
-            clockMs = { val t = time; time += 10000L; t }
-        ).toList()
+        val distance = MutableStateFlow(0f)
+        val speed = MutableStateFlow(20f)
+        var time = 1_000L
+        val results = mutableListOf<Float>()
+        val job = launch(Dispatchers.Unconfined) {
+            useCase(distance, speed, MutableStateFlow(defaultUser), clockMs = { time }).toList(results)
+        }
 
-        assertEquals(0f, results[1], 0.001f) // Init
-        assertEquals(0f, results[2], 0.001f) // Phantom speed guard blocks emission
-        assertEquals(1.555f, results[3], 0.001f) // 10 seconds worth of calories (MET 8.0 * 70kg * 10s/3600s)
+        time += 10_000L
+        speed.value = 21f // Moving according to GPS speed, but no distance yet
+        assertEquals(0f, results.last(), 0.001f)
+
+        time += 10_000L
+        distance.value = 0.1f // Distance confirms it: all 20 seconds count
+        assertEquals(3.111f, results.last(), 0.001f) // MET 8.0 * 70kg * 20s/3600s
+        job.cancel()
     }
 }

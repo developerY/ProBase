@@ -42,5 +42,6 @@ data class LocationPoint(
     val altitude: Float?,
     val timestamp: Long,
     val speed: Float? = null, // <-- Added for native Doppler speed
-    val bearing: Float? = null // <-- Add this to capture the GPS heading
+    val bearing: Float? = null, // <-- Add this to capture the GPS heading
+    val accuracy: Float? = null // Horizontal accuracy in meters; null when unknown
 )

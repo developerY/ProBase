@@ -31,9 +31,16 @@ class BikeRideRepoImpl @Inject constructor(
         ride: BikeRideEntity,
         locations: List<RideLocationEntity>
     ) {
-        bikeRideDao.insertRide(ride)
-        bikeRideDao.insertLocations(locations)
+        bikeRideDao.insertRideWithLocations(ride, locations)
     }
+
+    override suspend fun saveRideProgress(
+        ride: BikeRideEntity,
+        newLocations: List<RideLocationEntity>
+    ) = bikeRideDao.saveRideProgress(ride, newLocations)
+
+    override suspend fun getInterruptedRides(startedBefore: Long) =
+        bikeRideDao.getInterruptedRides(startedBefore)
 
     override suspend fun delete(ride: BikeRide) {
         bikeRideDao.deleteRide(ride.rideId)

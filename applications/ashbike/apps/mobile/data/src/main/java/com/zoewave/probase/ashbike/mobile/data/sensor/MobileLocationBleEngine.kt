@@ -60,7 +60,8 @@ class MobileLocationBleEngine @Inject constructor(
                     altitude = if (loc.hasAltitude()) loc.altitude.toFloat() else null,
                     timestamp = loc.time,
                     speed = if (loc.hasSpeed()) loc.speed else null,
-                    bearing = if (loc.hasBearing()) loc.bearing else null // <-- Pipe it through!
+                    bearing = if (loc.hasBearing()) loc.bearing else null, // <-- Pipe it through!
+                    accuracy = if (loc.hasAccuracy()) loc.accuracy else null
                 )
             }
         }

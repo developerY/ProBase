@@ -68,7 +68,8 @@ class WearEmulatorTrackingEngine constructor( // removeDI
                     altitude = if (loc.hasAltitude()) loc.altitude.toFloat() else null,
                     timestamp = loc.time,
                     speed = if (loc.hasSpeed()) loc.speed else null,
-                    bearing = if (loc.hasBearing()) loc.bearing else null
+                    bearing = if (loc.hasBearing()) loc.bearing else null,
+                    accuracy = if (loc.hasAccuracy()) loc.accuracy else null
                 )
             }
         }

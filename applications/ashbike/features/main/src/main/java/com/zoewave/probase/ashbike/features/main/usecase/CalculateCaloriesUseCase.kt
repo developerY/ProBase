@@ -74,10 +74,10 @@ class CalculateCaloriesUseCase @Inject constructor() {
             return@scan state.copy(lastTickMs = nowMs, lastDistanceKm = distanceKm, tickCalories = 0f)
         }
 
-        // 5. Phantom Speed Guard:
+        // 5. Phantom Speed Guard: emit nothing until distance confirms the movement, but keep the
+        // elapsed time in reserve. Slow riding only adds distance every few GPS fixes.
         if (deltaDistance <= 0f) {
             return@scan state.copy(
-                lastTickMs = nowMs,
                 lastDistanceKm = maxOf(distanceKm, state.lastDistanceKm),
                 tickCalories = 0f
             )

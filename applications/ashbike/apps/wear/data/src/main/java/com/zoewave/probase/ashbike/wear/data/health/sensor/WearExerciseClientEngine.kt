@@ -14,6 +14,7 @@ import androidx.health.services.client.data.ExerciseConfig
 import androidx.health.services.client.data.ExerciseLapSummary
 import androidx.health.services.client.data.ExerciseType
 import androidx.health.services.client.data.ExerciseUpdate
+import androidx.health.services.client.data.LocationAccuracy
 import androidx.health.services.client.data.LocationAvailability
 import com.zoewave.ashbike.data.services.RideTrackingEngine
 import com.zoewave.ashbike.model.bike.LocationPoint
@@ -109,7 +110,10 @@ class WearExerciseClientEngine @Inject constructor(
                     timestamp = locationTimestamp,
                     // Now, this actually contains the real speed instead of 'null'!
                     speed = latestWatchSpeedMps,
-                    bearing = latestLoc.bearing.toFloat()
+                    bearing = latestLoc.bearing.toFloat(),
+                    accuracy = (latestDataPoint.accuracy as? LocationAccuracy)
+                        ?.horizontalPositionErrorMeters?.toFloat()
+                        ?.takeIf { it.isFinite() && it < Float.MAX_VALUE }
                 )
             } else {
                 Log.d(TAG, "📍 LOCATION Data: Empty in this batch")
