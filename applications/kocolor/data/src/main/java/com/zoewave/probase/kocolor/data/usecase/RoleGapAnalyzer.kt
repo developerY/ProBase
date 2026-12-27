@@ -2,6 +2,7 @@ package com.zoewave.probase.kocolor.data.usecase
 
 import com.zoewave.probase.core.model.ritual.ClothingCategory
 import com.zoewave.probase.core.model.ritual.ClothingItem
+import com.zoewave.probase.core.model.ritual.Formality
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -16,6 +17,16 @@ fun isOutfitSlotComplete(categories: Iterable<ClothingCategory>): Boolean {
     val hasOnePiece = ClothingCategory.DRESSES in set
     val hasTwoPiece = (ClothingCategory.TOPS in set || ClothingCategory.ACTIVEWEAR in set) && ClothingCategory.BOTTOMS in set
     return hasShoes && (hasOnePiece || hasTwoPiece)
+}
+
+/**
+ * Keeps clothes that are at least [minFormality]. If those cannot form a complete outfit, returns the
+ * whole wardrobe, so a sparse or untagged wardrobe still gets styled instead of skipping the AI.
+ */
+fun shortlistByFormality(wardrobe: List<ClothingItem>, minFormality: Formality): List<ClothingItem> {
+    val shortlist = wardrobe.filter { it.formality.rank >= minFormality.rank }
+    val isComplete = isOutfitSlotComplete(shortlist.filter { !it.isHidden }.map { it.category })
+    return if (isComplete) shortlist else wardrobe
 }
 
 @Singleton

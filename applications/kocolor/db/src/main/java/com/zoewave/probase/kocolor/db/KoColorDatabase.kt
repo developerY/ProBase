@@ -50,7 +50,7 @@ import com.zoewave.probase.kocolor.model.playlist.PlaylistStatus
         DailyStylePlanEntity::class
     ],
     version = 1,
-    exportSchema = false
+    exportSchema = true
 )
 @ColumnTypeConverters(FashionConverters::class, KoColorTypeConverters::class)
 @Suppress("ROOM_MISSING_CONSTRUCTED_BY")

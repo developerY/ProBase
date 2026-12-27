@@ -286,7 +286,9 @@ fun AiConfigurationCardContent(
                     val infoBoxText = when (selectedPrimaryAi) {
                         "Download AI (Local Execution)" -> "Download and execute models locally on device."
                         "Bring Your Own Key (BYOK)" -> "Execute using your personal Gemini API key."
-                        "Firebase AI Logic (Cloud)" -> "Route requests through a secure Firebase proxy. Protects your quota and ensures data privacy via App Check.\n\nActive Firebase Models:\n• gemini-3.8-flash (Primary)\n• gemini-flash-lite-latest (Secondary)\n• gemini-flash-lite-latest (Fast Fallback)"
+                        "Firebase AI Logic (Cloud)" -> "Route requests through a secure Firebase proxy. Protects your quota and ensures data privacy via App Check." +
+                            uiState.firebaseModels.mapIndexed { index, model -> "\n• $model (${if (index == 0) "Primary" else "Fallback"})" }
+                                .joinToString("", prefix = "\n\nActive Firebase Models:")
                         "On-Device Local AI (Gemini Nano)" -> {
                             if (uiState.isLocalAiAvailable) {
                                 "Gemini Nano executes deterministically before reaching out to cloud providers if hardware is available."
@@ -294,7 +296,7 @@ fun AiConfigurationCardContent(
                                 "Hardware unsupported. No AI will be used; fallback mathematical deterministic engine will be used for predictions."
                             }
                         }
-                        else -> "Hosted MoE model (gemma-4-26b-a4b-it) via keyless App Check proxy. Zero client-side key exposure."
+                        else -> "Hosted MoE model (${uiState.gemmaModel}) via keyless App Check proxy. Zero client-side key exposure."
                     }
 
                     val badgeStatus = when (selectedPrimaryAi) {

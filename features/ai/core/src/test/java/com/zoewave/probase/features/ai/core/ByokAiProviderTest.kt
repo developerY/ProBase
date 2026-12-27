@@ -5,6 +5,7 @@ import android.util.Log
 import com.google.common.truth.Truth.assertThat
 import io.mockk.*
 import kotlinx.coroutines.test.runTest
+import okhttp3.RequestBody.Companion.toRequestBody
 import org.junit.Before
 import org.junit.Test
 
@@ -40,6 +41,14 @@ class ByokAiProviderTest {
         val input = AiInput.TextOnly("1234567890123456") // 16 chars -> 4 tokens
         val count = provider.countTokens(input)
         assertThat(count).isEqualTo(4)
+    }
+
+    @Test
+    fun buildRequest_sendsApiKeyInHeaderAndNotInUrl() {
+        val request = provider.buildRequest("https://example.com/v1/generate", "user-key", "{}".toRequestBody())
+
+        assertThat(request.header("x-goog-api-key")).isEqualTo("user-key")
+        assertThat(request.url.toString()).doesNotContain("user-key")
     }
 
     @Test

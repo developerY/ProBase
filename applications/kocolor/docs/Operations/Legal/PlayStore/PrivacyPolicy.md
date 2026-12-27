@@ -1,38 +1,33 @@
 # Privacy Policy for KoColor
 
-**Effective Date:** April 21, 2026
+**Effective Date:** December 25, 2026
 
 **ZoeWave LLC** ("we", "us", or "our") provides the KoColor application as a Commercial service. This application is intended for use as is.
 
 ---
 
-### 1. Information Collection and Use: Local-First Privacy Architecture
-KoColor is engineered with a **local-first, privacy-by-design** architecture.
-* **Local Storage Only:** All personal content created within KoColor—including wardrobe clothing inventory, vanity cosmetics, personal fashion profiles, facial skin color calibration profiles, daily style plans, hydration logs, and captured portrait photos—is stored exclusively in a secure local database (Room & DataStore) on your device.
-* **No Central User Database:** We do not own, operate, or utilize central servers to store your personal wardrobe items or facial biometric profiles. We have no access to your personal information, and your data is never synchronized to external servers by ZoeWave LLC.
-* **No Account Required:** You are not required to create an account, log in, or provide an email address to use the core application.
+### 1. Information Collection and Use: Local-First Architecture
+KoColor keeps your content on your device by default, and sends specific data to the services listed in this policy when a feature needs it.
+* **Stored on Your Device:** Your wardrobe inventory, cosmetics, fashion profile, color calibration profile, daily style plans, hydration logs, and captured photos are stored on your device (Room & DataStore). ZoeWave LLC does not operate servers that store this content.
+* **Device Backups:** If Android backup is enabled on your device, Android may include KoColor app data in your Google account backup. You can control this in Android Settings.
+* **No Sign-Up Required:** You do not need to provide a name, email address, or password. The app signs in to Firebase Authentication anonymously, which creates a random user ID used to authorize cloud AI requests.
 
 ---
 
-### 2. Artificial Intelligence & Data Processing Boundaries
-KoColor utilizes a dual-tier AI architecture designed to enforce strict privacy boundaries:
-
-* **Local On-Device AI (Gemini Nano):** Features running on local AI engines execute 100% on your device's NPU/GPU. Images, texture analysis, and color geometry remain on your hardware; raw pixel data is never transmitted across the network.
-* **Cloud AI (Firebase AI Logic / Cloud Tier):** When Cloud AI features are utilized, KoColor strictly transmits anonymized text manifests and non-identifiable categorical attributes (e.g., `Temperature: Cool`, `Depth: Medium`, `Contrast: High`).
-* **Compile-Time Image Protection:** Our Cloud AI client is compile-time restricted to accept `TextOnly` inputs. Raw facial images, portrait bitmaps, skin patch samples, and biometric face-mesh vectors are **strictly blocked** from cloud transmission.
+### 2. Artificial Intelligence & Data Processing
+* **Portrait and Facial Analysis (On Device):** Portrait photos used for color calibration are analyzed on your device. They are not sent to cloud AI.
+* **Clothing Photo Analysis (Cloud):** When you ask KoColor to analyze clothing photos, **the photos you captured are uploaded to Google's Gemini service through Firebase AI Logic** to identify the garment. Anything visible in those photos, including people or surroundings, is included. If you do not want a photo uploaded, do not use this feature.
+* **Styling and Product Requests (Cloud):** Other cloud AI features send text, not photos. Depending on the feature, this can include your request, wardrobe and cosmetic item details, undertone, depth and contrast categories, skin, eye and hair color values, general weather conditions, and product names, brands, and ingredients.
+* **On-Device AI:** On supported devices, some styling requests may run on the device instead of in the cloud.
 
 ---
 
-### 3. Device Permissions & Optional Data Integrations
-To provide core fashion, skin-defense, and wellness correlation features, KoColor requests the following permissions, all handled with explicit user consent and choice:
-
-* **Camera & Storage:** Used solely to capture or select portrait photos for facial color calibration and wardrobe item photography locally on your device.
-* **Location & Weather Parameters (Optional):** Used to retrieve ambient temperature (°C) and UV Index from weather services to calibrate environmental garment and sunscreen recommendations. Location query is optional; users can deny permission, opt out in app settings, or rely on ambient defaults.
-* **Google Health Connect (Bio-Data Integration):** Users may optionally grant permission to synchronize local Health Connect bio-markers:
-  * **Activity & Fitness:** Steps, active calories burned, and total calories burned to correlate physical exertion with stylistic breathability requirements.
-  * **Sleep & Recovery:** Sleep session records to inform biological freshness and circadian aesthetic targets.
-  * **Hydration:** Hydration logs and daily volume targets.
-  * **Strict On-Device Processing:** All Health Connect bio-data is processed **100% locally on-device** (in-memory & local DB) to generate personal skin and style insights. ZoeWave LLC **never stores, transmits, or shares** Health Connect bio-data on external cloud servers or with third parties. KoColor strictly adheres to Google Play's Minimum Scope policy and DOES NOT request access to Distance, Heart Rate, Exercise Sessions, Weight, or Nutrition data.
+### 3. Device Permissions
+* **Camera & Photos:** Used to capture or select portrait, clothing, and product photos. Clothing photos are uploaded only for the analysis described in Section 2.
+* **Location (Optional):** Your device location, which may be precise if you grant that permission, is sent to OpenWeather and Open-Meteo to retrieve temperature, UV index, and related conditions. If you deny permission, a default location is used.
+* **Microphone (Optional, Connected Glasses Only):** Requested when you open the KoColor experience on connected display glasses. Voice features there use the device's speech recognition service, which may process audio according to that provider's policy.
+* **Notifications (Optional):** Used to show app notifications.
+* **Health Connect:** KoColor does not request Health Connect permissions or read Health Connect data. Hydration logs are entered by you and stored on your device.
 
 ---
 
@@ -51,22 +46,32 @@ The app uses SDKs to monitor performance, ANRs, and anonymized usage trends. The
 * [Firebase Crashlytics](https://firebase.google.com/support/privacy/) (For crash reporting and stability debugging)
 * [Google Analytics for Firebase](https://firebase.google.com/policies/analytics) (For anonymized usage metrics)
 
-#### **B. Optional Developer Intelligence (BYOK Model)**
+#### **B. Weather, Product, and Catalog Services**
+These services receive the request details needed to answer a lookup, along with standard connection data such as your IP address:
+* **Weather:** OpenWeather and Open-Meteo (location).
+* **Product and ingredient information:** Open Beauty Facts, Open Products Facts, openFDA, PubChem, and Makeup API (such as barcodes, brands, product names, or ingredients).
+* **Color information:** The Color API (color values).
+* **Catalog downloads:** KoColor's content delivery network.
+
+#### **C. Google Firebase and Gemini**
+Firebase Authentication, App Check / Play Integrity, and Firebase AI Logic authorize and process cloud AI requests. Firebase Remote Config tells the app which AI models to use; checking for updates sends Google a Firebase installation ID and basic app and device details. If you select Gemma in Settings, or other AI services are unavailable, a text request may instead go through a proxy that ZoeWave LLC runs on Cloudflare, which forwards it to Google. The proxy is not used for photos, and it does not store or log the text of requests. See the [Google Privacy Policy](https://policies.google.com/privacy).
+
+#### **D. Optional Developer Intelligence (BYOK Model)**
 Users may optionally provide their own **Google Gemini API Key** in settings for custom AI quota allocation:
-* **Local Storage of Keys:** If provided, your API Key is stored exclusively in your device's secure local DataStore. ZoeWave LLC does not transmit, store, or access this key on external servers.
+* **Local Storage of Keys:** If provided, your API Key is stored on your device and sent to Google to authenticate your Gemini requests. ZoeWave LLC does not receive it.
 * **Governing Policies:** Interactions using custom API keys are subject to the [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy) and [Google Privacy Policy](https://policies.google.com/privacy).
 
 ---
 
 ### 6. Children’s Privacy
-KoColor is a personal style and wellness utility rated **13+**. We do not knowingly collect personally identifiable information from children. Because the application operates locally without social feeds, public profile pages, or peer-to-peer messaging, it provides a secure, private environment.
+KoColor is a personal style and wellness utility rated **13+**. We do not knowingly collect personally identifiable information from children. The application has no social feeds, public profile pages, or peer-to-peer messaging.
 
 ---
 
 ### 7. Data Deletion and User Control
-Because your data resides locally on your device, you maintain absolute sovereignty over your information:
-* **In-App & Storage Deletion:** Deleting the KoColor application or clearing app storage in Android Settings instantly and permanently removes all local databases, color profiles, and stored images. ZoeWave LLC cannot recover this data once uninstalled.
-* **Analytics Deletion Request:** Users can locate their anonymous **App Instance ID** in **Settings > About** and email **Developer@ZoeWave.com** to trigger a manual deletion request within the Google Firebase console.
+You control the content stored on your device:
+* **In-App & Storage Deletion:** Deleting the KoColor application or clearing app storage in Android Settings removes its local databases, color profiles, and stored images from the device. Copies in an Android backup are managed through your Google account.
+* **Analytics Deletion Request:** Clearing app storage or uninstalling resets the anonymous App Instance ID. To request deletion of analytics data, copy the ID from **Settings > About** first, then email it to **Developer@ZoeWave.com**.
 
 ---
 

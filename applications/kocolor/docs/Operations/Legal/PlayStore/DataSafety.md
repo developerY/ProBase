@@ -7,40 +7,32 @@ This document provides the exact responses and field mappings required for compl
 ## 1. Executive Summary & Core Declarations
 
 * **Does your app collect or share any of the required user data types?**  
-  👉 **Yes** (App Activity, App Info and Performance, Device Identifiers, and Environmental Weather Parameters for atmospheric color gating).
+  👉 **Yes** (Photos, Location, User IDs, App Activity, App Info and Performance, Device Identifiers, and user-entered content sent to AI features).
 * **Is all of the user data collected by your app encrypted in transit?**  
-  👉 **Yes** (All network traffic uses HTTPS/TLS 1.3).
+  👉 **Yes** (All app endpoints use HTTPS; cleartext traffic is not permitted).
 * **Do you provide a way for users to request that their data be deleted?**  
-  👉 **Yes** (Local data is deleted in-app or upon uninstallation; anonymized Firebase Analytics records are deleted upon request via App Instance ID in **Settings > About**).
+  👉 **Yes** (Local data is deleted in-app or upon uninstallation; analytics deletion requests are sent by email).
 
 ---
 
-## 2. On-Device Local Processing Exceptions (Google Play Guidelines)
+## 2. On-Device vs. Cloud Processing
 
-> [!NOTE]
-> Under Google Play Data Safety policy, data processed **strictly locally on-device** without leaving the user's hardware does **NOT** count as "Collection" for Play Console forms.
-
-1. **Photos & Facial Portraits (Skin & Color Calibration)**:
-   * **Handling:** Processed **100% locally on-device** via ML Kit Face Detection and local NPU color science algorithms.
-   * **Cloud Bifurcation Invariant:** Raw pixel images, bitmaps, and facial landmark coordinates are **compile-time blocked** from leaving your device. Cloud AI requests accept strictly `TextOnly` manifests.
-   * **Play Console Declaration:** Mark as **Not Collected** (or "Processed locally on-device") because raw biometric pixels and photos are never transmitted off the device.
-2. **Categorical Feature Descriptors vs. Raw Biometrics**:
-   * **What IS sent to Cloud LLM:** Only non-identifiable, categorical text labels (e.g., `Temperature: Cool`, `Depth: Medium`, `Contrast: High`) and wardrobe text IDs (`w_101`).
-   * **What IS NOT sent to Cloud LLM:** No facial images, no biometric face-mesh vectors, no skin patches, and no personal identifiers.
-3. **Google Health Connect (Sleep & Circadian Wellness Data)**:
-   * **Handling:** Read **100% locally on-device** via Google Health Connect API to calibrate circadian skin defense context.
-   * **Play Console Declaration:** Mark as **Not Collected** off-device.
+1. **Portraits (Skin & Color Calibration):** Analyzed on-device and not sent to cloud AI.
+2. **Clothing Photos:** `ClothingCaptureViewModel.analyzePhotos()` uploads the captured photos to Gemini through Firebase AI Logic. **Declare Photos as Collected.**
+3. **AI Text Requests:** Text sent to cloud AI can include the user's request, wardrobe and cosmetic item details, appearance categories, and skin, eye and hair color values. When the user selects Gemma or other providers fail, this text can go to Google through ZoeWave's Cloudflare Worker (`server/Gemma/kocolor-gemma-proxy`), so treat Cloudflare as a service provider.
+4. **Health Connect:** Not used. All Health Connect permissions are removed from the release manifest.
 
 ---
 
 ## 3. Detailed Data Type Declarations (Field-by-Field Mappings)
 
 ### A. Location & Environmental Weather Data
-* **Data Type:** Coarse Location / Environmental Parameters (Postal Code / Weather query).
+* **Data Type:** Approximate and Precise Location (the manifest requests both; device coordinates are sent to weather services).
 * **Collected?** Yes.
 * **Shared?** No.
-* **Purpose:** **App Functionality** (Provides ambient temperature and UV index for hard-gating heavy outerwear/cosmetic recommendations).
-* **Ephemerally Processed?** Yes (Transmitted over HTTPS to retrieve atmospheric state, then discarded without persistent cloud storage).
+* **Purpose:** **App Functionality** (Provides ambient temperature and UV index for recommendations).
+* **Optional or Required?** Optional.
+* **Ephemerally Processed?** Confirm against OpenWeather and Open-Meteo retention terms before answering Yes.
 
 ---
 
@@ -49,7 +41,7 @@ This document provides the exact responses and field mappings required for compl
 * **Collected?** Yes (via Firebase Analytics).
 * **Shared?** No.
 * **Purpose:** **Analytics** & **App Functionality**.
-* **Optional or Required?** Optional (User can opt out or request deletion via App Instance ID).
+* **Optional or Required?** Required (the app has no analytics opt-out).
 
 ---
 
@@ -67,11 +59,28 @@ This document provides the exact responses and field mappings required for compl
 ---
 
 ### D. Device or Other Identifiers
-* **Data Type:** Device or other IDs (Firebase App Instance ID, Advertising ID `AD_ID`).
-* **Collected?** Yes (via Firebase Analytics).
+* **Data Type:** Device or other IDs (Firebase App Instance ID and Firebase installation ID). The Advertising ID (`AD_ID`) is not collected.
+* **Collected?** Yes (via Firebase Analytics and Remote Config).
 * **Shared?** No.
-* **Purpose:** **Analytics** & **App Functionality** (Provides install attribution, app usage metrics, and enables manual analytics deletion routing upon user request).
+* **Purpose:** **Analytics** & **App Functionality** (Provides AI model settings, install attribution, app usage metrics).
 * **Linked to User?** No (Anonymized).
+
+---
+
+### E. Photos and Videos
+* **Data Type:** Photos (clothing photos submitted for AI analysis).
+* **Collected?** Yes (sent to Google Gemini through Firebase AI Logic).
+* **Shared?** No, provided Google acts as a service provider. Confirm this for the Gemini API tier in use.
+* **Purpose:** **App Functionality**.
+* **Optional or Required?** Optional.
+
+---
+
+### F. Personal Info and User Content
+* **Data Types:** User IDs (Firebase anonymous authentication) and Other user-generated content (AI requests, wardrobe and appearance details).
+* **Collected?** Yes.
+* **Shared?** No, subject to the same service-provider confirmation as Photos.
+* **Purpose:** **App Functionality**.
 
 ---
 
@@ -89,9 +98,11 @@ This document provides the exact responses and field mappings required for compl
 
 | Data Category | Specific Data Type | Collected | Shared | Ephemeral | Purpose | Linked to User |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Location** | Coarse Location / Weather Query | Yes | No | Yes | App Functionality | No |
-| **Photos & Videos** | Personal Photos (Portraits) | **No** (Local Only) | No | N/A | Local NPU Analysis | No |
-| **Health & Fitness** | Sleep / Wellness Metrics | **No** (Local Only) | No | N/A | Local Skin Calibration | No |
+| **Location** | Approximate and Precise Location | Yes | No | Confirm | App Functionality | No |
+| **Photos & Videos** | Photos (Clothing Analysis) | **Yes** | No | Confirm | App Functionality | Confirm |
+| **Personal Info** | User IDs (Anonymous Auth) | Yes | No | No | App Functionality | Confirm |
+| **App Activity** | Other User-Generated Content (AI Requests) | Yes | No | Confirm | App Functionality | Confirm |
+| **Health & Fitness** | None (Health Connect not used) | **No** | No | N/A | N/A | N/A |
 | **App Activity** | App Interactions | Yes | No | No | Analytics | No |
 | **App Info & Performance** | Crash Logs | Yes | No | No | Analytics & Functionality | No |
 | **App Info & Performance** | Performance Diagnostics | Yes | No | No | Analytics | No |
@@ -101,18 +112,7 @@ This document provides the exact responses and field mappings required for compl
 
 ## 5. Google Play Console Health Feature Declarations
 
-KoColor integrates with **Google Health Connect** to synchronize local bio-markers for skin defense and wellness correlation. In Google Play Console, declare the following under **Tell us about the health features in your app**:
-
-| Play Console Health Feature Category | Selection Status | Data Types Read via Health Connect API | Reason / Justification |
-| :--- | :--- | :--- | :--- |
-| **Activity and fitness** | **CHECK THIS BOX** | Steps, distance, active calories, exercise sessions | Calculates physical activity and vital bio-marker correlations for skin/style insights. |
-| **Nutrition and weight management** | **CHECK THIS BOX** | Hydration records, weight metrics, daily fluid intake goals | Calibrates daily hydration targets and skin moisture defense. |
-| **Period tracking** | **UNCHECK** | N/A | Not used / Stripped from manifest. |
-| **Sleep management** | **UNCHECK** | N/A | **Not used / Stripped from manifest.** |
-| **Stress management, relaxation, mental acuity** | **UNCHECK** | N/A | Not used / Stripped from manifest. |
-
-> [!IMPORTANT]
-> **Manifest Stripping Policy**: KoColor's `AndroidManifest.xml` explicitly strips all unneeded Health Connect permission declarations (such as `READ_SLEEP`, `READ_SEXUAL_ACTIVITY`, `READ_BLOOD_GLUCOSE`, `READ_CERVICAL_MUCUS`, etc.) using `tools:node="remove"`. KoColor strictly requests permissions only for **Activity & Fitness** and **Nutrition & Weight Management**.
+KoColor does not use Health Connect, and its release manifest contains no Health Connect permissions. Do not declare Health Connect data types. Review the app's manual hydration tracking against the current Play Console health-feature categories.
 
 ---
 
@@ -120,4 +120,4 @@ KoColor integrates with **Google Health Connect** to synchronize local bio-marke
 
 1. **No Data Sold:** KoColor does not sell user data or Health Connect bio-markers to data brokers or third parties.
 2. **No Advertising Tracking:** KoColor does not use third-party advertising SDKs or cross-app tracking identifiers (like GAID) for targeted advertising.
-3. **Local-First Privacy Guarantee:** Raw pixel images, Health Connect bio-markers (vitals, steps, hydration), and facial features never leave the user's Android hardware.
+3. **Local-First Storage:** Portrait analysis stays on-device. Clothing photos leave the device only when the user requests AI analysis.

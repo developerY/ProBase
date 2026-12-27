@@ -93,15 +93,6 @@ class FashionRepository @Inject constructor(
         }
     }
 
-    suspend fun generatePrediction(advice: FashionAdvice) = withContext(Dispatchers.IO) {
-        try {
-            savedSuggestionDao.saveSuggestion(advice.toSavedSuggestionEntity().copy(isSavedToCollection = false))
-            savedSuggestionDao.trimUnsavedSuggestions()
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to generate prediction", e)
-        }
-    }
-
     suspend fun savePredictionToCollection(id: Long) = withContext(Dispatchers.IO) {
         try {
             val entity = savedSuggestionDao.getSuggestionById(id)

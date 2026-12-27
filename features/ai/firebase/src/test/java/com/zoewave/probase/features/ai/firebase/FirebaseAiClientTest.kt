@@ -27,11 +27,13 @@ class FirebaseAiClientTest {
         every { Log.e(any(), any<String>()) } returns 0
         every { Log.e(any(), any<String>(), any()) } returns 0
 
+        every { aiSettings.fallbackAiModels } returns null
+
         client = FirebaseAiClientImpl(aiSettings)
     }
 
     @Test
-    fun testDeprecatedModelNameAutoMigratedToGemini38Flash() = runTest {
+    fun testDeprecatedModelNameAutoMigrates() = runTest {
         coEvery { aiSettings.aiModelFlow } returns flowOf("gemini-1.5-flash")
 
         val tokenEstimate = client.countTokens("Test prompt for token count")
@@ -40,11 +42,24 @@ class FirebaseAiClientTest {
     }
 
     @Test
-    fun testDeprecatedGemini20AutoMigratesTo38() = runTest {
+    fun testOlderModelNameStillReturnsEstimate() = runTest {
         coEvery { aiSettings.aiModelFlow } returns flowOf("gemini-2.0-flash")
 
         val tokenEstimate = client.countTokens("Sample prompt text")
         assertThat(tokenEstimate).isGreaterThan(0)
+    }
+
+    @Test
+    fun selectedModelIsAlwaysTriedFirst() {
+        assertThat(FirebaseAiClientImpl.modelFallbackChain("gemini-3.8-flash"))
+            .containsExactly("gemini-3.8-flash", "gemini-flash-lite-latest").inOrder()
+        assertThat(FirebaseAiClientImpl.modelFallbackChain("custom-model").first()).isEqualTo("custom-model")
+    }
+
+    @Test
+    fun configuredFallbacksReplaceTheBuiltInOnes() {
+        assertThat(FirebaseAiClientImpl.modelFallbackChain("gemini-a", listOf("gemini-b", "gemini-a", "gemini-c")))
+            .containsExactly("gemini-a", "gemini-b", "gemini-c").inOrder()
     }
 
     @Test

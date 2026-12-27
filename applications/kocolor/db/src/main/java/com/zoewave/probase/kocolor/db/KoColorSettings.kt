@@ -13,6 +13,7 @@ import com.zoewave.probase.core.data.repository.SecureApiKeyRepository
 import com.zoewave.probase.features.ai.capture.domain.SmartCaptureSettings
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -22,7 +23,8 @@ private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(na
 @Singleton
 class KoColorSettings @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val secureApiKeyRepository: SecureApiKeyRepository
+    private val secureApiKeyRepository: SecureApiKeyRepository,
+    private val aiModelConfig: AiModelConfig
 ) : AiConfigurationSettings, SmartCaptureSettings, HydrationSettings {
 
     private object PreferencesKeys {
@@ -89,23 +91,21 @@ class KoColorSettings @Inject constructor(
         }
     }
 
-    override val aiModelFlow: Flow<String> = context.dataStore.data.map { preferences ->
-        val rawModel = preferences[PreferencesKeys.AI_MODEL]
-        if (rawModel == null || rawModel.startsWith("gemini-1.") || rawModel.startsWith("gemini-2.")) {
-            "gemini-3.8-flash"
-        } else {
-            rawModel
+    override val aiModelFlow: Flow<String> =
+        combine(context.dataStore.data, aiModelConfig.models) { preferences, models ->
+            models.resolve(preferences[PreferencesKeys.AI_MODEL])
         }
-    }
+
+    override val fallbackAiModels: List<String>
+        get() = aiModelConfig.models.value.let { listOf(it.default, it.fallback) }
+
+    override val gemmaModel: String
+        get() = aiModelConfig.models.value.gemma
 
     override val userAiModelFlow: Flow<String> = aiModelFlow
 
     override suspend fun saveAiModel(model: String) {
-        val sanitizedModel = if (model.startsWith("gemini-1.") || model.startsWith("gemini-2.")) {
-            "gemini-3.8-flash"
-        } else {
-            model
-        }
+        val sanitizedModel = aiModelConfig.models.value.resolve(model)
         context.dataStore.edit { preferences ->
             preferences[PreferencesKeys.AI_MODEL] = sanitizedModel
         }

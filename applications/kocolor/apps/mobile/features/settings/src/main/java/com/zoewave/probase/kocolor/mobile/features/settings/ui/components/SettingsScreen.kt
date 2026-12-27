@@ -1,5 +1,6 @@
 package com.zoewave.probase.kocolor.mobile.features.settings.ui.components
 
+import android.content.ClipData
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -14,10 +15,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
@@ -45,7 +48,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.toClipEntry
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -56,10 +61,12 @@ import com.zoewave.probase.features.ai.configuration.ui.AiConfigurationCard
 import com.zoewave.probase.kocolor.mobile.core.R
 import com.zoewave.probase.kocolor.mobile.core.ui.health.HealthContent
 import com.zoewave.probase.kocolor.mobile.core.ui.health.HealthContentUiState
+import com.zoewave.probase.kocolor.mobile.features.settings.ui.AppInstanceIdState
 import com.zoewave.probase.kocolor.mobile.features.settings.ui.SampleDataSeedingState
 import com.zoewave.probase.kocolor.mobile.features.settings.ui.SettingsEvent
 import com.zoewave.probase.kocolor.mobile.features.settings.ui.SettingsUiState
 import com.zoewave.probase.kocolor.model.KoColorRoute
+import kotlinx.coroutines.launch
 
 @Preview(showBackground = true)
 @Composable
@@ -148,7 +155,11 @@ fun SettingsScreen(
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(stringResource(R.string.applications_kocolor_apps_mobile_core_settings_app_version))
                     Text(stringResource(R.string.applications_kocolor_apps_mobile_core_settings_powered_by))
-                    
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    AppInstanceIdRow(state = uiState.appInstanceId)
+
                     Spacer(modifier = Modifier.height(16.dp))
                     
                     TextButton(
@@ -175,6 +186,42 @@ fun SettingsScreen(
                         )
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AppInstanceIdRow(state: AppInstanceIdState) {
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
+    val label = stringResource(R.string.applications_kocolor_apps_mobile_core_settings_about_app_instance_id)
+
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(label, style = MaterialTheme.typography.labelLarge)
+            SelectionContainer {
+                Text(
+                    text = when (state) {
+                        AppInstanceIdState.Loading -> stringResource(R.string.applications_kocolor_apps_mobile_core_settings_about_app_instance_id_loading)
+                        AppInstanceIdState.Unavailable -> stringResource(R.string.applications_kocolor_apps_mobile_core_settings_about_app_instance_id_unavailable)
+                        is AppInstanceIdState.Available -> state.id
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+        if (state is AppInstanceIdState.Available) {
+            IconButton(
+                onClick = {
+                    scope.launch { clipboard.setClipEntry(ClipData.newPlainText(label, state.id).toClipEntry()) }
+                }
+            ) {
+                Icon(
+                    imageVector = Icons.Default.ContentCopy,
+                    contentDescription = stringResource(R.string.applications_kocolor_apps_mobile_core_settings_about_app_instance_id_copy)
+                )
             }
         }
     }
@@ -337,7 +384,8 @@ private fun SettingsScreenPreview() {
         SettingsScreen(
             uiState = SettingsUiState(
                 currentTheme = "DARK",
-                currentPalette = "PASTEL"
+                currentPalette = "PASTEL",
+                appInstanceId = AppInstanceIdState.Available("0123456789abcdef0123456789abcdef")
             ),
             onEvent = {},
             navTo = {}

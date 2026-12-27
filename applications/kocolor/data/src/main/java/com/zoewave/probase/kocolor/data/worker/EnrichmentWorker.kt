@@ -16,7 +16,7 @@ import dagger.assisted.AssistedInject
 import kotlinx.coroutines.withTimeout
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
-import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.first
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -49,7 +49,7 @@ class EnrichmentWorker @AssistedInject constructor(
         productDao.updateProduct(product.copy(enrichmentStatus = EnrichmentStatus.ENRICHING))
 
         try {
-            val modelName = aiSettings.aiModelFlow.firstOrNull() ?: "gemini-3.8-flash"
+            val modelName = aiSettings.aiModelFlow.first()
             
             val model = Firebase.ai(
                 backend = GenerativeBackend.googleAI(),

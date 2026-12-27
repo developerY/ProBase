@@ -47,7 +47,7 @@ Your use of KoColor is governed by our local-first engineering principles:
 * **On-Device Facial & Biometric Processing:** When you use facial skin tone or appearance analysis features, image processing occurs strictly on your device. Raw facial photographs are never uploaded to KoColor servers or transmitted to cloud AI providers.
 
 
-* **Zero-Knowledge Cloud Routing:** When cloud AI synthesis is invoked, the App transmits only text-based and numeric wardrobe/context telemetry authenticated via anonymous session tokens and hardware-verified Google Play Integrity / Firebase App Check attestation.
+* **Cloud AI Routing:** When you request clothing photo analysis, the App uploads those photos to Google Gemini. Other cloud AI features transmit text-based and numeric wardrobe/context data. Requests are authenticated via anonymous session tokens and hardware-verified Google Play Integrity / Firebase App Check attestation.
 
 
 * **No Advertising or Health Tracking:** KoColor does not display third-party advertisements, does not collect or use Google Advertising ID (`AD_ID`), and does not access or collect Android Health Connect fitness or medical records.

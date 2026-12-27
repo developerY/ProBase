@@ -30,6 +30,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -257,15 +258,14 @@ class ClothingCaptureViewModel @Inject constructor(
 
     fun analyzePhotos() {
         viewModelScope.launch {
-            val apiKey = aiSettings.getGeminiApiKey()
-            val modelName = aiSettings.aiModelFlow.firstOrNull() ?: "gemini-2.0-flash"
+            val modelName = aiSettings.aiModelFlow.first()
             
             val currentReview = (uiState.value as? ClothingCaptureUiState.Review)
             val manualColor = currentReview?.manualColorHex
             val capturedPrice = currentReview?.price
 
-            if (apiKey.isNullOrBlank()) {
-                _uiState.value = ClothingCaptureUiState.Error("API Key is missing.")
+            if (!aiSettings.isAiEnabledFlow.first() || !aiSettings.useFirebaseVertexAi.first()) {
+                _uiState.value = ClothingCaptureUiState.Error("Cloud AI is turned off. Turn on Firebase in Settings > AI Configuration.")
                 return@launch
             }
 

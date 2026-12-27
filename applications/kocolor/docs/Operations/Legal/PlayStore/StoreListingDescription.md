@@ -47,15 +47,15 @@ Whether you are curating your daily outfit, building a 7-day style playlist, dig
 
 💧 WELLNESS & BIO-ELEMENT CORRELATION
 • Daily Hydration Goals: Set personalized water volume targets (e.g., 2.5L daily) with progress tracking.
-• Google Health Connect: Optionally sync steps and active calories to correlate physical activity with skin moisture defense.
 
 ==================================================
 🔒 PRIVACY-FIRST & ON-DEVICE PRIVACY
 ==================================================
 
-At KoColor, your privacy is an immutable architectural boundary:
-• Local-First Enclave: All wardrobe items, vanity products, skin profiles, hydration logs, and facial portrait captures reside strictly in secure local databases on your device.
-• Zero Pixel Cloud Transmission: Raw portrait images and facial bitmaps are processed 100% locally on your device's NPU/GPU and are compile-time blocked from leaving your device.
+KoColor stores your content on your device by default:
+• Local-First Storage: Wardrobe items, vanity products, skin profiles, hydration logs, and portrait photos are stored on your device.
+• On-Device Portrait Analysis: Portraits are analyzed on your device and are not sent to cloud AI.
+• Clear Cloud Use: Clothing photos are uploaded to Google Gemini only when you request AI analysis. Other cloud AI features send text.
 • No Advertising ID Tracking: We explicitly remove the Google Advertising ID (AD_ID) permission from our application manifest to prevent cross-app profiling.
 • Zero Third-Party Ads: Enjoy a clean, private, ad-free experience.
 

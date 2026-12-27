@@ -45,6 +45,16 @@ class FirebaseAiClientImpl @Inject constructor(
     private val aiSettings: AiConfigurationSettings
 ) : FirebaseAiClient {
 
+    companion object {
+        /** Used when no model is chosen. Flash-Lite is the default because it responds fastest. */
+        const val DEFAULT_MODEL = "gemini-flash-lite-latest"
+        private const val SECONDARY_MODEL = "gemini-3.8-flash"
+
+        /** The chosen model always goes first; the others are only tried if it fails. */
+        fun modelFallbackChain(selectedModel: String, fallbacks: List<String>? = null): List<String> =
+            (listOf(selectedModel) + (fallbacks ?: listOf(DEFAULT_MODEL, SECONDARY_MODEL))).distinct()
+    }
+
     private suspend fun resolveModelName(override: String?): String {
         var resolved = if (!override.isNullOrBlank()) {
             Log.d("FirebaseAiClient", "Model Name Resolved from local override: $override")
@@ -56,19 +66,19 @@ class FirebaseAiClientImpl @Inject constructor(
                     Log.d("FirebaseAiClient", "Model Name Resolved from Settings Flow: $flowModel")
                     flowModel
                 } else {
-                    Log.d("FirebaseAiClient", "Model Name Missing from Settings. Using safe fallback: gemini-3.8-flash")
-                    "gemini-3.8-flash"
+                    Log.d("FirebaseAiClient", "Model Name Missing from Settings. Using safe fallback: $DEFAULT_MODEL")
+                    DEFAULT_MODEL
                 }
             } catch (e: Exception) {
-                Log.e("FirebaseAiClient", "Error resolving AI Model from flow, forcing fallback gemini-3.8-flash", e)
-                "gemini-3.8-flash"
+                Log.e("FirebaseAiClient", "Error resolving AI Model from flow, forcing fallback $DEFAULT_MODEL", e)
+                DEFAULT_MODEL
             }
         }
 
         // Sanitizer / Migration Check for deprecated 1.x models only
         if (resolved.startsWith("gemini-1.")) {
-            Log.w("FirebaseAiClient", "Deprecated model '$resolved' detected in Settings Flow. Auto-migrating to 'gemini-3.8-flash'")
-            resolved = "gemini-3.8-flash"
+            Log.w("FirebaseAiClient", "Deprecated model '$resolved' detected in Settings Flow. Auto-migrating to '$DEFAULT_MODEL'")
+            resolved = DEFAULT_MODEL
         }
 
         return resolved
@@ -144,8 +154,7 @@ class FirebaseAiClientImpl @Inject constructor(
         timeoutPerAttemptMs: Long = 10_000L,
         block: suspend (modelName: String) -> T
     ): T {
-        val mappedModel = if (initialModelName == "gemini-3.8-flash") "gemini-flash-lite-latest" else initialModelName
-        val fallbackModels = listOf(mappedModel, "gemini-flash-lite-latest", "gemini-3.8-flash").distinct()
+        val fallbackModels = modelFallbackChain(initialModelName, aiSettings.fallbackAiModels)
         var lastException: Throwable? = null
 
         for (model in fallbackModels) {

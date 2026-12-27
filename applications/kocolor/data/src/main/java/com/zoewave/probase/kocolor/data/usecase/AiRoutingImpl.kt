@@ -6,6 +6,7 @@ import com.zoewave.probase.features.ai.core.ByokAiProvider
 import com.zoewave.probase.features.ai.firebase.FirebaseAiProvider
 import com.zoewave.probase.features.ai.firebase.GemmaRestFallbackProvider
 import com.zoewave.probase.features.ai.local.data.LocalNanoAiProvider
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -35,7 +36,7 @@ class CapabilityRouterImpl @Inject constructor(
         // Priority 2: BYOK with Gemini API Key
         val useByok = settings.useByokKey.firstOrNull() ?: true
         val apiKey = settings.getGeminiApiKey()
-        val modelName = settings.aiModelFlow.firstOrNull() ?: "gemini-2.5-flash"
+        val modelName = settings.aiModelFlow.first()
         byokProvider.setApiKey(apiKey)
         byokProvider.setModelName(modelName)
         if (useByok && byokProvider.isAvailable()) {

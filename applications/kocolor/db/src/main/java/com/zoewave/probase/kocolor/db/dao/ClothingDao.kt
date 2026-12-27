@@ -6,7 +6,6 @@ import androidx.room3.OnConflictStrategy
 import androidx.room3.Query
 import androidx.room3.Transaction
 import androidx.room3.Update
-import com.zoewave.probase.core.model.ritual.Formality
 import com.zoewave.probase.kocolor.db.entity.ClothingItemEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -23,9 +22,6 @@ interface ClothingDao {
 
     @Query("SELECT remoteId FROM clothing_items WHERE remoteId IS NOT NULL")
     fun getOwnedClothingIds(): Flow<List<String>>
-
-    @Query("SELECT * FROM clothing_items WHERE formality >= :minFormality ORDER BY timestamp DESC")
-    fun getClothingByMinFormality(minFormality: Formality): Flow<List<ClothingItemEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertClothing(item: ClothingItemEntity)

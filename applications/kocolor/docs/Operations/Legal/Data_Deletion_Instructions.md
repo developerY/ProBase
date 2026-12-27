@@ -1,6 +1,6 @@
 # Data Deletion Instructions for KoColor
 
-At **KoColor**, we prioritize your privacy and ensure you have full control over your data. Because KoColor is designed with a **Zero-Footprint** mandate, your information is stored exclusively on your local device.
+At **KoColor**, we prioritize your privacy and ensure you have full control over your data. Your KoColor content is stored on your device. Some features also send data to cloud services, as described in the Privacy Policy.
 
 ## 1. Automated Data Deletion
 The simplest and most complete way to delete all data associated with KoColor is to uninstall the application from your device.
@@ -16,9 +16,9 @@ If you wish to delete specific pieces of data without uninstalling the app, you 
 *   **Beauty Routines**: Individual routine steps can be cleared or reset within the **Routines** feature.
 
 ## 3. Remote Data (BYOK Model)
-KoColor does not store your data on any central servers. However, since KoColor utilizes a **Bring Your Own Key (BYOK)** model for Gemini AI:
+ZoeWave does not store your wardrobe or profiles on its own servers. Cloud AI features send data to Google Gemini, through Firebase or with your own key (**BYOK**):
 
-*   **API Interactions**: Any visual or text data sent to the Gemini API is subject to Google's data handling policies.
+*   **API Interactions**: Any text or clothing photos sent to the Gemini API is subject to Google's data handling policies.
 *   **Google AI Studio**: You can manage your API key and review any usage logs directly through your [Google AI Studio](https://aistudio.google.com/) dashboard.
 
 ## 4. Contact for Privacy Inquiries

@@ -2,6 +2,8 @@ package com.zoewave.probase.features.ai.configuration.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.zoewave.probase.features.ai.firebase.FirebaseAiClientImpl
+import com.zoewave.probase.features.ai.firebase.GemmaRestFallbackProvider
 import com.zoewave.probase.core.data.repository.AiConfigurationSettings
 import com.zoewave.probase.features.ai.capture.data.SmartCaptureOrchestrator
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -71,6 +73,8 @@ class AiConfigurationViewModel @Inject constructor(
             useByokKey = args[1] as Boolean,
             isAiEnabled = args[2] as Boolean,
             currentAiModel = args[3] as String,
+            firebaseModels = FirebaseAiClientImpl.modelFallbackChain(args[3] as String, settings.fallbackAiModels),
+            gemmaModel = settings.gemmaModel ?: GemmaRestFallbackProvider.DEFAULT_MODEL,
             useFirebaseVertexAi = args[4] as Boolean,
             isLocalAiAvailable = args[5] as Boolean,
             isTestingKey = args[6] as Boolean,

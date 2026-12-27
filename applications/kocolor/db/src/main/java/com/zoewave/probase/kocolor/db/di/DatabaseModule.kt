@@ -54,7 +54,9 @@ abstract class DatabaseModule {
                 KoColorDatabase::class.java,
                 "kocolor_database"
             )
-            .fallbackToDestructiveMigration()
+            // Upgrades must ship a Migration: a missing one fails loudly instead of wiping user data.
+            // Only downgrades reset, covering pre-release installs from before the version was reset to 1.
+            .fallbackToDestructiveMigrationOnDowngrade(dropAllTables = true)
             .build()
         }
 

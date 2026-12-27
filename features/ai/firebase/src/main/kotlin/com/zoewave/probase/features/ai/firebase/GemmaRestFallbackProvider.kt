@@ -41,6 +41,7 @@ class GemmaRestFallbackProvider @Inject constructor(
 ) : AiProvider {
 
     companion object {
+        const val DEFAULT_MODEL = "gemma-4-26b-a4b-it"
         private const val DEFAULT_PROXY_URL = "https://kocolor-gemma-proxy.biologica.workers.dev/"
     }
 
@@ -52,7 +53,8 @@ class GemmaRestFallbackProvider @Inject constructor(
 
     private val json = Json { ignoreUnknownKeys = true }
 
-    private var activeModel: String = "gemma-4-26b-a4b-it"
+    /** Set only by an explicit choice; otherwise the app settings decide. */
+    private var activeModel: String? = null
 
     override val capability = AiProviderCapability(
         id = "gemma_4_cloud",
@@ -87,7 +89,7 @@ class GemmaRestFallbackProvider @Inject constructor(
         }
 
         val userKey = aiSettings.getGeminiApiKey()
-        val targetModel = activeModel.ifBlank { "gemma-4-26b-a4b-it" }
+        val targetModel = activeModel ?: aiSettings.gemmaModel ?: DEFAULT_MODEL
         val promptStr = input.promptString
 
         if (!userKey.isNullOrBlank()) {

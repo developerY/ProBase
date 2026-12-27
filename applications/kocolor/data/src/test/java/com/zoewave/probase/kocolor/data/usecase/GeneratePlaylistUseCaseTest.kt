@@ -1,5 +1,6 @@
 package com.zoewave.probase.kocolor.data.usecase
 
+import com.google.common.truth.Truth.assertThat
 import com.zoewave.probase.core.model.ritual.ClothingCategory
 import com.zoewave.probase.core.model.ritual.ClothingItem
 import com.zoewave.probase.kocolor.data.repository.CosmeticInventoryRepository
@@ -77,5 +78,24 @@ class GeneratePlaylistUseCaseTest {
                 it.anchoredClothingIds.isEmpty()
             })
         }
+    }
+
+    @Test
+    fun `clothes the user added themselves do not crash the playlist`() = runTest {
+        val ownItem = ClothingItem(internalId = 7, remoteId = null, name = "My Shirt", category = ClothingCategory.TOPS, colorHex = "#0000FF")
+        coEvery { wardrobeRepository.getAllClothing() } returns flowOf(listOf(ownItem))
+        coEvery { cosmeticRepository.getAllCosmetics() } returns flowOf(emptyList())
+        coEvery { rotationRepository.observeAllUsages() } returns flowOf(emptyList())
+        coEvery { playlistRepository.savePlaylist(any(), any()) } just Runs
+        coEvery { simulatorEngine.generateBlueprint(any(), any(), any()) } returns SimulationResult(
+            blueprint = StyleBlueprint("Rationale", listOf("w_7"), emptyList(), emptyList()),
+            fashionistaScore = com.zoewave.probase.kocolor.fashionista.domain.FashionistaScore(85f, 85f, 85f, 85f),
+            intentFulfillment = IntentFulfillment(),
+            validation = ValidationReport(true, true, true, true, true, true, true)
+        )
+
+        val result = useCase.generateWeeklyPlaylist(LocalDate.now())
+
+        assertThat(result.isSuccess).isTrue()
     }
 }

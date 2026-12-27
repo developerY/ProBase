@@ -5,6 +5,7 @@ import com.google.firebase.ai.GenerativeModel
 import com.google.firebase.ai.ai
 import com.google.firebase.ai.type.GenerativeBackend
 import com.zoewave.probase.core.data.repository.AiConfigurationSettings
+import kotlinx.coroutines.flow.first
 import kotlinx.serialization.Serializable
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -42,7 +43,7 @@ class IngredientIntelligence @Inject constructor(
             backend = GenerativeBackend.googleAI(),
             useLimitedUseAppCheckTokens = false
         ).generativeModel(
-            modelName = "gemini-3.8-flash"
+            modelName = aiSettings.aiModelFlow.first()
         )
     }
 
