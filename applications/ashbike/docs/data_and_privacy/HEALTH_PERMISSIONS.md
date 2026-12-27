@@ -8,7 +8,7 @@ This document details how Google Health Connect permissions are architected, sco
 
 Google Play imposes strict Play Store Data Safety guidelines regarding Health Connect permissions: **apps must only request the minimal set of permissions strictly necessary for their features.**
 
-Previously, health permissions were hardcoded in the shared `:features:health:core` module. This created a permission leakage risk—updating permissions for `AshBike` (which requires both READ and WRITE permissions for rides) would accidentally expand the permission footprint of `KoColor` (which only needs baseline wellness reads).
+Previously, health permissions were hardcoded in the shared `:features:health:core` module. This created a permission leakage risk—updating permissions for `AshBike` (which writes rides) would accidentally expand the permission footprint of `KoColor` (which only needs baseline wellness reads).
 
 To solve this, a **Per-App Health Permission Policy** architecture was introduced, mirroring the `ResolvedDiagnosticDelegate` pattern.
 
@@ -28,8 +28,8 @@ The shared health module specifies an optional-binding pattern using Hilt:
             ▼                                                     ▼
 ┌───────────────────────┐                             ┌───────────────────────┐
 │ AshBikeHealthPolicy   │                             │  KoColorHealthPolicy  │
-│ (13 Permissions:      │                             │ (6 Baseline          │
-│  READ + WRITE Sync)   │                             │  Permissions)         │
+│ (3 Permissions:       │                             │ (6 Baseline          │
+│  WRITE only)          │                             │  Permissions)         │
 └───────────────────────┘                             └───────────────────────┘
             │                                                     │
             └──────────────────────────┬──────────────────────────┘
@@ -67,16 +67,11 @@ Using Hilt's `@BindsOptionalOf`, the system checks whether the active applicatio
 ## 🚴 AshBike Policy Setup
 
 * **Module**: `apps/mobile/.../di/AshBikeHealthPermissionModule.kt`
-* **Scope**: **13 Permissions** (Full Sync Writes + Dashboard Telemetry Reads)
+* **Scope**: **3 Permissions** (write-only ride export)
 * **Permissions Included**:
   * `WRITE_EXERCISE`
-  * `READ_EXERCISE`
-  * `READ_HEART_RATE`
-  * `READ_DISTANCE`
-  * `READ_ACTIVE_CALORIES_BURNED`
-  * `READ_SPEED`
-  * `READ_ELEVATION_GAINED`
-  * *(Plus additional telemetry read/write types required for ride synchronization)*
+  * `WRITE_DISTANCE`
+  * `WRITE_TOTAL_CALORIES_BURNED`
 
 ### Safeguard & Testing
 AshBike includes an automated test (`AshBikeHealthPermissionPolicyTest`) that executes `SyncRideUseCase` (with and without heart-rate sensor data) to guarantee that every `Record` type emitted by the ride sync engine is explicitly declared in `AshBikeHealthPermissionModule`.

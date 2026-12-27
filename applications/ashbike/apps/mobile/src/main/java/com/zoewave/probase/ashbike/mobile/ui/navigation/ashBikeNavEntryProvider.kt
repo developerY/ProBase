@@ -134,9 +134,7 @@ fun ashBikeNavEntryProvider(
                 Log.d("DEBUG_NAV", "Provider received Settings Key. Section to expand: ${key.sectionToExpand}")
                 SettingsUiRoute(
                     modifier = Modifier.fillMaxSize(),
-                    initialCardKeyToExpand = key.sectionToExpand, // key.sectionToExpand,
-                    // Pass navigation down if Settings needs to open other screens
-                    navTo = navigateTo
+                    initialCardKeyToExpand = key.sectionToExpand
                 )
             }
 

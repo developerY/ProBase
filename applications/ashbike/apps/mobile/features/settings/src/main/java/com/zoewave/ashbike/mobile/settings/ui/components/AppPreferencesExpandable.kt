@@ -26,7 +26,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,7 +33,6 @@ import androidx.compose.ui.res.stringResource
 //import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.zoewave.ashbike.mobile.settings.R
-import com.zoewave.ashbike.mobile.settings.ui.AppPreferenceKeys
 import com.zoewave.ashbike.mobile.settings.ui.SettingsEvent
 import com.zoewave.ashbike.mobile.settings.ui.SettingsUiState
 import com.zoewave.ashbike.model.bike.LocationEnergyLevel
@@ -177,29 +175,6 @@ fun AppPreferencesExpandable(
                     }*/
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    // Notifications Setting
-                    var notificationsEnabled by rememberSaveable(uiState.selections[AppPreferenceKeys.KEY_NOTIFICATIONS]) {
-                        mutableStateOf(uiState.selections[AppPreferenceKeys.KEY_NOTIFICATIONS] == AppPreferenceKeys.VALUE_NOTIFICATIONS_ENABLED)
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(id = R.string.applications_ashbike_apps_mobile_features_settings_settings_notifications_label))
-                        Spacer(modifier = Modifier.weight(1f))
-                        Switch(
-                            checked = notificationsEnabled,
-                            onCheckedChange = {
-                                notificationsEnabled = it
-                                onEvent(
-                                    SettingsEvent.UpdateSetting(
-                                        AppPreferenceKeys.KEY_NOTIFICATIONS,
-                                        if (it) AppPreferenceKeys.VALUE_NOTIFICATIONS_ENABLED else AppPreferenceKeys.VALUE_NOTIFICATIONS_DISABLED
-                                    )
-                                )
-                            },
-                            enabled = false // Assuming this is still disabled
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(16.dp))
-
                     // Crash Reporting (Firebase Crashlytics) Setting
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(id = R.string.applications_ashbike_apps_mobile_features_settings_settings_crashlytics_label))
@@ -222,37 +197,6 @@ fun AppPreferencesExpandable(
                             onCheckedChange = { newChecked ->
                                 onEvent(SettingsEvent.UpdateAnalyticsEnabled(newChecked))
                             }
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    // Units Setting
-                    val isMetric =
-                        uiState.selections[AppPreferenceKeys.KEY_UNITS] == AppPreferenceKeys.VALUE_UNITS_METRIC
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(id = R.string.applications_ashbike_apps_mobile_features_settings_settings_units_label) + ":   ")
-                        Text(
-                            text = if (isMetric) {
-                                stringResource(id = R.string.applications_ashbike_apps_mobile_features_settings_settings_units_metric)
-                            } else {
-                                stringResource(id = R.string.applications_ashbike_apps_mobile_features_settings_settings_units_imperial)
-                            },
-                            style = MaterialTheme.typography.titleSmall
-                        )
-                        Spacer(modifier = Modifier.weight(1f))
-                        Switch(
-                            checked = isMetric,
-                            onCheckedChange = { newIsMetric ->
-                                val newUnit =
-                                    if (newIsMetric) AppPreferenceKeys.VALUE_UNITS_METRIC else AppPreferenceKeys.VALUE_UNITS_IMPERIAL
-                                onEvent(
-                                    SettingsEvent.UpdateSetting(
-                                        AppPreferenceKeys.KEY_UNITS,
-                                        newUnit
-                                    )
-                                )
-                            },
-                            enabled = false // work in progress
                         )
                     }
                 }

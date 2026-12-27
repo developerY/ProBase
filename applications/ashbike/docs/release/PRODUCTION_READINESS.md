@@ -7,14 +7,14 @@
 | **Mobile** | `0.0.5` (versionCode 5), minSdk 34, targetSdk 37 |
 | **Wear OS** | `0.0.1` (versionCode 2), minSdk 35, targetSdk 37 |
 | **Method** | Source and docs review, unit tests, merged release manifests, release lint, R8 output |
-| **Not done** | No physical device, watch, or Play Console testing. One phone emulator check covers P0-1 and P0-2 only. |
+| **Not done** | No physical device, watch, or Play Console testing. Phone emulator checks cover P0-1, P0-2, P0-3, and P0-5 only. |
 
 ## 1. Verdict
 
 | Target | Verdict |
 |---|---|
-| **Phone, production** | **Not ready.** Ride saving and distance are fixed but need a field test; the privacy policy does not match the code. |
-| **Phone, internal testing** | Reasonable once P0-3 is fixed and a release build passes a smoke test. |
+| **Phone, production** | **Not ready.** Release signing and Play Console steps are open, and the P0-1 to P0-5 fixes need final checks. |
+| **Phone, internal testing** | Reasonable once the updated privacy policy is live and a release build passes a smoke test. |
 | **Wear OS, any Play track** | **Not ready.** It declares dozens of unrelated health permissions, shows fake data, and its release sync to the phone is broken. |
 | **Glasses (XR)** | **Not ready.** Voice control cannot work, and its tests fail. Leave it out of v1. |
 
@@ -37,10 +37,10 @@ code; see [section 6](#6-corrections-to-earlier-docs).
 | Architecture | 🟢 Good | Clear modules, Hilt, StateFlow, shared tracking service |
 | Ride data safety | 🟡 Verify | Fixed: ride saved while riding. Needs a long real ride |
 | Tracking accuracy | 🟡 Verify | Fixed in code and tests. Needs a field comparison |
-| Privacy and policy | 🔴 Blocker | Policy contradicts network and backup behaviour |
-| Permissions, phone | 🟡 Fix | Manifest is tidy, but the request flow is wrong |
+| Privacy and policy | 🟡 Publish | Policy, backup, and logs fixed. Policy must go live; Data safety form must be submitted |
+| Permissions, phone | 🟢 Fixed | One flow, checked on an emulator |
 | Permissions, watch | 🔴 Blocker | Full Health Connect set, `AD_ID`, `RECORD_AUDIO` |
-| Feature completeness | 🔴 Blocker | Sensor, NFC, units, and language controls do nothing |
+| Feature completeness | 🟡 Verify | Unfinished controls are hidden and their permissions removed |
 | Database upgrades | 🟠 High | Schema changes will erase rides |
 | Release build | 🔴 Blocker | Watch sync breaks under R8; debug-signing fallback |
 | Tests | 🟠 High | 3 failures, 3 modules do not compile, no CI |
@@ -83,55 +83,59 @@ Emulator rides starting about 2 km apart recorded no distance between them.
   cut corners. The watch changes compile but have not been run.
 - The first GPS fix took about 4 seconds after Start on the emulator; movement before it is not counted.
 
-### P0-3. The privacy policy is not accurate
-**Confirmed.** `docs/data_and_privacy/PRIVACY_POLICY_PUBLIC.md`
+### P0-3. The privacy policy is not accurate (fixed in the repo, not yet live)
 
-| Policy says | Code does |
+| Was | Now |
 |---|---|
-| Location is never shared with third parties or sent to external servers | Sends coordinates to OpenWeather when the dashboard loads, and to Yelp for the café search |
-| Rider profile is excluded from cloud backup | Profile and settings use DataStore, stored under `files/`. The backup rules exclude only `database` and `sharedpref`. |
-| Bluetooth sensors and NFC pairing are supported | Neither is implemented (P0-4) |
-| Heart rate is saved to Health Connect | Heart rate is never stored on a ride, so it is never exported |
+| Policy and in-app text said location is never shared | Both name OpenWeather, Yelp, and Google, with what is sent and when |
+| Policy described sensors, NFC pairing, and heart rate export that do not exist | Policy describes only what this version does |
+| Profile and settings were backed up to the cloud; the watch app had no backup rules | All app data is excluded from backup and transfer on both apps |
+| Release builds logged location, name, height, and weight | Those logs are removed, and release builds strip all debug and info logs |
+| No privacy policy link inside the app, which Google Play requires | Linked from the location disclosure and Settings > About |
 
-The policy needs to name OpenWeather and Yelp and describe any Google Maps and geocoding use. The Play
-Data safety form must match. Release builds also log location (`HomeViewModel.kt:165`) and the rider's
-name, height, and weight (`SettingsViewModel.kt:150`).
+**Checked:** the phone's minified release code no longer contains the location log messages.
 
-**Fix:** correct the policy and Data safety form, exclude the DataStore files from backup, and strip
-sensitive logs from release builds.
+**Still to do, by a person:**
 
-### P0-4. Visible controls do nothing
-**Confirmed.**
+- Merge to `main`. The app and Play Console link to the policy there, so the old text stays live until then.
+- Submit the Data safety form using [DATA_SAFETY_FORM.md](DATA_SAFETY_FORM.md).
+- Confirm Google Analytics retention is 2 months, as the policy says.
+- In the Play Console, untick heart rate in the Health apps declaration. The app no longer requests it.
 
-| Feature | State |
+### P0-4. Visible controls do nothing (fixed, checked on an emulator)
+
+| Was | Now |
 |---|---|
-| Bluetooth sensors | `BleSensorHub.connect()` and scan handlers are empty; `RideSensorFusionEngine` is a stub |
-| NFC pairing and tag writing | Both buttons in `BleSensorsRoute.kt` have empty click handlers |
-| Heart rate on phone | `BleHeartRateRepository` is a disabled simulator and emits nothing |
-| Units | The setting is saved, but the phone UI always shows km/h |
-| Language | The setting is saved but unused, and no translations exist |
-| Demo mode | Tapping the "e-bike stats" title in the release UI shows a fake connection and a random battery level |
+| Bluetooth sensor and NFC cards led to empty handlers | Hidden; `BLUETOOTH_SCAN`, `BLUETOOTH_CONNECT`, and `NFC` removed |
+| Heart rate always showed "-- bpm" | Hidden; `WRITE_HEART_RATE` and the heart rate export removed |
+| Bike configuration, Notifications, and Units were disabled controls | Hidden; the app shows km and km/h |
+| Tapping "E-bike Stats" started a demo with fake data | E-bike card removed, including its glasses button |
+| Start and Stop were both shown, and Start looked like a pause while riding | Only the button that works is shown |
+| Listing promised four languages, automatic sync, heart rate, m/s, and barometer use | Those claims are removed from `Info.md` |
 
-`docs/release/Info.md` also advertises four languages and automatic Health Connect sync. Sync is a
-manual action for each ride.
+The code behind the hidden features is still there. To bring one back, restore its card and its
+permission together, and update `scripts/test_ashbike_e2e.sh`, which now fails if the Bluetooth, NFC,
+or heart rate permissions ship.
 
-**Fix for v1:** hide unfinished features and the demo toggle, remove the unused Bluetooth, NFC, and
-`WRITE_HEART_RATE` permissions, and correct the listing. Restore each when it works.
+**Limits:** heart rate recorded on the watch is no longer exported to Health Connect. `CAMERA` is
+still in the phone manifest, merged from the AI capture and glasses modules.
 
-### P0-5. The location permission flow is wrong
-**Confirmed in code; system behaviour needs a device check.** `MainActivity.kt:126`
+### P0-5. The location permission flow is wrong (fixed)
 
-- `MainActivity` launches the system location prompt on first start. The disclosure dialog is in
-  `AshBikeMainScreen`, which appears only **after** permission is granted, so new users do not see it first.
-- That dialog is also the only place `POST_NOTIFICATIONS` is requested. In the normal flow, it is
-  never requested, so the ride notification may not appear in the notification drawer.
-- The prompt asks for fine location alone. Android
-  [recommends requesting fine and coarse together](https://developer.android.com/develop/sensors-and-location/location/permissions/runtime);
-  some Android 12 releases ignore a fine-only request.
-- Users who choose approximate location cannot get past the permission screen.
+- One flow (`LocationPermissionGate.kt`): disclosure, a deliberate tap, then the system prompt. Nothing
+  else on the normal path asks for location first.
+- Fine and coarse are requested together.
+- Approximate location gets into the app, with a banner explaining that rides cannot be measured and a
+  button to switch to precise.
+- Notification permission is requested when a ride starts. Recording starts first, so the prompt never
+  delays it.
 
-**Fix:** use one flow: disclosure, then fine and coarse together. Request notifications when the user
-first starts a ride.
+**Checked on an emulator (one recent Android version):** first launch, Not Now, refusing until Android stops asking, approximate,
+upgrading to precise without a restart, returning from Settings, and the ride notification.
+
+**Limits:** the app still cannot be used without location, even to view history. With approximate
+location, a phone that has no recent position can wait on the GPS screen. Older Android versions,
+including 12, were not tested.
 
 ### P0-6. The Wear OS app cannot be submitted as it is
 **Confirmed, except where noted.** This blocks only the watch release.
@@ -197,7 +201,7 @@ R8 creates two specific problems:
 | Earlier claim | Current finding |
 |---|---|
 | "100% passing" unit tests | 3 failures and 3 modules that do not compile |
-| Disclosure appears before the system prompt | The system prompt comes first (P0-5) |
+| Disclosure appears before the system prompt | The system prompt came first; now fixed (P0-5) |
 | Accuracy threshold protects distance | The filter never rejected a fix; now fixed (P0-2) |
 | Speed fallback handles devices without speed | It was unreachable; now fixed (P0-2) |
 | Strings are 100% extracted | Hardcoded text remains in the Bluetooth and glasses screens |
@@ -209,9 +213,9 @@ Mark the two older audits as superseded so nobody releases on their conclusions.
 
 ## 7. Verification results
 
-This table is from the original evaluation, before the P0-1 and P0-2 fixes. After them, unit tests passed in
+This table is from the original evaluation, before the P0-1, P0-2, P0-3, and P0-5 fixes. After them, unit tests passed in
 `features/main`, `database`, `data`, `apps/mobile`, its home and rides features, and `apps/wear/data`.
-The phone debug app built and the Wear app compiled. Lint and release builds were not rerun.
+The phone debug app built and the Wear app compiled. Lint was not rerun. Phone R8 was rerun after the P0-3 and P0-5 fixes and succeeded.
 
 | Check | Result |
 |---|---|
@@ -222,7 +226,7 @@ The phone debug app built and the Wear app compiled. Lint and release builds wer
 | Wear `lintRelease` | 0 errors, 71 warnings |
 | Phone R8 | Succeeded |
 | Wear R8 | Succeeded; output shows the sync mismatch in P0-7 |
-| Phone release manifest | 4 Health Connect permissions, all write-only; no background location or `AD_ID` |
+| Phone release manifest | 3 Health Connect permissions, all write-only (4 at the original evaluation); no background location or `AD_ID` |
 | Privacy policy URL | Reachable (HTTP 200) |
 
 The passing count overstates coverage. `NotificationPermissionTimingTest` only compares a constant,
@@ -246,7 +250,7 @@ The Crashlytics mapping upload was deliberately skipped.
 
 1. **Reduce v1 to a phone-only GPS ride tracker.** Hide sensors, NFC, glasses, and unfinished settings.
 2. **Field-test ride safety and accuracy** (P0-1, P0-2, now fixed in code).
-3. **Fix permissions, policy, and listing** (P0-3 to P0-5).
+3. **Publish the policy and submit the Data safety form** (P0-3).
 4. **Fix P1 items 1 to 4** before real users have data to lose.
 5. **Smoke-test a properly signed release build**, then use the internal and closed tracks.
 6. **Use a staged rollout**, watching crashes and ANRs.
@@ -259,7 +263,8 @@ The Crashlytics mapping upload was deliberately skipped.
 - [x] GPX replay and slow-riding tests pass
 - [ ] One-hour ride compared with a reference device
 - [ ] Two-hour ride with the screen off
-- [ ] Fresh install: disclosure, location, approximate location, and notification flows
+- [x] Fresh install: disclosure, location, approximate location, and notification flows (emulator)
+- [ ] The same flows on a physical phone and on Android 12
 - [ ] Release build: start, stop, history, detail, weather, Health Connect sync
 - [ ] All tests compile and pass in CI
 - [ ] Release bundle signed with the upload key

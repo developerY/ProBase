@@ -3,6 +3,7 @@ package com.zoewave.ashbike.mobile.home.components.dials.path
 //import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -10,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PedalBike
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.AlertDialog
@@ -62,17 +62,7 @@ fun BikePathWithControls(
     val totalDistance = bikeData.totalTripDistance
     val showDistanceDialog = uiState.showSetDistanceDialog
 
-    // Determine the FAB icon & description based on rideState
-    val fabIcon = when (rideState) {
-        RideState.Riding -> Icons.Default.PedalBike
-        RideState.NotStarted,
-        RideState.Ended -> Icons.Default.PlayArrow
-    }
-    val fabDesc = when (rideState) {
-        RideState.Riding -> stringResource(CoreUiR.string.action_pause)
-        RideState.NotStarted,
-        RideState.Ended -> stringResource(CoreUiR.string.action_start)
-    }
+    val isRiding = rideState == RideState.Riding
 
     Row(
         modifier = modifier
@@ -81,13 +71,21 @@ fun BikePathWithControls(
             .padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        FloatingActionButton(
-            onClick = onStartRide,
-            containerColor = if (rideState == RideState.Riding) Color.Gray else Color.White,
-            contentColor = Color.Black,
-            modifier = Modifier.size(buttonSize)
-        ) {
-            Icon(imageVector = fabIcon, contentDescription = fabDesc)
+        // Only the button that does something is shown. There is no pause.
+        if (isRiding) {
+            Spacer(Modifier.size(buttonSize))
+        } else {
+            FloatingActionButton(
+                onClick = onStartRide,
+                containerColor = Color.White,
+                contentColor = Color.Black,
+                modifier = Modifier.size(buttonSize)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.PlayArrow,
+                    contentDescription = stringResource(CoreUiR.string.action_start)
+                )
+            }
         }
         Box(
             modifier = Modifier
@@ -104,16 +102,20 @@ fun BikePathWithControls(
                 containerHeight = buttonSize,
             )
         }
-        FloatingActionButton(
-            onClick = onStopRide,
-            containerColor = if (rideState == RideState.Riding) Color.White else Color.LightGray,
-            contentColor = Color.Red,
-            modifier = Modifier.size(buttonSize)
-        ) {
-            Icon(
-                imageVector = Icons.Default.Stop,
-                contentDescription = stringResource(CoreUiR.string.action_stop)
-            )
+        if (isRiding) {
+            FloatingActionButton(
+                onClick = onStopRide,
+                containerColor = Color.White,
+                contentColor = Color.Red,
+                modifier = Modifier.size(buttonSize)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Stop,
+                    contentDescription = stringResource(CoreUiR.string.action_stop)
+                )
+            }
+        } else {
+            Spacer(Modifier.size(buttonSize))
         }
     }
 

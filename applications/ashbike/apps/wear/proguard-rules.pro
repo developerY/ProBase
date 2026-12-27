@@ -28,3 +28,10 @@
 
 # Serialization
 -keep class * extends kotlinx.serialization.KSerializer { *; }
+
+# Debug logs can contain location and ride details, including from shared modules. Drop them in release.
+-assumenosideeffects class android.util.Log {
+    public static int v(...);
+    public static int d(...);
+    public static int i(...);
+}

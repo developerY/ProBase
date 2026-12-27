@@ -159,11 +159,6 @@ class HomeViewModel @Inject constructor(
                 // Unpack the helper objects
                 // val (glassGear, isGlassActive) = glassState
                 val (showDialog, showCountdown, totalDistance) = uiFlags
-                // Log inside the combine lambda
-                Log.d(
-                    "BikeViewModel_DEBUG",
-                    "Combine lambda. rideInfo.location: ${rideInfo.location}, gpsAccuracy (from settings): $gpsAccuracy, showGpsCountdown: $showCountdown"
-                )
                 CombinedData(
                     rideInfo = rideInfo, // <--- USE THE HACKED DATA HERE,
                     totalDistance,
@@ -197,11 +192,6 @@ class HomeViewModel @Inject constructor(
                         isGlassActive = data.isGlassActive,
                         glassButtonState = data.glassButtonState // Ensure this field exists in HomeUiState.Success
                     )
-                    // Log the state being emitted and the key gpsAccuracy value from CombinedData
-                    Log.d(
-                        "BikeViewModel_DEBUG",
-                        "Map lambda. Emitting HomeUiState.Success: $stateToEmit. data.gpsAccuracy (energy level from settings) was: ${data.gpsAccuracy}"
-                    )
                     stateToEmit
                 }
                 // 3. CATCH: This now works perfectly, because the flow is of type Flow<HomeUiState>.
@@ -214,10 +204,6 @@ class HomeViewModel @Inject constructor(
                     emit(HomeUiState.Error(e.localizedMessage ?: "Service error"))
                 }
                 .collect { state ->
-                    Log.d(
-                        "BikeViewModel_DEBUG",
-                        "Collected final UI state: $state"
-                    ) // Added _DEBUG to tag
                     _uiState.value = state
                 }
         }
@@ -297,12 +283,6 @@ class HomeViewModel @Inject constructor(
                     _effects.send(BikeSideEffect.LaunchGlassProjection)
                 }
             }
-
-            is HomeEvent.ToggleDemo -> {
-                Log.d("BikeViewModel", "ToggleDemo event received.")
-                bikeServiceManager.toggleDemoMode()
-            }
-
 
             // 5. HANDLE GLASS EVENTS
             // If the Phone UI has controls to change gears (e.g. testing buttons), handle them here.
