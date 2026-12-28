@@ -16,7 +16,9 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -35,6 +37,8 @@ import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.TitleCard
 import com.zoewave.ashbike.model.bike.BikeRide
+import com.zoewave.ashbike.model.bike.UnitSystem
+import com.zoewave.ashbike.model.bike.movingMillis
 import com.zoewave.ashbike.wear.rides.R.string as RidesR
 import com.zoewave.probase.ashbike.wear.features.rides.RidesEvent
 import com.zoewave.probase.ashbike.wear.features.rides.RidesViewModel
@@ -51,15 +55,20 @@ fun RideDetailRoute(
     rideId: String,
     viewModel: RidesViewModel = hiltViewModel(),
     onWearRideMapRoute: (String) -> Unit, // Navigation callback
+    onElevationClick: (String) -> Unit,
     onNavigateBack: () -> Unit            // Navigation callback
 ) {
     // REACTIVE FIX: This Flow constantly watches the DB.
     // When the ACK arrives, this auto-updates and Compose redraws the chip!
-    val ride by viewModel.getRideFlow(rideId).collectAsStateWithLifecycle(initialValue = null)
+    val ride by remember(rideId) { viewModel.getRideFlow(rideId) }
+        .collectAsStateWithLifecycle(initialValue = null)
+    val units by viewModel.units.collectAsStateWithLifecycle()
 
     ride?.let { safeRide ->
         RideDetailPage(
             ride = safeRide,
+            units = units,
+            onElevationClick = { onElevationClick(safeRide.rideId) },
             onMapClick = { onWearRideMapRoute(safeRide.rideId) },
             onEvent = { event ->
                 // MVI FIX: The Route intercepts the event, fires it to the VM, and handles navigation
@@ -86,19 +95,21 @@ fun RideDetailRoute(
 @Composable
 fun RideDetailPage(
     ride: BikeRide,
+    units: UnitSystem,
     onMapClick: () -> Unit, // Pure UI navigation isolated from business logic
+    onElevationClick: () -> Unit,
     onEvent: (RidesEvent) -> Unit, // MVI Dispatcher
     modifier: Modifier = Modifier
 ) {
+    var confirmDelete by remember { mutableStateOf(false) }
+
     // PERFORMANCE FIX: Cache these heavy formatters so they don't rebuild on scroll
     val dateFormatter = remember { SimpleDateFormat("EEEE, MMM dd", Locale.getDefault()) }
     val timeFormatter = remember { SimpleDateFormat("h:mm a", Locale.getDefault()) }
 
     val dateString = remember(ride.startTime) { dateFormatter.format(Date(ride.startTime)) }
     val timeString = remember(ride.startTime) { timeFormatter.format(Date(ride.startTime)) }
-    val durationMins = remember(ride.startTime, ride.endTime) {
-        ((ride.endTime - ride.startTime) / 60000).coerceAtLeast(0)
-    }
+    val durationMins = ride.movingMillis / 60_000
 
     ScalingLazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -117,17 +128,17 @@ fun RideDetailPage(
         item {
             TitleCard(
                 onClick = onMapClick,
-                title = { Text(stringResource(RidesR.applications_ashbike_apps_wear_features_rides_performance_title)) },
+                title = { Text(stringResource(RidesR.applications_ashbike_apps_wear_features_rides_ride_map_label)) },
                 modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)
             ) {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    MetricColumn(label = stringResource(RidesR.applications_ashbike_apps_wear_features_rides_dist_label), value = "${String.format(Locale.getDefault(), "%.1f", ride.totalDistance / 1000f)} ${stringResource(RidesR.applications_ashbike_apps_wear_features_rides_distance_unit_km)}")
+                    MetricColumn(label = stringResource(RidesR.applications_ashbike_apps_wear_features_rides_dist_label), value = stringResource(RidesR.applications_ashbike_apps_wear_features_rides_value_with_unit, units.distance(ride.totalDistance), units.distanceLabel))
                     MetricColumn(label = stringResource(RidesR.applications_ashbike_apps_wear_features_rides_time_label), value = stringResource(RidesR.applications_ashbike_apps_wear_features_rides_duration_minutes_format, durationMins))
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    MetricColumn(label = stringResource(RidesR.applications_ashbike_apps_wear_features_rides_avg_spd_label), value = "${String.format(Locale.getDefault(), "%.1f", ride.averageSpeed)} ${stringResource(RidesR.applications_ashbike_apps_wear_features_rides_speed_unit_kmh)}")
-                    MetricColumn(label = stringResource(RidesR.applications_ashbike_apps_wear_features_rides_max_spd_label), value = "${String.format(Locale.getDefault(), "%.1f", ride.maxSpeed)} ${stringResource(RidesR.applications_ashbike_apps_wear_features_rides_speed_unit_kmh)}")
+                    MetricColumn(label = stringResource(RidesR.applications_ashbike_apps_wear_features_rides_avg_spd_label), value = stringResource(RidesR.applications_ashbike_apps_wear_features_rides_value_with_unit, units.speed(ride.averageSpeed), units.speedLabel))
+                    MetricColumn(label = stringResource(RidesR.applications_ashbike_apps_wear_features_rides_max_spd_label), value = stringResource(RidesR.applications_ashbike_apps_wear_features_rides_value_with_unit, units.speed(ride.maxSpeed), units.speedLabel))
                 }
             }
         }
@@ -135,13 +146,13 @@ fun RideDetailPage(
         // --- Elevation & Environment Card ---
         item {
             TitleCard(
-                onClick = { /* Future Expansion */ },
-                title = { Text(stringResource(RidesR.applications_ashbike_apps_wear_features_rides_environment_title)) },
+                onClick = onElevationClick,
+                title = { Text(stringResource(RidesR.applications_ashbike_apps_wear_features_rides_elevation_profile_label)) },
                 modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)
             ) {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    MetricColumn(label = stringResource(RidesR.applications_ashbike_apps_wear_features_rides_gain_label), value = "+${stringResource(RidesR.applications_ashbike_apps_wear_features_rides_elevation_meters_format, ride.elevationGain.toInt())}")
-                    MetricColumn(label = stringResource(RidesR.applications_ashbike_apps_wear_features_rides_loss_label), value = "-${stringResource(RidesR.applications_ashbike_apps_wear_features_rides_elevation_meters_format, ride.elevationLoss.toInt())}")
+                    MetricColumn(label = stringResource(RidesR.applications_ashbike_apps_wear_features_rides_gain_label), value = stringResource(RidesR.applications_ashbike_apps_wear_features_rides_gain_format, units.elevation(ride.elevationGain), units.elevationLabel))
+                    MetricColumn(label = stringResource(RidesR.applications_ashbike_apps_wear_features_rides_loss_label), value = stringResource(RidesR.applications_ashbike_apps_wear_features_rides_loss_format, units.elevation(ride.elevationLoss), units.elevationLabel))
                 }
             }
         }
@@ -150,12 +161,14 @@ fun RideDetailPage(
         if (ride.avgHeartRate != null || ride.caloriesBurned > 0) {
             item {
                 TitleCard(
-                    onClick = { /* Future Expansion */ },
+                    onClick = { /* Nothing more to show */ },
                     title = { Text(stringResource(RidesR.applications_ashbike_apps_wear_features_rides_health_title)) },
                     modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)
                 ) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        MetricColumn(label = stringResource(RidesR.applications_ashbike_apps_wear_features_rides_avg_hr_label), value = "${ride.avgHeartRate ?: "--"} ${stringResource(RidesR.applications_ashbike_apps_wear_features_rides_bpm_unit)}")
+                        ride.avgHeartRate?.let { bpm ->
+                            MetricColumn(label = stringResource(RidesR.applications_ashbike_apps_wear_features_rides_avg_hr_label), value = "$bpm ${stringResource(RidesR.applications_ashbike_apps_wear_features_rides_bpm_unit)}")
+                        }
                         MetricColumn(label = stringResource(RidesR.applications_ashbike_apps_wear_features_rides_cals_label), value = "${ride.caloriesBurned} ${stringResource(RidesR.applications_ashbike_apps_wear_features_rides_kcal_unit)}")
                     }
                 }
@@ -193,13 +206,14 @@ fun RideDetailPage(
 
         // --- Destructive Action ---
         item {
+            // Rides cannot be restored, so deleting takes a second tap.
             Chip(
-                onClick = { onEvent(RidesEvent.OnDeleteClick(ride.rideId)) }, // Dispatch!
+                onClick = { if (confirmDelete) onEvent(RidesEvent.OnDeleteClick(ride.rideId)) else confirmDelete = true },
                 colors = ChipDefaults.primaryChipColors(backgroundColor = Color(0xFFB3261E)),
                 icon = {
                     Icon(imageVector = Icons.Default.Delete, contentDescription = stringResource(RidesR.applications_ashbike_apps_wear_features_rides_delete_icon_description), tint = Color.White)
                 },
-                label = { Text(stringResource(RidesR.applications_ashbike_apps_wear_features_rides_delete_ride), color = Color.White) },
+                label = { Text(stringResource(if (confirmDelete) RidesR.applications_ashbike_apps_wear_features_rides_confirm_delete else RidesR.applications_ashbike_apps_wear_features_rides_delete_ride), color = Color.White) },
                 modifier = Modifier.fillMaxWidth()
             )
         }
@@ -223,7 +237,7 @@ private fun getMockRide(isAcknowledged: Boolean): BikeRide = BikeRide(
     rideId = UUID.randomUUID().toString(),
     startTime = System.currentTimeMillis() - (1000 * 60 * 45),
     endTime = System.currentTimeMillis(),
-    totalDistance = 18.5f,
+    totalDistance = 18_500f,
     averageSpeed = 24.6f,
     maxSpeed = 42.1f,
     elevationGain = 210f,
@@ -252,7 +266,9 @@ fun PreviewRideDetailPage_PendingSync() {
     MaterialTheme {
         RideDetailPage(
             ride = getMockRide(isAcknowledged = false),
+            units = UnitSystem.METRIC,
             onMapClick = {},
+            onElevationClick = {},
             onEvent = {}
         )
     }
@@ -264,7 +280,9 @@ fun PreviewRideDetailPage_Acknowledged() {
     MaterialTheme {
         RideDetailPage(
             ride = getMockRide(isAcknowledged = true),
+            units = UnitSystem.METRIC,
             onMapClick = {},
+            onElevationClick = {},
             onEvent = {}
         )
     }

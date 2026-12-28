@@ -20,10 +20,9 @@ class RecoverInterruptedRidesUseCase @Inject constructor(
             }
 
             val endTime = points.last().timestamp.coerceAtLeast(ride.startTime + 1)
-            val seconds = (endTime - ride.startTime) / 1000.0
+            // The saved average already leaves out pauses, so it must not be worked out again here.
             val recovered = ride.copy(
                 endTime = endTime,
-                averageSpeed = (ride.totalDistance / seconds * 3.6).toFloat(),
                 startLat = points.first().lat,
                 startLng = points.first().lng,
                 endLat = points.last().lat,

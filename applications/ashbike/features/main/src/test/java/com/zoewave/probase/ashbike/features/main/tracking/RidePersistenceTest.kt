@@ -50,7 +50,7 @@ class RidePersistenceTest {
 
     @Test
     fun `interrupted ride is finalized from its last saved point and synced`() = runTest {
-        val interrupted = ride.copy(endTime = BikeRideEntity.IN_PROGRESS, startTime = 0, totalDistance = 100f)
+        val interrupted = ride.copy(endTime = BikeRideEntity.IN_PROGRESS, startTime = 0, totalDistance = 100f, averageSpeed = 36f)
         coEvery { repo.getInterruptedRides(50_000) } returns
             listOf(RideWithLocations(interrupted, listOf(point(20_000, id = 8), point(10_000, id = 7))))
 
@@ -58,7 +58,7 @@ class RidePersistenceTest {
 
         val recovered = savedRides.single()
         assertThat(recovered.endTime).isEqualTo(20_000)
-        assertThat(recovered.averageSpeed).isWithin(0.01f).of(18f) // 100 m in 20 s
+        assertThat(recovered.averageSpeed).isEqualTo(36f) // 10 s riding, 10 s paused
         coVerify { syncEngine.syncCompletedRide(recovered, match { p -> p.size == 2 && p.all { it.id == 0L } }) }
     }
 

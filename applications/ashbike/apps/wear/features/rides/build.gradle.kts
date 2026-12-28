@@ -25,6 +25,7 @@ dependencies {
     // --- AshBike Data / Database ---
     implementation(project(":applications:ashbike:database"))
     implementation(project(":applications:ashbike:model"))
+    implementation(project(":applications:ashbike:data"))
     implementation(project(":applications:ashbike:features:places"))
     implementation(project(":applications:ashbike:features:main"))
 

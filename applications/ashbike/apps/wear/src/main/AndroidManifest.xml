@@ -34,9 +34,11 @@
         android:supportsRtl="true"
         android:theme="@android:style/Theme.DeviceDefault">
 
+        <!-- singleTask: the tile and the launcher share one screen, so Start always reaches it. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:launchMode="singleTask"
             android:taskAffinity=""
             android:theme="@style/MainActivityTheme.Starting">
             <intent-filter>
@@ -93,19 +95,20 @@
             </intent-filter>
         </service>
 
-        <!--service
+        <service
             android:name=".tile.AshBikeTileService"
+            android:description="@string/applications_ashbike_apps_wear_tile_description"
             android:exported="true"
-            android:label="@string/tile_label"
+            android:icon="@mipmap/ic_launcher"
+            android:label="@string/applications_ashbike_apps_wear_tile_label"
             android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
             <intent-filter>
                 <action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" />
             </intent-filter>
-
             <meta-data
                 android:name="androidx.wear.tiles.PREVIEW"
-                android:resource="@drawable/tile_preview" />
-        </service -->
+                android:resource="@drawable/ic_bike" />
+        </service>
 
         <service
             android:name="com.zoewave.probase.ashbike.features.main.service.BikeForegroundService"

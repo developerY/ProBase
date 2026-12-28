@@ -1,11 +1,9 @@
 <resources>
     <!-- Ride Map Screen -->
     <string name="applications_ashbike_apps_wear_features_rides_north_label">N</string>
-    <string name="applications_ashbike_apps_wear_features_rides_distance_100m">100 m</string>
     <string name="applications_ashbike_apps_wear_features_rides_speed_slow">Slow</string>
     <string name="applications_ashbike_apps_wear_features_rides_speed_fast">Fast</string>
     <string name="applications_ashbike_apps_wear_features_rides_north_icon_description">North</string>
-    <string name="applications_ashbike_apps_wear_features_rides_coffee_stop_icon_description">Coffee Stop</string>
 
     <!-- Ride Detail Screen -->
     <string name="applications_ashbike_apps_wear_features_rides_performance_title">Performance</string>
@@ -18,19 +16,13 @@
     <string name="applications_ashbike_apps_wear_features_rides_sync_icon_description">Sync</string>
     <string name="applications_ashbike_apps_wear_features_rides_delete_icon_description">Delete</string>
 
-    <!-- Feature Hub Screen -->
-    <string name="applications_ashbike_apps_wear_features_rides_live_weather_label">Live Weather</string>
+    <!-- Rides tools -->
     <string name="applications_ashbike_apps_wear_features_rides_pre_ride_conditions">Pre-ride conditions</string>
     <string name="applications_ashbike_apps_wear_features_rides_elevation_profile_label">Elevation Profile</string>
-    <string name="applications_ashbike_apps_wear_features_rides_canvas_area_chart">Canvas Area Chart</string>
     <string name="applications_ashbike_apps_wear_features_rides_seven_day_heart_rate_label">7-Day Heart Rate</string>
-    <string name="applications_ashbike_apps_wear_features_rides_canvas_bar_chart">Canvas Bar Chart</string>
     <string name="applications_ashbike_apps_wear_features_rides_ride_map_label">Ride Map</string>
-    <string name="applications_ashbike_apps_wear_features_rides_poly_line_gps_trace">Polyline GPS Trace</string>
     <string name="applications_ashbike_apps_wear_features_rides_weather_icon_description">Weather</string>
-    <string name="applications_ashbike_apps_wear_features_rides_elevation_icon_description">Elevation</string>
     <string name="applications_ashbike_apps_wear_features_rides_heart_rate_icon_description">Heart Rate</string>
-    <string name="applications_ashbike_apps_wear_features_rides_map_icon_description">Map</string>
 
     <!-- Weather Screen -->
     <string name="applications_ashbike_apps_wear_features_rides_fetching_weather">Fetching weather…</string>
@@ -56,7 +48,6 @@
     <string name="applications_ashbike_apps_wear_features_rides_kcal_unit">kcal</string>
     <string name="applications_ashbike_apps_wear_features_rides_speed_unit_kmh">km/h</string>
     <string name="applications_ashbike_apps_wear_features_rides_speed_unit_mph">mph</string>
-    <string name="applications_ashbike_apps_wear_features_rides_elevation_meters_format">%1$dm</string>
 
     <!-- Ride History Page -->
     <string name="applications_ashbike_apps_wear_features_rides_no_recent_rides">No recent rides</string>
@@ -65,9 +56,20 @@
 
     <!-- Ride History Card -->
     <string name="applications_ashbike_apps_wear_features_rides_delete_ride_description">Delete Ride</string>
-    <string name="applications_ashbike_apps_wear_features_rides_distance_unit_km">km</string>
-    <string name="applications_ashbike_apps_wear_features_rides_avg_speed_format">Avg: %1$.1f</string>
-    <string name="applications_ashbike_apps_wear_features_rides_max_speed_format">Max: %1$.1f</string>
     <string name="applications_ashbike_apps_wear_features_rides_duration_less_than_one_minute">&lt; 1m</string>
     <string name="applications_ashbike_apps_wear_features_rides_duration_minutes_format">%1$dm</string>
+    <string name="applications_ashbike_apps_wear_features_rides_value_with_unit">%1$.1f %2$s</string>
+    <string name="applications_ashbike_apps_wear_features_rides_whole_value_with_unit">%1$.0f %2$s</string>
+    <string name="applications_ashbike_apps_wear_features_rides_avg_speed_with_unit">Avg %1$.1f %2$s</string>
+    <string name="applications_ashbike_apps_wear_features_rides_max_speed_with_unit">Max %1$.1f %2$s</string>
+    <string name="applications_ashbike_apps_wear_features_rides_gain_format">+%1$.0f %2$s</string>
+    <string name="applications_ashbike_apps_wear_features_rides_loss_format">-%1$.0f %2$s</string>
+    <string name="applications_ashbike_apps_wear_features_rides_last_seven_days">Last 7 days</string>
+    <string name="applications_ashbike_apps_wear_features_rides_weather_label">Weather</string>
+    <string name="applications_ashbike_apps_wear_features_rides_weather_no_location">No GPS position yet. Go outside and try again.</string>
+    <string name="applications_ashbike_apps_wear_features_rides_weather_unavailable">Weather is unavailable. Check the connection and try again.</string>
+    <string name="applications_ashbike_apps_wear_features_rides_weather_source">Your location is sent to OpenWeather to get this.</string>
+    <string name="applications_ashbike_apps_wear_features_rides_try_again">Try again</string>
+    <string name="applications_ashbike_apps_wear_features_rides_confirm_delete">Tap again to delete</string>
+    <string name="applications_ashbike_apps_wear_features_rides_ride_not_found">This ride was deleted</string>
 </resources>

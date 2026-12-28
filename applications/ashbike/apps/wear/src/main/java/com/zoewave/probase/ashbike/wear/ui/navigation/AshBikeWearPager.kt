@@ -13,7 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.pager.HorizontalPager
-import androidx.wear.compose.foundation.pager.rememberPagerState
+import androidx.wear.compose.foundation.pager.PagerState
 import androidx.wear.compose.material.HorizontalPageIndicator
 import androidx.wear.compose.material.PageIndicatorState
 import com.zoewave.probase.ashbike.wear.features.home.WearHomeScreen
@@ -21,16 +21,17 @@ import com.zoewave.probase.ashbike.wear.features.rides.RideHistoryRoute
 import com.zoewave.probase.ashbike.wear.features.settings.WearSettingsRoute
 
 
+const val HOME_PAGES = 3
+
 @Composable
 fun AshBikeWearPager(
+    pagerState: PagerState,
     onNavigateToRideDetail: (String) -> Unit,
-    onNavigateToExperiments: () -> Unit,
-    onNavigateToAbout: () -> Unit // 1. Added the callback here
+    onNavigateToWeekly: () -> Unit,
+    onNavigateToWeather: () -> Unit,
+    onNavigateToAbout: () -> Unit
 ) {
-    // 1. The state that controls the actual swipeable pager
-    val pagerState = rememberPagerState(pageCount = { 3 })
-
-    // 2. The adapter that feeds the pager's position to the dots
+    // The adapter that feeds the pager's position to the dots
     val indicatorState = remember(pagerState) {
         object : PageIndicatorState {
             override val pageOffset: Float
@@ -52,12 +53,12 @@ fun AshBikeWearPager(
         ) { page ->
             when (page) {
                 0 -> WearHomeScreen()
-                1 -> RideHistoryRoute { rideId -> onNavigateToRideDetail(rideId) }
-                2 -> WearSettingsRoute(
-                    onNavigateToAbout = onNavigateToAbout, // 2. Passed it to the Settings Route
-                    onNavigateToEBikeSetup = {/* Handle this later */ },
-                    onNavigateToExperiments = onNavigateToExperiments
+                1 -> RideHistoryRoute(
+                    onNavigateToDetail = onNavigateToRideDetail,
+                    onNavigateToWeekly = onNavigateToWeekly,
+                    onNavigateToWeather = onNavigateToWeather
                 )
+                2 -> WearSettingsRoute(onNavigateToAbout = onNavigateToAbout)
             }
         }
 

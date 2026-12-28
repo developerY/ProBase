@@ -104,6 +104,8 @@ dependencies {
     implementation(libs.horologist.tiles)
 
     // Tiles & Complications
+    implementation(libs.androidx.tiles)
+    implementation(libs.androidx.protolayout.material3)
     implementation(libs.androidx.watchface.complications.data.source.ktx)
 
     // Permissions

@@ -28,7 +28,7 @@ AshBike asks for precise and approximate location. You choose which to allow. Ri
 
 | Recipient | What is sent | When | Why |
 |---|---|---|---|
-| [OpenWeather](https://openweather.co.uk/privacy-policy) | Your current coordinates | When the dashboard opens | To show local weather |
+| [OpenWeather](https://openweather.co.uk/privacy-policy) | Your current coordinates | When the phone dashboard opens, or when you open Weather on the watch | To show local weather |
 | [Yelp](https://terms.yelp.com/privacy/en_us/) | Coordinates and a search radius: your current position, or the centre of a saved ride | Only when you tap to find cafés | To list nearby cafés |
 | [Google](https://policies.google.com/privacy) (Maps) | The map area being viewed, and technical data described in Google's policy | When a map is shown | To draw maps |
 | [Google](https://policies.google.com/privacy) (Android geocoding service; the provider can vary by device) | One coordinate from a saved ride | When you open a ride's details | To show a place name |

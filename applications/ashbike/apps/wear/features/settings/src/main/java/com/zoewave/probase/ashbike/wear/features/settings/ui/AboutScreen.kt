@@ -9,17 +9,25 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DirectionsBike
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Devices
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material.Icon
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
+import com.zoewave.ashbike.wear.settings.R
 
 @Composable
 fun AboutScreen(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val version = remember {
+        context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
+    }
     Column(
         modifier = modifier.fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -29,7 +37,7 @@ fun AboutScreen(modifier: Modifier = Modifier) {
         // swap this to your actual painterResource AshBike logo!)
         Icon(
             imageVector = Icons.Rounded.DirectionsBike,
-            contentDescription = androidx.compose.ui.res.stringResource(com.zoewave.ashbike.wear.settings.R.string.applications_ashbike_apps_wear_features_settings_about_icon_cd),
+            contentDescription = stringResource(R.string.applications_ashbike_apps_wear_features_settings_about_icon_cd),
             modifier = Modifier.size(48.dp),
             tint = MaterialTheme.colors.primary
         )
@@ -43,7 +51,7 @@ fun AboutScreen(modifier: Modifier = Modifier) {
         )
 
         Text(
-            text = "Version 1.0.0",
+            text = stringResource(R.string.applications_ashbike_apps_wear_features_settings_version_format, version),
             style = MaterialTheme.typography.body2,
             color = MaterialTheme.colors.onSurfaceVariant
         )

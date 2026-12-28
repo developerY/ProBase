@@ -3,12 +3,17 @@ package com.zoewave.probase.ashbike.wear.features.rides
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.zoewave.ashbike.model.bike.BikeRide
+import com.zoewave.ashbike.model.bike.LocationPoint
+import com.zoewave.ashbike.model.bike.UnitSystem
+import com.zoewave.probase.ashbike.database.repository.AppSettingsRepository
 import com.zoewave.probase.ashbike.database.BikeRideRepo
 import com.zoewave.probase.ashbike.wear.data.sync.PendingRideSync
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -17,7 +22,8 @@ import javax.inject.Inject
 @HiltViewModel
 class RidesViewModel @Inject constructor(
     private val repo: BikeRideRepo,
-    private val pendingRideSync: PendingRideSync
+    private val pendingRideSync: PendingRideSync,
+    settings: AppSettingsRepository
 ) : ViewModel() {
 
     // The single source of truth for the UI
@@ -63,8 +69,25 @@ class RidesViewModel @Inject constructor(
         }
     }
 
-    /** * If you are using this same VM for the Detail screen,
-     * use the new reactive flow we built instead of a one-shot fetch!
-     */
-    fun getRideFlow(rideId: String) = repo.getRideFlow(rideId)
+    val units: StateFlow<UnitSystem> = settings.unitsFlow
+        .map(UnitSystem::fromSetting)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), UnitSystem.METRIC)
+
+    /** Totals only, and live: the sync chip updates when the phone confirms the ride. */
+    fun getRideFlow(rideId: String): Flow<BikeRide?> = repo.getRideFlow(rideId)
+
+    /** The GPS points of a ride in order. A finished ride never changes, so this loads once. */
+    fun getRoute(rideId: String): Flow<RouteUiState> = flow {
+        val ride = repo.getRideById(rideId)
+        emit(
+            if (ride == null) RouteUiState.NotFound
+            else RouteUiState.Loaded(ride.locations.sortedBy { it.timestamp })
+        )
+    }
+}
+
+sealed interface RouteUiState {
+    data object Loading : RouteUiState
+    data object NotFound : RouteUiState
+    data class Loaded(val points: List<LocationPoint>) : RouteUiState
 }

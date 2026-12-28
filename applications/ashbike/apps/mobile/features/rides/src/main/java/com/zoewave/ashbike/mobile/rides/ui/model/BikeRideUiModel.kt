@@ -1,6 +1,7 @@
 package com.zoewave.ashbike.mobile.rides.ui.model
 
 import android.content.res.Resources
+import com.zoewave.ashbike.model.bike.movingMillis
 import com.zoewave.ashbike.mobile.rides.R
 import com.zoewave.probase.ashbike.database.RideWithLocations
 import java.text.SimpleDateFormat
@@ -37,7 +38,7 @@ fun RideWithLocations.toUiModel(resources: Resources): BikeRideUiModel {
     val endFormatter = SimpleDateFormat("HH:mm", Locale.getDefault())
     val startDate = Date(ride.startTime)
     val endDate = Date(ride.endTime)
-    val rideDuration = Duration.ofMillis(ride.endTime - ride.startTime)
+    val rideDuration = Duration.ofMillis(movingMillis(ride.startTime, ride.endTime, ride.totalDistance, ride.averageSpeed))
     val minutes = rideDuration.toMinutes()
     val seconds = rideDuration.seconds % 60
 

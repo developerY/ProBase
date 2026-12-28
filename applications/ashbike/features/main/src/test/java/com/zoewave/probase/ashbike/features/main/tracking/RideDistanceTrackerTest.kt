@@ -53,6 +53,26 @@ class RideDistanceTrackerTest {
         assertThat(tracker.onFix(fix(50.0, 25.0, speed = null)).speedMps).isEqualTo(0f)
     }
 
+    @Test
+    fun `setting off after a long pause is noticed quickly without a reported speed`() {
+        ride(speedMps = 5.0, seconds = 10, reportSpeed = false) // Stops at 50 m
+        for (t in 11..310) tracker.onFix(fix(50.0, t.toDouble(), speed = null), isPaused = true)
+
+        val secondsToResume = (1..60).first {
+            tracker.onFix(fix(50.0 + it * 5.0, 310.0 + it, speed = null), isPaused = true)
+                .speedMps >= AutoPauseDetector.RESUME_SPEED_MPS
+        }
+        assertThat(secondsToResume).isAtMost(5)
+    }
+
+    @Test
+    fun `GPS drift during a pause does not look like riding`() {
+        val speeds = (0..300).map {
+            tracker.onFix(fix((it % 5) * 1.0, it.toDouble(), speed = null), isPaused = true).speedMps
+        }
+        assertThat(speeds.max()).isLessThan(AutoPauseDetector.RESUME_SPEED_MPS)
+    }
+
     /** Watches report an unknown altitude as NaN, which the database refuses to store. */
     @Test
     fun `an unknown altitude or speed does not spoil the totals`() {

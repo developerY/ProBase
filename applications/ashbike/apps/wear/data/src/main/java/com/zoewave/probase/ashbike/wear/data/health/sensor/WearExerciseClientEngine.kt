@@ -18,10 +18,15 @@ import com.zoewave.ashbike.data.services.RideTrackingEngine
 import com.zoewave.ashbike.model.bike.LocationPoint
 import com.zoewave.probase.ashbike.wear.data.health.WearPermissions
 import dagger.hilt.android.qualifiers.ApplicationContext
+import androidx.health.services.client.data.DataTypeAvailability
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import javax.inject.Inject
+import kotlin.math.abs
 
 @RequiresApi(Build.VERSION_CODES.BAKLAVA)
 class WearExerciseClientEngine @Inject constructor(
@@ -36,6 +41,14 @@ class WearExerciseClientEngine @Inject constructor(
 
     private val _currentLocation = MutableStateFlow<LocationPoint?>(null)
     override val currentLocation: StateFlow<LocationPoint?> = _currentLocation.asStateFlow()
+
+    // With the screen off, Health Services holds points back and delivers minutes of them at once.
+    private val _locationUpdates = MutableSharedFlow<LocationPoint>(
+        extraBufferCapacity = MAX_BATCH_POINTS,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST
+    )
+    override val locationUpdates: Flow<LocationPoint> = _locationUpdates
+
     private var latestWatchSpeedMps: Float? = null
 
     /**
@@ -66,29 +79,30 @@ class WearExerciseClientEngine @Inject constructor(
             // 3. Extract Location
             val locationData = metrics.getData(DataType.LOCATION)
             if (locationData.isNotEmpty()) {
-                // Grab the wrapper
-                val latestDataPoint = locationData.last()
-                // Grab the spatial coordinates from inside the wrapper
-                val latestLoc = latestDataPoint.value
-                Log.d(TAG, "📍 LOCATION Received")
+                Log.d(TAG, "📍 LOCATION Received: ${locationData.size}")
 
                 // Convert the watch's boot-relative time to a standard Unix Epoch timestamp
                 val bootTimeOffset = System.currentTimeMillis() - android.os.SystemClock.elapsedRealtime()
-                val locationTimestamp = bootTimeOffset + latestDataPoint.timeDurationFromBoot.toMillis()
+                val speeds = speedData.map { TimedSpeed(it.timeDurationFromBoot.toMillis(), it.value.toFloat()) }
 
-                _currentLocation.value = LocationPoint(
-                    latitude = latestLoc.latitude,
-                    longitude = latestLoc.longitude,
-                    // Health Services reports an unknown altitude or bearing as NaN.
-                    altitude = latestLoc.altitude.toFloat().takeIf { it.isFinite() },
-                    timestamp = locationTimestamp,
-                    // Now, this actually contains the real speed instead of 'null'!
-                    speed = latestWatchSpeedMps,
-                    bearing = latestLoc.bearing.toFloat().takeIf { it.isFinite() },
-                    accuracy = (latestDataPoint.accuracy as? LocationAccuracy)
-                        ?.horizontalPositionErrorMeters?.toFloat()
-                        ?.takeIf { it.isFinite() && it < Float.MAX_VALUE }
-                )
+                locationData.sortedBy { it.timeDurationFromBoot }.forEach { sample ->
+                    val bootMillis = sample.timeDurationFromBoot.toMillis()
+                    val location = sample.value
+                    val point = LocationPoint(
+                        latitude = location.latitude,
+                        longitude = location.longitude,
+                        // Health Services reports an unknown altitude or bearing as NaN.
+                        altitude = location.altitude.toFloat().takeIf { it.isFinite() },
+                        timestamp = bootTimeOffset + bootMillis,
+                        speed = speeds.nearestTo(bootMillis) ?: latestWatchSpeedMps,
+                        bearing = location.bearing.toFloat().takeIf { it.isFinite() },
+                        accuracy = (sample.accuracy as? LocationAccuracy)
+                            ?.horizontalPositionErrorMeters?.toFloat()
+                            ?.takeIf { it.isFinite() && it < Float.MAX_VALUE }
+                    )
+                    _locationUpdates.tryEmit(point)
+                    _currentLocation.value = point
+                }
             } else {
                 Log.d(TAG, "📍 LOCATION Data: Empty in this batch")
             }
@@ -108,6 +122,10 @@ class WearExerciseClientEngine @Inject constructor(
 
         override fun onAvailabilityChanged(dataType: DataType<*, *>, availability: Availability) {
             Log.d(TAG, "📡 AVAILABILITY CHANGED | DataType: ${dataType.name} | Availability: $availability")
+
+            if (dataType == DataType.HEART_RATE_BPM && availability != DataTypeAvailability.AVAILABLE) {
+                _currentHeartRate.value = 0
+            }
 
             if (dataType == DataType.LOCATION) {
                 // Notice we dropped the 'is' keyword because these are static instances, not subclasses!
@@ -165,4 +183,15 @@ class WearExerciseClientEngine @Inject constructor(
         _currentHeartRate.value = 0
         _currentLocation.value = null
     }
+
+    private companion object {
+        /** About 17 minutes at one point per second. */
+        const val MAX_BATCH_POINTS = 1024
+    }
 }
+
+internal data class TimedSpeed(val timeMs: Long, val metersPerSecond: Float)
+
+/** The speed measured closest to [timeMs], so each point in a batch keeps its own speed. */
+internal fun List<TimedSpeed>.nearestTo(timeMs: Long): Float? =
+    minByOrNull { abs(it.timeMs - timeMs) }?.metersPerSecond

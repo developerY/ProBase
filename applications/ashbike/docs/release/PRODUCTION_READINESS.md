@@ -15,7 +15,7 @@
 |---|---|
 | **Phone, production** | **Not ready.** Play Console steps are open, no bundle signed with the real upload key has been tested, and the P0-1 to P0-5 fixes need final checks. |
 | **Phone, internal testing** | Reasonable once the updated privacy policy is live and a release build passes a smoke test. |
-| **Wear OS, any Play track** | **Nearly ready for internal testing.** Permissions and release sync are fixed (P0-6, P0-7), but sync has not been run between a real watch and phone, and several watch screens are unfinished. |
+| **Wear OS, any Play track** | **Nearly ready for internal testing.** Permissions and release sync are fixed (P0-6, P0-7) and the watch screens are finished, but nothing has run on a real watch, and sync has not been run between a real watch and phone. |
 | **Glasses (XR)** | **Not shipping yet.** The module is no longer part of the phone app. Its source stays in the repository. |
 
 The architecture is sound and most fixes are small and local. The main risk is trust: a ride tracker
@@ -79,7 +79,7 @@ Emulator rides starting about 2 km apart recorded no distance between them.
 **Limits:**
 
 - Climb uses raw GPS altitude, so a sudden altitude error above 5 m still counts.
-- On the watch, only the last location of each Health Services batch is used, so batched rides may
+- Fixed: on the watch, only the last location of each Health Services batch was used, so batched rides could
   cut corners.
 - The first GPS fix took about 4 seconds after Start on the emulator; movement before it is not counted.
 
@@ -156,8 +156,8 @@ The ride stayed hidden until the next launch.
 
 - Crashes on the watch are visible only in Play Console (Android vitals).
 - Heart rate is shown but not saved with the ride.
-- "AshBike Labs" on the watch leads to placeholder screens, and its Ride Map entry crashes (`TODO()`
-  in `ashBikeWearNavEntryProvider.kt`). Hide it before release.
+- Fixed: "AshBike Labs" led to placeholder screens and a crash. It is gone; map, elevation, weekly
+  distance, and weather now show real data.
 
 ### P0-7. Watch sync broke in release builds (fixed in code, needs two real devices)
 
@@ -194,7 +194,7 @@ together: a new watch app cannot sync with an old phone app, but it keeps the ri
 
 ## 5. P2: cleanup
 
-- There is no pause control, although the docs describe start, pause, and resume. Add it or correct the docs.
+- The phone has no pause control, although the docs describe one. The shared service supports it, and the watch uses it.
 - `startRide()` creates a new `HandlerThread` without stopping the previous one.
 - `FakeRitualRepository` is bound in production dependency injection.
 - 26 Kotlin files sit in `unused/` folders, and placeholder `Example*Test` files remain on the watch.

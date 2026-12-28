@@ -18,7 +18,7 @@ before submitting; the developer is responsible for the final answers.
 
 | Data type | Collected | Shared | Optional? | Purpose | Source |
 |---|---|---|---|---|---|
-| Precise location | Yes | Yes | No | App functionality | OpenWeather (automatic), Yelp (on tap), Google geocoding |
+| Precise location | Yes | Yes | No | App functionality | OpenWeather (automatic on the phone, on tap on the watch), Yelp (on tap), Google geocoding |
 | Approximate location | Yes | Yes | No | App functionality | Same requests when the user grants approximate only |
 | Crash logs | Yes | No | Yes | Analytics | Crashlytics |
 | Diagnostics | Yes | No | Yes | Analytics | Crashlytics |
@@ -42,7 +42,8 @@ declaration.
 ## Watch app
 
 The watch app uses the same package name, so these answers cover it too. It has Firebase analytics and
-crash reporting turned off. Heart rate is shown on the watch and is not saved or sent. Rides go to the
+crash reporting turned off. Heart rate is shown on the watch and is not saved or sent.
+Opening Weather on the watch sends its location to OpenWeather. Rides go to the
 user's own phone through the Wearable Data Layer; confirm how Google's definitions treat that transfer.
 
 ## Check before submitting

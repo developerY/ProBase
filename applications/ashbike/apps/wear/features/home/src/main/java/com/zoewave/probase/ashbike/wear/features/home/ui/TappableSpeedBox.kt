@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.Pause
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,14 +23,15 @@ import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import androidx.compose.ui.graphics.lerp // ✅ Needed for the color math!
 import androidx.compose.ui.res.stringResource
+import com.zoewave.probase.ashbike.wear.features.home.RideStatus
 import com.zoewave.ashbike.wear.home.R.string as HomeR
 
 @Composable
 fun TappableSpeedBox(
     currentSpeed: Float,
     maxSpeed: Float = 40f, // Need maxSpeed to calculate the fraction
-    isTracking: Boolean,
-    onToggle: () -> Unit,
+    status: RideStatus,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     // 1. The exact colors from your WearSpeedometer gauge
@@ -50,20 +51,26 @@ fun TappableSpeedBox(
 
     // 3. UI State Logic
     // Uses the dynamic color when tracking, drops back to pure White when paused
-    val speedTextColor = if (isTracking) dynamicSpeedColor else Color.White
-    val stopColor = Color(0xFFFF5252)
-    val iconTintColor = if (isTracking) stopColor.copy(alpha = 0.4f) else gaugeGreen.copy(alpha = 0.5f)
+    val speedTextColor = if (status == RideStatus.Riding) dynamicSpeedColor else Color.White
+    // Tapping starts, pauses, or resumes; the icon shows which.
+    val willPause = status == RideStatus.Riding || status == RideStatus.AcquiringGps
+    val iconTintColor = if (willPause) Color.White.copy(alpha = 0.25f) else gaugeGreen.copy(alpha = 0.5f)
+    val description = when {
+        willPause -> HomeR.applications_ashbike_apps_wear_features_home_pause_ride_description
+        status == RideStatus.Paused -> HomeR.applications_ashbike_apps_wear_features_home_resume_ride_description
+        else -> HomeR.applications_ashbike_apps_wear_features_home_start_ride_description
+    }
 
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
-            .clickable { onToggle() }
+            .clickable(onClick = onClick)
             .padding(8.dp)
     ) {
         // Background Icon
         Icon(
-            imageVector = if (isTracking) Icons.Filled.Stop else Icons.Filled.PlayArrow,
-            contentDescription = stringResource(if (isTracking) HomeR.applications_ashbike_apps_wear_features_home_stop_ride_description else HomeR.applications_ashbike_apps_wear_features_home_start_ride_description),
+            imageVector = if (willPause) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+            contentDescription = stringResource(description),
             tint = iconTintColor,
             modifier = Modifier.size(90.dp)
         )
@@ -105,8 +112,8 @@ fun TappableSpeedBoxStoppedPreview() {
     MaterialTheme {
         TappableSpeedBox(
             currentSpeed = 24f,
-            isTracking = false,
-            onToggle = {}
+            status = RideStatus.Idle,
+            onClick = {}
         )
     }
 }
@@ -117,8 +124,8 @@ fun TappableSpeedBoxTrackingMedPreview() {
     MaterialTheme {
         TappableSpeedBox(
             currentSpeed = 22f, // Right around the middle, will interpolate to yellow-orange
-            isTracking = true,
-            onToggle = {}
+            status = RideStatus.Riding,
+            onClick = {}
         )
     }
 }
@@ -129,8 +136,8 @@ fun TappableSpeedBoxTrackingHighPreview() {
     MaterialTheme {
         TappableSpeedBox(
             currentSpeed = 38f, // Pushing max speed, will be deeply red
-            isTracking = true,
-            onToggle = {}
+            status = RideStatus.Riding,
+            onClick = {}
         )
     }
 }

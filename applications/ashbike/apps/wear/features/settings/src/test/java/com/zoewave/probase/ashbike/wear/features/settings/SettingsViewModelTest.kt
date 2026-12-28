@@ -28,6 +28,7 @@ class SettingsViewModelTest {
         Dispatchers.setMain(testDispatcher)
 
         every { appRepo.unitsFlow } returns flowOf("Metric (SI)")
+        every { appRepo.autoPauseEnabledFlow } returns flowOf(false)
 
         viewModel = SettingsViewModel(appRepo)
     }
@@ -43,6 +44,8 @@ class SettingsViewModelTest {
 
         viewModel.onEvent(SettingsEvent.ToggleMetricUnits(true))
 
+        testDispatcher.scheduler.advanceUntilIdle()
+
         coVerify { appRepo.setUnits("Metric (SI)") }
     }
 
@@ -52,6 +55,18 @@ class SettingsViewModelTest {
 
         viewModel.onEvent(SettingsEvent.ToggleMetricUnits(false))
 
+        testDispatcher.scheduler.advanceUntilIdle()
+
         coVerify { appRepo.setUnits("Imperial") }
+    }
+
+    @Test
+    fun `onEvent ToggleAutoPause updates repository`() = runTest {
+        coEvery { appRepo.setAutoPauseEnabled(true) } returns Unit
+
+        viewModel.onEvent(SettingsEvent.ToggleAutoPause(true))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        coVerify { appRepo.setAutoPauseEnabled(true) }
     }
 }

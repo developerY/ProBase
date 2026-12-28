@@ -1,21 +1,11 @@
 <resources>
     <string name="applications_ashbike_apps_wear_features_settings_settings_title">Settings</string>
     <string name="applications_ashbike_apps_wear_features_settings_auto_pause_label">Auto-Pause</string>
-    <string name="applications_ashbike_apps_wear_features_settings_auto_pause_description">Stop timer at 0 km/h</string>
-    <string name="applications_ashbike_apps_wear_features_settings_timer_icon_description">Timer</string>
+    <string name="applications_ashbike_apps_wear_features_settings_auto_pause_description">Pause when you stop</string>
     <string name="applications_ashbike_apps_wear_features_settings_use_metric_label">Use Metric</string>
     <string name="applications_ashbike_apps_wear_features_settings_metric_units_description">km, km/h</string>
     <string name="applications_ashbike_apps_wear_features_settings_imperial_units_description">mi, mph</string>
-    <string name="applications_ashbike_apps_wear_features_settings_units_icon_description">Units</string>
-    <string name="applications_ashbike_apps_wear_features_settings_health_connect_label">Health Connect</string>
-    <string name="applications_ashbike_apps_wear_features_settings_health_connect_description">Sync HR &amp; Calories</string>
-    <string name="applications_ashbike_apps_wear_features_settings_health_icon_description">Health</string>
-    <string name="applications_ashbike_apps_wear_features_settings_manage_ebike_label">Manage E-Bike</string>
-    <string name="applications_ashbike_apps_wear_features_settings_manage_ebike_description">Pair &amp; Battery</string>
-    <string name="applications_ashbike_apps_wear_features_settings_ebike_icon_description">E-Bike</string>
-    <string name="applications_ashbike_apps_wear_features_settings_ashbike_labs_label">AshBike Labs</string>
-    <string name="applications_ashbike_apps_wear_features_settings_experiments_icon_description">Experiments</string>
     <string name="applications_ashbike_apps_wear_features_settings_about_label">About AshBike</string>
-    <string name="applications_ashbike_apps_wear_features_settings_version_format">Version 1.0.0</string>
+    <string name="applications_ashbike_apps_wear_features_settings_version_format">Version %1$s</string>
     <string name="applications_ashbike_apps_wear_features_settings_about_icon_cd">About icon</string>
 </resources>

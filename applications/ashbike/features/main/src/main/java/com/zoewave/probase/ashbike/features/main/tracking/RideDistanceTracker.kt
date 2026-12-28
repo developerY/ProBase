@@ -39,7 +39,12 @@ class RideDistanceTracker {
         lastSpeedMps = 0f
     }
 
-    fun onFix(rawFix: LocationPoint): Update {
+    /**
+     * @param isPaused the caller ignores distance for now. The anchor then stays recent, because
+     * without a reported speed, speed is measured from the anchor, and a minutes-old one would
+     * hide that the rider has set off.
+     */
+    fun onFix(rawFix: LocationPoint, isPaused: Boolean = false): Update {
         // One NaN would spread into every total, and SQLite refuses to store it.
         val fix = rawFix.copy(
             altitude = rawFix.altitude?.takeIf { it.isFinite() },
@@ -71,6 +76,7 @@ class RideDistanceTracker {
         lastSpeedMps = speed
 
         if (speed <= STATIONARY_SPEED_MPS || distance < MIN_SEGMENT_METERS) {
+            if (isPaused && seconds >= PAUSED_ANCHOR_SECONDS) anchor = fix
             return Update(accepted = true, speedMps = speed)
         }
 
@@ -106,6 +112,7 @@ class RideDistanceTracker {
         const val MIN_SEGMENT_METERS = 5f
         const val STATIONARY_SPEED_MPS = 0.5f
         const val MIN_ALTITUDE_CHANGE_METERS = 5f
+        const val PAUSED_ANCHOR_SECONDS = 10f
 
         /** 180 km/h. Anything faster is a GPS jump, not a bicycle. */
         const val MAX_PLAUSIBLE_SPEED_MPS = 50f

@@ -24,6 +24,7 @@ private object SettingsPrefsKeys {
         booleanPreferencesKey("settings_long_ride_enabled") // Added Long Ride Key
     val IS_AI_ENABLED = booleanPreferencesKey("is_ai_enabled")
     val AI_MODEL = stringPreferencesKey("ai_model")
+    val AUTO_PAUSE_ENABLED = booleanPreferencesKey("settings_auto_pause_enabled")
     val CRASHLYTICS_ENABLED = booleanPreferencesKey("settings_crashlytics_enabled")
     val ANALYTICS_ENABLED = booleanPreferencesKey("settings_analytics_enabled")
 }
@@ -36,6 +37,7 @@ interface AppSettingsRepository : AiConfigurationSettings {
     val unitsFlow: Flow<String> // Added Units Flow
     val gpsAccuracyFlow: Flow<LocationEnergyLevel>
     val longRideEnabledFlow: Flow<Boolean> // Added Long Ride Flow
+    val autoPauseEnabledFlow: Flow<Boolean>
     val crashlyticsEnabledFlow: Flow<Boolean>
     val analyticsEnabledFlow: Flow<Boolean>
 
@@ -45,6 +47,7 @@ interface AppSettingsRepository : AiConfigurationSettings {
     suspend fun setUnits(units: String) // Added setUnits function
     suspend fun setGpsAccuracy(accuracy: String)
     suspend fun setLongRideEnabled(enabled: Boolean) // Added setLongRideEnabled function
+    suspend fun setAutoPauseEnabled(enabled: Boolean)
     suspend fun setCrashlyticsEnabled(enabled: Boolean)
     suspend fun setAnalyticsEnabled(enabled: Boolean)
 }
@@ -84,6 +87,9 @@ class DataStoreAppSettingsRepository @Inject constructor(
     override val longRideEnabledFlow: Flow<Boolean> =
         dataStore.data // Added Long Ride Flow implementation
             .map { it[SettingsPrefsKeys.LONG_RIDE_ENABLED] ?: false } // Defaulting to false
+
+    override val autoPauseEnabledFlow: Flow<Boolean> =
+        dataStore.data.map { it[SettingsPrefsKeys.AUTO_PAUSE_ENABLED] ?: false }
 
     override val crashlyticsEnabledFlow: Flow<Boolean> =
         dataStore.data.map { it[SettingsPrefsKeys.CRASHLYTICS_ENABLED] ?: true }
@@ -165,6 +171,10 @@ class DataStoreAppSettingsRepository @Inject constructor(
 
     override suspend fun setLongRideEnabled(enabled: Boolean) { // Added setLongRideEnabled implementation
         dataStore.edit { prefs -> prefs[SettingsPrefsKeys.LONG_RIDE_ENABLED] = enabled }
+    }
+
+    override suspend fun setAutoPauseEnabled(enabled: Boolean) {
+        dataStore.edit { prefs -> prefs[SettingsPrefsKeys.AUTO_PAUSE_ENABLED] = enabled }
     }
 
     override suspend fun setCrashlyticsEnabled(enabled: Boolean) {

@@ -1,6 +1,7 @@
 package com.zoewave.probase.ashbike.features.main
 
 import com.zoewave.probase.ashbike.features.main.usecase.CalculateCaloriesUseCase
+import com.zoewave.probase.ashbike.features.main.usecase.CalorieCounter
 import com.zoewave.probase.ashbike.features.main.usecase.UserStats
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.toList
@@ -76,5 +77,24 @@ class CalculateCaloriesUseCaseTest {
         distance.value = 0.1f // Distance confirms it: all 20 seconds count
         assertEquals(3.111f, results.last(), 0.001f) // MET 8.0 * 70kg * 20s/3600s
         job.cancel()
+    }
+
+    @Test
+    fun `points delivered together count by the time they were measured`() {
+        val counter = CalorieCounter()
+        // 100 seconds at 20 km/h, processed in an instant
+        val total = (0..100).sumOf { second ->
+            counter.onPoint(second * 0.00556f, 20f, 70f, 1_000L + second * 1_000L).toDouble()
+        }
+        assertEquals(15.555, total, 0.01) // MET 8.0 * 70kg * 100s/3600s
+    }
+
+    @Test
+    fun `time before a reset is not counted`() {
+        val counter = CalorieCounter()
+        counter.onPoint(1f, 20f, 70f, 1_000L)
+        counter.reset()
+        assertEquals(0f, counter.onPoint(1.1f, 20f, 70f, 21_000L), 0f)
+        assertEquals(1.555f, counter.onPoint(1.2f, 20f, 70f, 31_000L), 0.001f)
     }
 }

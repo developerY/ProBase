@@ -15,8 +15,15 @@ class WeatherUseCase @Inject constructor(
 ) {
     // keep one cached result per app run
     private var lastWeather: BikeWeatherInfo? = null
+    private var fetchedAtMs = 0L
 
-    suspend operator fun invoke(lat: Double, lng: Double): BikeWeatherInfo? {
+    /** @param maxAgeMs refetch if the cached result is older than this; by default it never expires. */
+    suspend operator fun invoke(
+        lat: Double,
+        lng: Double,
+        maxAgeMs: Long = Long.MAX_VALUE
+    ): BikeWeatherInfo? {
+        if (System.currentTimeMillis() - fetchedAtMs > maxAgeMs) lastWeather = null
         return getWeather(lat, lng)
     }
 
@@ -33,6 +40,7 @@ class WeatherUseCase @Inject constructor(
         }.getOrNull()
 
         lastWeather = fetched
+        fetchedAtMs = System.currentTimeMillis()
         return fetched
     }
 }

@@ -48,7 +48,9 @@ data class BikeRideInfo(
     val bikeWeatherInfo: BikeWeatherInfo? = null,
     val lastGpsUpdateTime: Long = 0L,
     val gpsUpdateIntervalMillis: Long = 0L,
-    val ridePath: List<GpsFix> = emptyList() // Added ridePath field
+    val ridePath: List<GpsFix> = emptyList(), // Added ridePath field
+    /** Only meaningful while [rideState] is Riding: the ride is open but not being measured. */
+    val isPaused: Boolean = false
 ) {
     // --- ADD THIS COMPANION OBJECT ---
     companion object {

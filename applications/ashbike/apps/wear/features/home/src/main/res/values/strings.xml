@@ -1,8 +1,11 @@
 <resources>
     <string name="applications_ashbike_apps_wear_features_home_past_rides">Past Rides</string>
     <string name="applications_ashbike_apps_wear_features_home_settings">Settings</string>
-    <string name="applications_ashbike_apps_wear_features_home_speed_unit_kmh">km/h</string>
-    <string name="applications_ashbike_apps_wear_features_home_distance_format_km">%1$.1f km</string>
+    <string name="applications_ashbike_apps_wear_features_home_distance_format">%1$.1f %2$s</string>
+    <string name="applications_ashbike_apps_wear_features_home_acquiring_gps">Finding GPS…</string>
+    <string name="applications_ashbike_apps_wear_features_home_paused">Paused</string>
+    <string name="applications_ashbike_apps_wear_features_home_pause_ride_description">Pause Ride</string>
+    <string name="applications_ashbike_apps_wear_features_home_resume_ride_description">Resume Ride</string>
     <string name="applications_ashbike_apps_wear_features_home_heart_rate_icon_description">Heart Rate</string>
     <string name="applications_ashbike_apps_wear_features_home_calories_icon_description">Calories</string>
     <string name="applications_ashbike_apps_wear_features_home_metabolism_icon_description">Metabolism</string>
