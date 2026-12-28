@@ -181,8 +181,8 @@ together: a new watch app cannot sync with an old phone app, but it keeps the ri
 
 | # | Finding | Fix |
 |---|---|---|
-| 1 | **Updates can erase rides.** Destructive migration is enabled and `exportSchema = false`. Harmless at version 1, but the first schema change without a migration deletes history. | Export schemas now, remove the destructive fallback, and test migrations. |
-| 2 | **"Delete all" has no confirmation.** One tap in the ride history header erases every ride (`TripSectionHeader.kt:92`). | Add a confirmation or undo. |
+| 1 | **Fixed: updates could erase rides.** Destructive migration was enabled and schemas were not exported. Now a missing migration stops the app from opening instead of deleting history, and `RideDataProtectionTest` checks both. | Write and test a migration with every schema change. |
+| 2 | **Fixed: "Delete all" had no confirmation.** It now asks first and says how many rides will go. | None. |
 | 3 | **Fixed: release signing fell back to debug keys** when credentials were missing. Packaging a phone or watch release now fails without the upload key (`apps/release-signing.gradle.kts`). `-PashbikeLocalRelease=true` allows a debug-signed local build. | Set up the upload key and sign one bundle with it. |
 | 4 | **Tests are not green**, and no CI configuration was found. | Repair the tests and require them, plus lint, on every PR. |
 | 5 | **Long rides and large histories do extra work.** The full path is copied on the main thread at every GPS update, and history loads every point of every ride. | Append incrementally and use the summary query for lists. |

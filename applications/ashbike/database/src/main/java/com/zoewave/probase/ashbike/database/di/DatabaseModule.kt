@@ -1,7 +1,6 @@
 package com.zoewave.probase.ashbike.database.di
 
 import android.content.Context
-import androidx.room3.Room
 import com.zoewave.probase.ashbike.database.BikeRideDao
 import com.zoewave.probase.ashbike.database.BikeRideDatabase
 import com.zoewave.probase.ashbike.database.BikeRideRepo
@@ -27,9 +26,8 @@ object DatabaseModule {
     @Provides
     @Singleton
     fun provideBikeRideDB(@ApplicationContext ctx: Context): BikeRideDatabase =
-        Room.databaseBuilder(ctx, BikeRideDatabase::class.java, BikeRideDatabase.DATABASE_NAME)
+        BikeRideDatabase.builder(ctx)
             .setDriver(BundledSQLiteDriver())
-            .fallbackToDestructiveMigration(false)
             .build()
 
     @Provides
