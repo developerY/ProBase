@@ -54,6 +54,7 @@ fun BikeTripsCompose(
                     onEvent = bikeEvent,
                     title = stringResource(R.string.applications_ashbike_apps_mobile_features_rides_feature_trips_bike_rides_section_title),
                     bgColor = MaterialTheme.colorScheme.surfaceVariant,
+                    rideCount = bikeRides.size,
                     healthConnected = connected,
                     onHealthToggle = {
                         healthEvent(HealthEvent.RequestPermissions)
