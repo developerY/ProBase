@@ -24,6 +24,8 @@ import androidx.wear.compose.material.Card
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
 import com.zoewave.ashbike.model.bike.BikeRide
+import com.zoewave.ashbike.model.bike.UnitSystem
+import com.zoewave.ashbike.model.bike.movingMillis
 import com.zoewave.probase.ashbike.wear.features.rides.RidesEvent
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -35,16 +37,14 @@ import com.zoewave.ashbike.wear.rides.R.string as RidesR
 @Composable
 fun RideHistoryCard(
     ride: BikeRide,
+    units: UnitSystem,
     onEvent: (RidesEvent) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val formatter = remember { SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault()) }
     val dateString = remember(ride.startTime) { formatter.format(Date(ride.startTime)) }
 
-    val durationStr = remember(ride.startTime, ride.endTime) {
-        val mins = ((ride.endTime - ride.startTime) / 60000)
-        mins
-    }
+    val durationStr = ride.movingMillis / 60_000
 
     Card(
         onClick = { onEvent(RidesEvent.OnRideClick(ride.rideId)) }, // Dispatches the event!
@@ -90,13 +90,13 @@ fun RideHistoryCard(
             // Hero Metric: Distance
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(
-                    text = String.format(Locale.getDefault(), "%.1f", ride.totalDistance / 1000f),
+                    text = String.format(Locale.getDefault(), "%.1f", units.distance(ride.totalDistance)),
                     style = MaterialTheme.typography.display3,
                     color = Color(0xFF64B5F6)
                 )
                 Spacer(modifier = Modifier.width(4.dp))
                 Text(
-                    text = stringResource(RidesR.applications_ashbike_apps_wear_features_rides_distance_unit_km),
+                    text = units.distanceLabel,
                     style = MaterialTheme.typography.body2,
                     color = Color.LightGray,
                     modifier = Modifier.padding(bottom = 2.dp)
@@ -111,12 +111,12 @@ fun RideHistoryCard(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = stringResource(RidesR.applications_ashbike_apps_wear_features_rides_avg_speed_format, ride.averageSpeed),
+                    text = stringResource(RidesR.applications_ashbike_apps_wear_features_rides_avg_speed_with_unit, units.speed(ride.averageSpeed), units.speedLabel),
                     style = MaterialTheme.typography.caption1,
                     color = Color.Gray
                 )
                 Text(
-                    text = stringResource(RidesR.applications_ashbike_apps_wear_features_rides_max_speed_format, ride.maxSpeed),
+                    text = stringResource(RidesR.applications_ashbike_apps_wear_features_rides_max_speed_with_unit, units.speed(ride.maxSpeed), units.speedLabel),
                     style = MaterialTheme.typography.caption1,
                     color = Color.Gray
                 )
@@ -134,7 +134,7 @@ private fun getMockRide(): BikeRide {
         rideId = UUID.randomUUID().toString(),
         startTime = System.currentTimeMillis() - (1000 * 60 * 45), // 45 mins ago
         endTime = System.currentTimeMillis(),
-        totalDistance = 18.4f,
+        totalDistance = 18_400f,
         averageSpeed = 22.1f,
         maxSpeed = 35.6f,
         elevationGain = 120f,
@@ -172,6 +172,7 @@ fun PreviewRideHistoryCard() {
         Box(modifier = Modifier.fillMaxSize().padding(8.dp), contentAlignment = Alignment.Center) {
             RideHistoryCard(
                 ride = getMockRide(),
+                units = UnitSystem.METRIC,
                 onEvent = {},
             )
         }

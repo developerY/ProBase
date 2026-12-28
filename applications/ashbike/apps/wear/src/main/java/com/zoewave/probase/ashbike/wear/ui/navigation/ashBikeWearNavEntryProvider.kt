@@ -1,67 +1,42 @@
 package com.zoewave.probase.ashbike.wear.ui.navigation
 
 import androidx.navigation3.runtime.NavEntry
-import com.zoewave.probase.ashbike.wear.features.rides.ui.dash.FeatureHubScreen
+import androidx.wear.compose.foundation.pager.PagerState
 import com.zoewave.probase.ashbike.wear.features.rides.ui.detail.RideDetailRoute
-import com.zoewave.probase.ashbike.wear.features.rides.ui.graphs.ElevationProfileScreen
-import com.zoewave.probase.ashbike.wear.features.rides.ui.health.WeeklyHeartRateGraphScreen
+import com.zoewave.probase.ashbike.wear.features.rides.ui.graphs.WeeklyDistanceRoute
+import com.zoewave.probase.ashbike.wear.features.rides.ui.maps.ElevationRoute
 import com.zoewave.probase.ashbike.wear.features.rides.ui.maps.WearRideMapRoute
-import com.zoewave.probase.ashbike.wear.features.rides.ui.weather.PreRideWeatherScreen
+import com.zoewave.probase.ashbike.wear.features.rides.ui.weather.WeatherRoute
 import com.zoewave.probase.ashbike.wear.features.settings.ui.AboutScreen
-import com.zoewave.probase.ashbike.wear.ui.navigation.AshBikeRoute.Core.RideDetail
-import com.zoewave.probase.ashbike.wear.ui.navigation.AshBikeRoute.Core.RideMap
+import com.zoewave.probase.ashbike.wear.ui.navigation.AshBikeRoute.Core
+import com.zoewave.probase.ashbike.wear.ui.navigation.AshBikeRoute.Info
 
+/** @param navigateToRide closes every screen above the speedometer. */
 fun ashBikeWearNavEntryProvider(
     key: AshBikeRoute,
-    navigateTo: (AshBikeRoute) -> Unit
-): NavEntry<AshBikeRoute> {
-    return NavEntry(key) {
-        when (key) {
-            // ==========================================
-            // ZONE 1: Core App Destinations
-            // ==========================================
-            is AshBikeRoute.Core.HomePager -> {
-                AshBikeWearPager(
-                    onNavigateToRideDetail = { rideId -> navigateTo(RideDetail(rideId)) },
-                    // Add a button somewhere in the pager to open the hub
-                    onNavigateToExperiments = { navigateTo(AshBikeRoute.Info.FeatureHub) },
-                    // Add a button somewhere in the pager to open the hub
-                    onNavigateToAbout = { navigateTo(AshBikeRoute.Info.About) }
-                )
-            }
-            is RideDetail -> {
-                RideDetailRoute(
-                    rideId = key.rideId,
-                    onWearRideMapRoute = { navigateTo(RideMap(key.rideId)) },
-                    onNavigateBack = { navigateTo(AshBikeRoute.Core.HomePager) },
-                )
-            }
-            is RideMap -> {
-                WearRideMapRoute(rideId = key.rideId)
-            }
-
-            // ==========================================
-            // ZONE 2: Info / Experimental Destinations
-            // ==========================================
-            is AshBikeRoute.Info.FeatureHub -> {
-                FeatureHubScreen(
-                    onNavigateToWeather = { navigateTo(AshBikeRoute.Info.Weather) },
-                    onNavigateToElevation = { navigateTo(AshBikeRoute.Info.Elevation) },
-                    onNavigateToHrGraph = { navigateTo(AshBikeRoute.Info.HrGraph) },
-                    onNavigateToMap = { navigateTo(AshBikeRoute.Info.RideMap) }
-                )
-            }
-            is AshBikeRoute.Info.Weather -> {
-                PreRideWeatherScreen(
-                    weather = null,
-                    // Pop back to the hub
-                    onStartRideClick = { navigateTo(AshBikeRoute.Info.FeatureHub) }
-                )
-            }
-            is AshBikeRoute.Info.Elevation -> ElevationProfileScreen(locations = emptyList())
-            is AshBikeRoute.Info.HrGraph -> WeeklyHeartRateGraphScreen(weeklyData = emptyList())
-            AshBikeRoute.Info.RideMap -> TODO()
-            AshBikeRoute.Info.About -> AboutScreen()
-        }
+    pagerState: PagerState,
+    navigateTo: (AshBikeRoute) -> Unit,
+    navigateBack: () -> Unit,
+    navigateToRide: () -> Unit
+): NavEntry<AshBikeRoute> = NavEntry(key) {
+    when (key) {
+        Core.HomePager -> AshBikeWearPager(
+            pagerState = pagerState,
+            onNavigateToRideDetail = { navigateTo(Core.RideDetail(it)) },
+            onNavigateToWeekly = { navigateTo(Info.WeeklyDistance) },
+            onNavigateToWeather = { navigateTo(Info.Weather) },
+            onNavigateToAbout = { navigateTo(Info.About) }
+        )
+        is Core.RideDetail -> RideDetailRoute(
+            rideId = key.rideId,
+            onWearRideMapRoute = { navigateTo(Core.RideMap(it)) },
+            onElevationClick = { navigateTo(Core.Elevation(it)) },
+            onNavigateBack = navigateBack
+        )
+        is Core.RideMap -> WearRideMapRoute(rideId = key.rideId)
+        is Core.Elevation -> ElevationRoute(rideId = key.rideId)
+        Info.Weather -> WeatherRoute(onRideStarted = navigateToRide)
+        Info.WeeklyDistance -> WeeklyDistanceRoute()
+        Info.About -> AboutScreen()
     }
 }

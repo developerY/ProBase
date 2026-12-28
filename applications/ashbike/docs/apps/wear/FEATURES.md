@@ -30,15 +30,13 @@ Optimized specifically for the physical constraints of a 1.4-inch round screen.
 
 * **Dynamic Speed Number:** The central speed digit uses linear interpolation (`lerp`) to perfectly match the exact hex color of the outer gauge gradient based on the current speed fraction.
 * **High-Contrast Stroking:** Primary metrics utilize heavy black structural outlines beneath solid fills to ensure perfect readability over background elements, even when vibrating on a bike frame.
-* **Ghost Interactions:** The central screen doubles as a massive touch target for Play/Pause, utilizing translucent "ghost" iconography to indicate state without muddying the primary data.
+* **Ghost Interactions:** The central screen doubles as a massive touch target for Play/Pause, utilizing translucent "ghost" iconography to indicate state without muddying the primary data. Stop appears only while paused, so a bump cannot end a ride.
 
 ## 📡 Sensor & Hardware Integration (Powered by Android Health Services)
 
-**(Currently in Architecture Phase)**
-
 * **Fused GPS Telemetry:** Real-time calculation of current speed, distance, and bearing.
-* **Altimeter / Barometer:** Tracking absolute elevation, cumulative gain/loss, and calculating real-time hill grade (incline %).
-* **Internal Biometrics:** Continuous optical heart rate monitoring and active vs. total caloric burn calculations.
-* **External BLE Support:** Capable of bridging external Bluetooth Low Energy (BLE) cycling sensors, including pedal crank Cadence (RPM) and Power Meters (Watts).
+* **Altimeter / Barometer:** Cumulative gain/loss and an elevation profile for each ride. Live hill grade is not implemented.
+* **Internal Biometrics:** Live optical heart rate, which is not saved, and calories estimated from speed.
+* **External BLE Support (not implemented):** Bridging external Bluetooth Low Energy (BLE) cycling sensors, including pedal crank Cadence (RPM) and Power Meters (Watts).
 
 ---

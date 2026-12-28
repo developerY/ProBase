@@ -1,11 +1,9 @@
 package com.zoewave.probase.ashbike.mobile.di
 
 import androidx.health.connect.client.permission.HealthPermission
-import androidx.health.connect.client.records.DistanceRecord
-import androidx.health.connect.client.records.ExerciseSessionRecord
-import androidx.health.connect.client.records.HeartRateRecord
 import com.zoewave.ashbike.mobile.rides.domain.SyncRideUseCase
 import com.zoewave.ashbike.model.bike.BikeRide
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -20,7 +18,7 @@ class AshBikeHealthPermissionPolicyTest {
 
     @Test
     fun policy_coversEveryRecordSyncWrites() {
-        // SyncRideUseCase emits 3 records without HR data and 4 with it; cover both branches.
+        // A ride may carry heart rate, for example from the watch. It must not be exported.
         listOf(fakeRide(withHeartRate = false), fakeRide(withHeartRate = true)).forEach { ride ->
             SyncRideUseCase()(ride).forEach { record ->
                 assertTrue(
@@ -29,6 +27,14 @@ class AshBikeHealthPermissionPolicyTest {
                 )
             }
         }
+    }
+
+    @Test
+    fun policy_requestsNothingBeyondWhatSyncWrites() {
+        val written = SyncRideUseCase()(fakeRide(withHeartRate = true))
+            .map { HealthPermission.getWritePermission(it::class) }
+            .toSet()
+        assertEquals(written, policy.permissions)
     }
 
     @Test

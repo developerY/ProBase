@@ -2,7 +2,6 @@ package com.zoewave.ashbike.mobile.home.ui
 
 import com.zoewave.ashbike.model.bike.BikeRideInfo
 import com.zoewave.ashbike.model.bike.LocationEnergyLevel
-import com.zoewave.ashbike.model.glass.GlassButtonState
 
 sealed class HomeUiState {
     /** we haven't yet gotten our first fix */
@@ -16,11 +15,7 @@ sealed class HomeUiState {
         val showGpsCountdown: Boolean = true, // Add the new property
         val locationEnergyLevel: LocationEnergyLevel = LocationEnergyLevel.BALANCED, // <<< ADD THIS LINE
 
-        // --- GLASS STATE ---
-        val glassGear: Int = 1,
-        val isGlassActive: Boolean = false, // (Optional: keep for legacy or other UI logic)
-        val glassButtonState: GlassButtonState = GlassButtonState.NO_GLASSES // <--- NEW SOURCE OF TRUTH
-
+        val gear: Int = 1
     ) : HomeUiState() {
 
         // =====================================================================
@@ -44,7 +39,7 @@ sealed class HomeUiState {
 
         val formattedGear: String
             get() = if (bikeData.isBikeConnected) {
-                "$glassGear"
+                "$gear"
             } else {
                 "--"
             }
@@ -55,7 +50,6 @@ sealed class HomeUiState {
 
 
 sealed interface BikeSideEffect {
-    data object LaunchGlassProjection : BikeSideEffect
     data class ShowToast(val message: String) : BikeSideEffect
 }
 

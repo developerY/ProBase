@@ -1,11 +1,9 @@
 package com.zoewave.probase.ashbike.wear.data.health.sensor
 
 import android.content.Context
-import android.content.pm.PackageManager
 import android.os.Build
 import android.util.Log
 import androidx.annotation.RequiresApi
-import androidx.core.content.ContextCompat
 import androidx.health.services.client.ExerciseClient
 import androidx.health.services.client.ExerciseUpdateCallback
 import androidx.health.services.client.data.Availability
@@ -14,14 +12,21 @@ import androidx.health.services.client.data.ExerciseConfig
 import androidx.health.services.client.data.ExerciseLapSummary
 import androidx.health.services.client.data.ExerciseType
 import androidx.health.services.client.data.ExerciseUpdate
+import androidx.health.services.client.data.LocationAccuracy
 import androidx.health.services.client.data.LocationAvailability
 import com.zoewave.ashbike.data.services.RideTrackingEngine
 import com.zoewave.ashbike.model.bike.LocationPoint
+import com.zoewave.probase.ashbike.wear.data.health.WearPermissions
 import dagger.hilt.android.qualifiers.ApplicationContext
+import androidx.health.services.client.data.DataTypeAvailability
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import javax.inject.Inject
+import kotlin.math.abs
 
 @RequiresApi(Build.VERSION_CODES.BAKLAVA)
 class WearExerciseClientEngine @Inject constructor(
@@ -36,33 +41,15 @@ class WearExerciseClientEngine @Inject constructor(
 
     private val _currentLocation = MutableStateFlow<LocationPoint?>(null)
     override val currentLocation: StateFlow<LocationPoint?> = _currentLocation.asStateFlow()
+
+    // With the screen off, Health Services holds points back and delivers minutes of them at once.
+    private val _locationUpdates = MutableSharedFlow<LocationPoint>(
+        extraBufferCapacity = MAX_BATCH_POINTS,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST
+    )
+    override val locationUpdates: Flow<LocationPoint> = _locationUpdates
+
     private var latestWatchSpeedMps: Float? = null
-
-    private fun logPermissionStatus() {
-        val requiredPermissions = listOf(
-            android.Manifest.permission.ACCESS_FINE_LOCATION,
-            android.Manifest.permission.ACCESS_COARSE_LOCATION,
-            android.Manifest.permission.BODY_SENSORS,
-            android.Manifest.permission.ACTIVITY_RECOGNITION
-        )
-
-        Log.d(TAG, "🛡️ --- CHECKING HEALTH SERVICES PERMISSIONS ---")
-        var allGranted = true
-        for (permission in requiredPermissions) {
-            val isGranted = ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
-            if (isGranted) {
-                Log.d(TAG, "✅ GRANTED: $permission")
-            } else {
-                Log.e(TAG, "❌ DENIED: $permission")
-                allGranted = false
-            }
-        }
-
-        if (!allGranted) {
-            Log.e(TAG, "🚨 WARNING: Missing permissions! ExerciseClient will likely fail silently.")
-        }
-        Log.d(TAG, "🛡️ --------------------------------------------")
-    }
 
     /**
      * The callback that receives batched hardware updates from the watch's sensor chip.
@@ -92,25 +79,30 @@ class WearExerciseClientEngine @Inject constructor(
             // 3. Extract Location
             val locationData = metrics.getData(DataType.LOCATION)
             if (locationData.isNotEmpty()) {
-                // Grab the wrapper
-                val latestDataPoint = locationData.last()
-                // Grab the spatial coordinates from inside the wrapper
-                val latestLoc = latestDataPoint.value
-                Log.d(TAG, "📍 LOCATION Received: Lat/Lng: ${latestLoc.latitude}, ${latestLoc.longitude}")
+                Log.d(TAG, "📍 LOCATION Received: ${locationData.size}")
 
                 // Convert the watch's boot-relative time to a standard Unix Epoch timestamp
                 val bootTimeOffset = System.currentTimeMillis() - android.os.SystemClock.elapsedRealtime()
-                val locationTimestamp = bootTimeOffset + latestDataPoint.timeDurationFromBoot.toMillis()
+                val speeds = speedData.map { TimedSpeed(it.timeDurationFromBoot.toMillis(), it.value.toFloat()) }
 
-                _currentLocation.value = LocationPoint(
-                    latitude = latestLoc.latitude,
-                    longitude = latestLoc.longitude,
-                    altitude = latestLoc.altitude?.toFloat(),
-                    timestamp = locationTimestamp,
-                    // Now, this actually contains the real speed instead of 'null'!
-                    speed = latestWatchSpeedMps,
-                    bearing = latestLoc.bearing.toFloat()
-                )
+                locationData.sortedBy { it.timeDurationFromBoot }.forEach { sample ->
+                    val bootMillis = sample.timeDurationFromBoot.toMillis()
+                    val location = sample.value
+                    val point = LocationPoint(
+                        latitude = location.latitude,
+                        longitude = location.longitude,
+                        // Health Services reports an unknown altitude or bearing as NaN.
+                        altitude = location.altitude.toFloat().takeIf { it.isFinite() },
+                        timestamp = bootTimeOffset + bootMillis,
+                        speed = speeds.nearestTo(bootMillis) ?: latestWatchSpeedMps,
+                        bearing = location.bearing.toFloat().takeIf { it.isFinite() },
+                        accuracy = (sample.accuracy as? LocationAccuracy)
+                            ?.horizontalPositionErrorMeters?.toFloat()
+                            ?.takeIf { it.isFinite() && it < Float.MAX_VALUE }
+                    )
+                    _locationUpdates.tryEmit(point)
+                    _currentLocation.value = point
+                }
             } else {
                 Log.d(TAG, "📍 LOCATION Data: Empty in this batch")
             }
@@ -131,6 +123,10 @@ class WearExerciseClientEngine @Inject constructor(
         override fun onAvailabilityChanged(dataType: DataType<*, *>, availability: Availability) {
             Log.d(TAG, "📡 AVAILABILITY CHANGED | DataType: ${dataType.name} | Availability: $availability")
 
+            if (dataType == DataType.HEART_RATE_BPM && availability != DataTypeAvailability.AVAILABLE) {
+                _currentHeartRate.value = 0
+            }
+
             if (dataType == DataType.LOCATION) {
                 // Notice we dropped the 'is' keyword because these are static instances, not subclasses!
                 when (availability) {
@@ -150,20 +146,19 @@ class WearExerciseClientEngine @Inject constructor(
     override fun startRide(intervalMs: Long, minIntervalMs: Long) {
         Log.d(TAG, "🚀 startRide() called. Requesting Health Services...")
 
-        // 🚨 Check the permissions right here!
-        logPermissionStatus()
-
         // 1. Define what we are doing.
         // Notice we ignore the intervalMs because Health Services handles its
         // own battery optimizations based on ExerciseType.BIKING.
+        // Health Services rejects the whole exercise if any type lacks its permission.
+        val dataTypes = buildSet<DataType<*, *>> {
+            add(DataType.LOCATION)
+            if (WearPermissions.canReadHeartRate(context)) add(DataType.HEART_RATE_BPM)
+            if (WearPermissions.canReadSpeed(context)) add(DataType.SPEED)
+        }
+        latestWatchSpeedMps = null
         val config = ExerciseConfig(
             exerciseType = ExerciseType.BIKING,
-            dataTypes = setOf(
-                DataType.HEART_RATE_BPM,
-                DataType.LOCATION,
-                DataType.DISTANCE_TOTAL,
-                DataType.SPEED
-            ),
+            dataTypes = dataTypes,
             isAutoPauseAndResumeEnabled = false,
             isGpsEnabled = true
         )
@@ -188,4 +183,15 @@ class WearExerciseClientEngine @Inject constructor(
         _currentHeartRate.value = 0
         _currentLocation.value = null
     }
+
+    private companion object {
+        /** About 17 minutes at one point per second. */
+        const val MAX_BATCH_POINTS = 1024
+    }
 }
+
+internal data class TimedSpeed(val timeMs: Long, val metersPerSecond: Float)
+
+/** The speed measured closest to [timeMs], so each point in a batch keeps its own speed. */
+internal fun List<TimedSpeed>.nearestTo(timeMs: Long): Float? =
+    minByOrNull { abs(it.timeMs - timeMs) }?.metersPerSecond

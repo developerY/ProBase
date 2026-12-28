@@ -26,9 +26,13 @@ These features are fully built and deployed in the current codebase.
 * **Health Connect Integration**: Granular, permission-gated exporting of `ExerciseSessionRecord`, distance, speed, and calories directly into Google Health Connect.
 * **Local-First Persistence**: All ride data is stored entirely on-device using a Room database. There is no cloud backend, ensuring absolute privacy.
 
-### Wearables & Glasses
-* **Projected XR / Smart Glasses (Glass Feature)**: A secondary Compose-based UI designed specifically for display glasses (using Glimmer components).
+### Wearables
 * **Wear OS Complications**: At-a-glance shortcuts on the watch face.
+* **Wear OS Tile**: Distance over the last seven days, and a button that starts a ride.
+* **Wear OS Ongoing Activity**: A recording ride stays on the watch face with a running timer.
+* **Wear OS Pause and Auto-Pause**: Ride time and average speed leave out pauses.
+* **Wear OS Ride Tools**: Route map coloured by speed, elevation profile, weekly distance, and pre-ride weather.
+* **Wear OS Units**: Metric or imperial on every watch screen.
 
 ---
 
@@ -47,7 +51,7 @@ These features are currently being built or are in final testing phases before r
 
 Features planned for subsequent releases.
 
-* **Wear OS Tiles**: Adding a quick-access swipeable Tile on Wear OS to start a ride without opening the app.
+* **Smart Glasses**: A Compose UI for display glasses. The module exists but is not part of the shipped app.
 * **NFC Quick-Pair**: Tap-to-pair functionality for quickly connecting the phone to the e-bike.
 * **Smart Routing & Turn-by-Turn Navigation**: Upgrading the map from a simple tracker to providing active routing instructions.
 * **ML Kit Text Recognition**: Scanning bike-share station IDs or serial numbers using the camera.

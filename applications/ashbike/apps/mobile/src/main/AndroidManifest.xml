@@ -61,6 +61,15 @@
     <uses-permission android:name="android.permission.health.READ_DISTANCE" tools:node="remove" />
     <uses-permission android:name="android.permission.health.READ_TOTAL_CALORIES_BURNED" tools:node="remove" />
     <uses-permission android:name="android.permission.health.READ_HEART_RATE" tools:node="remove" />
+    <uses-permission android:name="android.permission.health.WRITE_HEART_RATE" tools:node="remove" />
+
+    <!-- Sensor and NFC pairing are hidden until they work. Restore these with the settings cards. -->
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" tools:node="remove" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" tools:node="remove" />
+    <uses-permission android:name="android.permission.NFC" tools:node="remove" />
+
+    <!-- Not used by any shipped feature; stays removed even if a library adds it. The QR scanner runs in Google Play services and needs no permission. -->
+    <uses-permission android:name="android.permission.CAMERA" tools:node="remove" />
 
     <!-- The missing ones from the failing E2E script -->
     <uses-permission android:name="android.permission.health.READ_BASAL_BODY_TEMPERATURE" tools:node="remove" />

@@ -114,4 +114,10 @@ interface BikeRideRepo {
         ride: BikeRideEntity,
         locations: List<RideLocationEntity>
     )
+
+    /** Saves the latest totals and appends new points to a ride, all or nothing. */
+    suspend fun saveRideProgress(ride: BikeRideEntity, newLocations: List<RideLocationEntity>)
+
+    /** Rides started before [startedBefore] whose recording never finished. */
+    suspend fun getInterruptedRides(startedBefore: Long): List<RideWithLocations>
 }

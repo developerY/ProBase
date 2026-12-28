@@ -5,11 +5,13 @@ import android.util.Log
 import com.google.android.gms.wearable.Asset
 import com.google.android.gms.wearable.PutDataMapRequest
 import com.google.android.gms.wearable.Wearable
-import com.google.gson.GsonBuilder
 import com.zoewave.ashbike.data.services.RideSyncEngine
+import com.zoewave.ashbike.data.sync.RideSyncPayload
+import com.zoewave.ashbike.data.sync.RideSyncProtocol
 import com.zoewave.probase.ashbike.database.BikeRideEntity
 import com.zoewave.probase.ashbike.database.RideLocationEntity
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 
@@ -17,42 +19,23 @@ class WearRideSyncEngine @Inject constructor(
     @ApplicationContext private val context: Context
 ) : RideSyncEngine {
 
-    private val dataClient = Wearable.getDataClient(context)
-    private val gson = GsonBuilder()
-        .serializeSpecialFloatingPointValues()
-        .create()
-
+    /**
+     * Queues the ride for the phone. Play services delivers it when the phone is reachable, and the
+     * phone answers with an acknowledgement. A failure here is not fatal: [PendingRideSync] retries.
+     */
     override suspend fun syncCompletedRide(ride: BikeRideEntity, locations: List<RideLocationEntity>) {
         try {
-            Log.d("AshBikeSync", "Packaging ride for transmission: ${ride.rideId}")
-
-            // 1. Create a unique path for the DataItem
-            val request = PutDataMapRequest.create("/completed_ride/${ride.rideId}")
-
-            // 2. Serialize the data to JSON strings
-            val rideJson = gson.toJson(ride)
-            val locationsJson = gson.toJson(locations)
-
-            // 🚀 THE FIX: Convert the massive locations JSON into a byte array and wrap it in an Asset
-            val locationBytes = locationsJson.toByteArray(Charsets.UTF_8)
-            val locationAsset = Asset.createFromBytes(locationBytes)
-
-            // 3. Pack the DataMap
-            request.dataMap.putString("ride_data", rideJson) // Ride summary is small, String is fine
-            request.dataMap.putAsset("location_data", locationAsset) // Locations list is massive, MUST be an Asset
-
-            // Adding a timestamp forces the DataClient to treat this as a "new"
-            // event, even if the payload looks identical to a previous one.
-            request.dataMap.putLong("timestamp", System.currentTimeMillis())
-
-            // 4. Fire it over Bluetooth/Wi-Fi!
-            val putDataReq = request.asPutDataRequest().setUrgent()
-            dataClient.putDataItem(putDataReq).await()
-
-            Log.d("AshBikeSync", "Ride successfully beamed to Phone as an Asset!")
-
+            val request = PutDataMapRequest.create(RideSyncProtocol.RIDE_PATH + ride.rideId)
+            // Long rides exceed the 100 KB limit for plain data items, so send an asset.
+            val payload = RideSyncPayload.from(ride, locations).encode().toByteArray()
+            request.dataMap.putAsset(RideSyncProtocol.KEY_PAYLOAD, Asset.createFromBytes(payload))
+            // Makes a resend count as a change, so the phone is notified again.
+            request.dataMap.putLong(RideSyncProtocol.KEY_TIMESTAMP, System.currentTimeMillis())
+            Wearable.getDataClient(context).putDataItem(request.asPutDataRequest().setUrgent()).await()
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            Log.e("AshBikeSync", "Failed to sync ride to phone", e)
+            Log.e("AshBikeSync", "Could not queue the ride for the phone; will retry", e)
         }
     }
 }

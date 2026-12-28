@@ -33,11 +33,12 @@ dependencies {
     implementation(libs.kotlinx.coroutines.core)
     api(libs.google.play.services.wearable)
 
-    implementation(libs.squareup.retrofit.converter.gson)
     implementation((libs.kotlinx.coroutines.play.services))
 
     // --- Testing ---
     testImplementation(libs.junit)
+    testImplementation(libs.mockk)
+    testImplementation(libs.kotlinx.coroutines.test)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
 }

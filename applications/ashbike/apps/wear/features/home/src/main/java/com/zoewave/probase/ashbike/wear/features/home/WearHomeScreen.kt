@@ -6,8 +6,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -16,105 +18,132 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.wear.compose.material3.FilledIconButton
+import androidx.wear.compose.material3.Icon
+import androidx.wear.compose.material3.IconButtonDefaults
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import androidx.wear.tooling.preview.devices.WearDevices
+import com.zoewave.ashbike.model.bike.UnitSystem
 import com.zoewave.probase.ashbike.wear.features.home.ui.BurningCalories
 import com.zoewave.probase.ashbike.wear.features.home.ui.PulsingHeartRate
 import com.zoewave.probase.ashbike.wear.features.home.ui.TappableSpeedBox
 import com.zoewave.probase.ashbike.wear.features.home.ui.WearSpeedometer
 import com.zoewave.ashbike.wear.home.R.string as HomeR
 
+@Composable
+fun WearHomeScreen(viewModel: WearBikeViewModel = hiltViewModel()) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    WearHomeContent(
+        uiState = uiState,
+        onPrimaryAction = { viewModel.onPrimaryAction(uiState.status) },
+        onStop = viewModel::onStop
+    )
+}
 
 @Composable
-fun WearHomeScreen(
-    viewModel: WearBikeViewModel = hiltViewModel()
+fun WearHomeContent(
+    uiState: WearBikeUiState,
+    onPrimaryAction: () -> Unit,
+    onStop: () -> Unit
 ) {
-    // 1. Collect the state from the ViewModel
-    val uiState by viewModel.uiState.collectAsState()
+    val units = uiState.units
+    val speed = units.speed(uiState.speedKmh)
+    val gaugeMax = if (units == UnitSystem.METRIC) 40f else 30f
+    val isMoving = uiState.status == RideStatus.Riding
 
-    // 2. Pass the dynamic state into your UI components
     Box(
-        modifier = Modifier.fillMaxSize()
-            .background(Color.Black),
-        contentAlignment = Alignment.Center,
-
+        modifier = Modifier.fillMaxSize().background(Color.Black),
+        contentAlignment = Alignment.Center
     ) {
-        WearSpeedometer(
-            currentSpeed = uiState.currentSpeed,
-            maxSpeed = uiState.maxSpeed,
-            modifier = Modifier.fillMaxSize()
-        )
+        WearSpeedometer(currentSpeed = speed, maxSpeed = gaugeMax, modifier = Modifier.fillMaxSize())
 
-        // Left Cheek - Heart Rate
         PulsingHeartRate(
             heartRate = uiState.heartRate,
-            isTracking = uiState.isTracking,
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .padding(start = 42.dp, bottom = 48.dp)
+            isTracking = isMoving,
+            modifier = Modifier.align(Alignment.BottomStart).padding(start = 42.dp, bottom = 48.dp)
         )
-
-        // Right Cheek - Calories
         BurningCalories(
             calories = uiState.calories,
-            isTracking = uiState.isTracking,
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(end = 42.dp, bottom = 48.dp)
+            isTracking = isMoving,
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 42.dp, bottom = 48.dp)
         )
 
-        // Center Dashboard
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = 12.dp)
+            // Keeps the status line clear of the number at the top of the gauge.
+            modifier = Modifier.fillMaxSize().padding(top = 18.dp)
         ) {
+            StatusLine(uiState)
+            val distance = stringResource(
+                HomeR.applications_ashbike_apps_wear_features_home_distance_format,
+                units.distance(uiState.distanceMeters),
+                units.distanceLabel
+            )
             Text(
-                text = stringResource(HomeR.applications_ashbike_apps_wear_features_home_distance_format_km, uiState.distanceMeters),
+                text = if (uiState.status == RideStatus.Paused) "${uiState.duration} · $distance" else distance,
                 style = MaterialTheme.typography.titleSmall,
-                color = Color.White,
-                modifier = Modifier.padding(bottom = 2.dp)
+                color = Color.White
             )
-
-            // Pass the toggle action to your box
             TappableSpeedBox(
-                currentSpeed = uiState.currentSpeed,
-                isTracking = uiState.isTracking,
-                onToggle = { viewModel.toggleTracking(uiState.isTracking) }
+                currentSpeed = speed,
+                maxSpeed = gaugeMax,
+                status = uiState.status,
+                onClick = onPrimaryAction
             )
-
             Text(
-                text = stringResource(HomeR.applications_ashbike_apps_wear_features_home_speed_unit_kmh),
+                // The stop button takes this place while paused.
+                text = if (uiState.status == RideStatus.Paused) "" else units.speedLabel,
                 style = MaterialTheme.typography.labelSmall,
                 color = Color.LightGray
             )
         }
+
+        // Ending a ride takes two taps, pause then stop, so a bump cannot end it.
+        if (uiState.status == RideStatus.Paused) {
+            FilledIconButton(
+                onClick = onStop,
+                colors = IconButtonDefaults.filledIconButtonColors(
+                    containerColor = Color(0xFFB3261E),
+                    contentColor = Color.White
+                ),
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 18.dp).size(48.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Stop,
+                    contentDescription = stringResource(HomeR.applications_ashbike_apps_wear_features_home_stop_ride_description)
+                )
+            }
+        }
     }
 }
 
-// KEEP YOUR WearSpeedometer COMPOSABLE HERE
-
-// Previews
-@Preview(
-    device = WearDevices.SMALL_ROUND,
-    showSystemUi = true,
-    backgroundColor = 0xFF000000,
-    showBackground = true,
-    name = "Small Watch"
-)
-@Preview(
-    device = WearDevices.LARGE_ROUND,
-    showSystemUi = true,
-    backgroundColor = 0xFF000000,
-    showBackground = true,
-    name = "Large Watch"
-)
 @Composable
-fun WearHomeScreenPreview() {
+private fun StatusLine(uiState: WearBikeUiState) {
+    val (text, color) = when (uiState.status) {
+        RideStatus.Idle -> return
+        RideStatus.AcquiringGps ->
+            stringResource(HomeR.applications_ashbike_apps_wear_features_home_acquiring_gps) to Color(0xFFFFB74D)
+        RideStatus.Riding -> uiState.duration to Color.LightGray
+        RideStatus.Paused -> stringResource(HomeR.applications_ashbike_apps_wear_features_home_paused) to Color(0xFFFFB74D)
+    }
+    Text(text = text, style = MaterialTheme.typography.labelMedium, color = color)
+}
+
+@Preview(device = WearDevices.SMALL_ROUND, showSystemUi = true, name = "Paused, small")
+@Preview(device = WearDevices.LARGE_ROUND, showSystemUi = true, name = "Paused, large")
+@Composable
+fun WearHomePausedPreview() {
     MaterialTheme {
-        WearHomeScreen()
+        WearHomeContent(
+            uiState = WearBikeUiState(
+                speedKmh = 0f, distanceMeters = 12_400f, duration = "42:10", heartRate = 118,
+                calories = 310, status = RideStatus.Paused
+            ),
+            onPrimaryAction = {},
+            onStop = {}
+        )
     }
 }

@@ -5,6 +5,7 @@ import androidx.room3.Insert
 import androidx.room3.OnConflictStrategy
 import androidx.room3.Query
 import androidx.room3.Transaction
+import androidx.room3.Upsert
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -20,6 +21,28 @@ interface BikeRideDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertLocations(locations: List<RideLocationEntity>)
 
+    /** Unlike [insertRide], updating an existing ride does not cascade-delete its locations. */
+    @Upsert
+    suspend fun upsertRide(ride: BikeRideEntity)
+
+    @Transaction
+    suspend fun insertRideWithLocations(ride: BikeRideEntity, locations: List<RideLocationEntity>) {
+        insertRide(ride)
+        insertLocations(locations)
+    }
+
+    /** Saves the latest totals and appends new points to a ride, all or nothing. */
+    @Transaction
+    suspend fun saveRideProgress(ride: BikeRideEntity, newLocations: List<RideLocationEntity>) {
+        upsertRide(ride)
+        insertLocations(newLocations)
+    }
+
+    /** Rides that were never finished (endTime = 0), started before [startedBefore]. */
+    @Transaction
+    @Query("SELECT * FROM bike_rides_table WHERE endTime = 0 AND startTime < :startedBefore")
+    suspend fun getInterruptedRides(startedBefore: Long): List<RideWithLocations>
+
 
     // ========================================================================
     // 2. MOBILE QUERIES (Reactive Streams)
@@ -33,7 +56,7 @@ interface BikeRideDao {
      * Best for: Mobile Phone 'Ride History' list maps.
      */
     @Transaction
-    @Query("SELECT * FROM bike_rides_table ORDER BY startTime DESC")
+    @Query("SELECT * FROM bike_rides_table WHERE endTime > 0 ORDER BY startTime DESC")
     fun getAllRidesWithLocations(): Flow<List<RideWithLocations>>
 
     /**
@@ -64,7 +87,7 @@ interface BikeRideDao {
      * Lightweight Reactive Fetch (For Wear OS History Pager)
      * Fetches ONLY the base ride stats. Ignores the heavy locations table.
      */
-    @Query("SELECT * FROM bike_rides_table ORDER BY startTime DESC")
+    @Query("SELECT * FROM bike_rides_table WHERE endTime > 0 ORDER BY startTime DESC")
     fun getAllRidesBasic(): Flow<List<BikeRideEntity>>
 
     /**
@@ -83,7 +106,7 @@ interface BikeRideDao {
      * is empty on startup, or explicit "pull-to-refresh" buttons where
      * you don't want to incur the overhead of an active Flow.
      */
-    @Query("SELECT * FROM bike_rides_table ORDER BY startTime DESC")
+    @Query("SELECT * FROM bike_rides_table WHERE endTime > 0 ORDER BY startTime DESC")
     suspend fun getAllRidesBasicOnce(): List<BikeRideEntity>
 
     /**
@@ -94,7 +117,7 @@ interface BikeRideDao {
      * need to react to real-time database changes.
      */
     @Transaction
-    @Query("SELECT * FROM bike_rides_table ORDER BY startTime DESC")
+    @Query("SELECT * FROM bike_rides_table WHERE endTime > 0 ORDER BY startTime DESC")
     suspend fun getAllRidesWithLocationsOnce(): List<RideWithLocations>
 
 
@@ -113,7 +136,7 @@ interface BikeRideDao {
     /** * Gets the count of rides that are not yet synced to Health Connect.
      * Returns a Flow to power a dynamic "Unsynced Rides: X" badge in the UI.
      */
-    @Query("SELECT COUNT(*) FROM bike_rides_table WHERE isHealthDataSynced = 0")
+    @Query("SELECT COUNT(*) FROM bike_rides_table WHERE isHealthDataSynced = 0 AND endTime > 0")
     fun getUnsyncedRidesCount(): Flow<Int>
 
 
@@ -125,7 +148,7 @@ interface BikeRideDao {
     @Query("DELETE FROM bike_rides_table WHERE rideId = :id")
     suspend fun deleteRide(id: String)
 
-    /** Wipes the entire rides table. */
-    @Query("DELETE FROM bike_rides_table")
+    /** Wipes all finished rides. A ride being recorded is kept. */
+    @Query("DELETE FROM bike_rides_table WHERE endTime > 0")
     suspend fun deleteAllBikeRides()
 }

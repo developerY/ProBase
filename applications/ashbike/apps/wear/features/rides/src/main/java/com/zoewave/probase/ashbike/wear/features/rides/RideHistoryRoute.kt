@@ -16,10 +16,14 @@ import com.zoewave.probase.ashbike.wear.features.rides.ui.RideHistoryPage
 @Composable
 fun RideHistoryRoute(
     viewModel: RidesViewModel = hiltViewModel(),
-    onNavigateToDetail: (String) -> Unit
+    onNavigateToDetail: (String) -> Unit,
+    onNavigateToWeekly: () -> Unit,
+    onNavigateToWeather: () -> Unit
 ) {
     // 1. Safely collect the MVI StateFlow we built
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    val units by viewModel.units.collectAsStateWithLifecycle()
 
     // 2. React to the exact state of the database
     when (val state = uiState) {
@@ -36,6 +40,9 @@ fun RideHistoryRoute(
         is RidesUiState.Success -> {
             RideHistoryPage(
                 rides = state.rides,
+                units = units,
+                onWeeklyClick = onNavigateToWeekly,
+                onWeatherClick = onNavigateToWeather,
                 onEvent = { event ->
                     // 3. The Traffic Controller: Route navigation vs Business logic
                     when (event) {

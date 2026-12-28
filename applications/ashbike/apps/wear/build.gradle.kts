@@ -9,6 +9,10 @@ plugins {
     alias(libs.plugins.ksp) // Explicitly needed for Room
 }
 
+apply(from = "../release-signing.gradle.kts")
+val releaseCredentials: Map<String, String>? by extra
+val localRelease: Boolean by extra
+
 android {
     namespace = "com.zoewave.probase.ashbike.wear"
 
@@ -21,25 +25,14 @@ android {
         minSdk = 35
     }
 
-    // ✅ STEP 1: Define the "release" signing config here
+    // ✅ 3. Signing: see release-signing.gradle.kts for where the key comes from
     signingConfigs {
-        create("release") {
-            val storeFileProp = providers.gradleProperty("RELEASE_STORE_FILE").orNull
-            val storePasswordProp = providers.gradleProperty("RELEASE_STORE_PASSWORD").orNull
-            val keyAliasProp = providers.gradleProperty("RELEASE_KEY_ALIAS").orNull
-            val keyPasswordProp = providers.gradleProperty("RELEASE_KEY_PASSWORD").orNull
-
-            if (!storeFileProp.isNullOrEmpty() && !storePasswordProp.isNullOrEmpty()) {
-                storeFile = file(storeFileProp)
-                storePassword = storePasswordProp
-                keyAlias = keyAliasProp
-                keyPassword = keyPasswordProp
-            } else {
-                println("⚠️ Wear OS Release signing keys not found. Falling back to debug keys for local testing.")
-                storeFile = signingConfigs.getByName("debug").storeFile
-                storePassword = signingConfigs.getByName("debug").storePassword
-                keyAlias = signingConfigs.getByName("debug").keyAlias
-                keyPassword = signingConfigs.getByName("debug").keyPassword
+        releaseCredentials?.let { credentials ->
+            create("release") {
+                storeFile = file(credentials.getValue("RELEASE_STORE_FILE"))
+                storePassword = credentials.getValue("RELEASE_STORE_PASSWORD")
+                keyAlias = credentials.getValue("RELEASE_KEY_ALIAS")
+                keyPassword = credentials.getValue("RELEASE_KEY_PASSWORD")
             }
         }
     }
@@ -48,7 +41,11 @@ android {
     // (Minification/ProGuard is already handled by your Convention Plugin)
     buildTypes {
         getByName("release") {
-            signingConfig = signingConfigs.getByName("release")
+            signingConfig = when {
+                releaseCredentials != null -> signingConfigs.getByName("release")
+                localRelease -> signingConfigs.getByName("debug")
+                else -> null // checkReleaseSigning stops the build
+            }
         }
     }
 
@@ -66,7 +63,7 @@ dependencies {
     // Share the exact same logic/database as Mobile!
     implementation(project(":applications:ashbike:features:main"))
     implementation(project(":applications:ashbike:model"))
-    // implementation(project(":applications:ashbike:database"))
+    implementation(project(":applications:ashbike:database"))
 
     // module
     implementation(project(":applications:ashbike:apps:wear:features:home"))
@@ -107,6 +104,8 @@ dependencies {
     implementation(libs.horologist.tiles)
 
     // Tiles & Complications
+    implementation(libs.androidx.tiles)
+    implementation(libs.androidx.protolayout.material3)
     implementation(libs.androidx.watchface.complications.data.source.ktx)
 
     // Permissions
@@ -128,7 +127,14 @@ dependencies {
     // Note: Core Compose, Hilt, and KTX are added automatically by plugins
 
     // Testing & Debug
+    testImplementation(libs.junit)
     //debugImplementation(libs.androidx.ui.tooling)
     //debugImplementation(libs.androidx.ui.test.manifest)
     debugImplementation(libs.androidx.tiles.tooling)
+}
+
+// WearManifestTest reads the merged manifest, so build it first.
+tasks.matching { it.name == "testDebugUnitTest" }.configureEach {
+    dependsOn("processDebugMainManifest")
+    inputs.files(layout.buildDirectory.dir("intermediates/merged_manifest/debug"))
 }

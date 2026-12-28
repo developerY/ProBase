@@ -37,22 +37,12 @@ import androidx.compose.ui.unit.dp
 import com.zoewave.ashbike.mobile.settings.R
 import com.zoewave.ashbike.mobile.settings.ui.components.AboutExpandable
 import com.zoewave.ashbike.mobile.settings.ui.components.AppPreferencesExpandable
-import com.zoewave.ashbike.mobile.settings.ui.components.BLEExpandableCard
-import com.zoewave.ashbike.mobile.settings.ui.components.BikeConfigurationEx
-import com.zoewave.ashbike.mobile.settings.ui.components.NfcExpandableEx
 import com.zoewave.ashbike.mobile.settings.ui.components.ProfileInfoCardEx
 import com.zoewave.ashbike.mobile.settings.ui.components.QrExpandableEx
 import com.zoewave.ashbike.mobile.settings.ui.components.SectionHeader
 import com.zoewave.ashbike.mobile.settings.ui.components.ThemeSettingsCard
 import com.zoewave.ashbike.mobile.settings.ui.components.health.HealthExpandableEx
-import com.zoewave.probase.ashbike.features.main.navigation.AshBikeDestination
-import com.zoewave.probase.features.ble.ui.BluetoothLeEvent
-import com.zoewave.probase.features.ble.ui.BluetoothLeUiState
-import com.zoewave.probase.features.readers.nfc.ui.NfcRwEvent
-import com.zoewave.probase.features.readers.nfc.ui.NfcUiState
 
-//import com.zoewave.probase.features.nfc..ui.NfcRwEvent
-//import com.zoewave.probase.features.nfc..ui.NfcUiState
 
 internal object AppPreferenceKeys {
     const val KEY_THEME = "Theme"
@@ -69,8 +59,8 @@ internal object AppPreferenceKeys {
     const val VALUE_UNITS_IMPERIAL = "Imperial (English)"
 }
 
-private enum class SectionKey { App, Connectivity, Bike }
-private enum class CardKey { Theme, About, Health, Nfc, Qr, Ble, BikeConfig, AppPrefs }
+private enum class SectionKey { App, Connectivity }
+private enum class CardKey { Theme, About, Health, Qr, AppPrefs }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -78,11 +68,6 @@ fun SettingsScreenEx(
     modifier: Modifier = Modifier,
     uiState: SettingsUiState.Success,
     onEvent: (SettingsEvent) -> Unit,
-    nfcUiState: NfcUiState,
-    nfcEvent: (NfcRwEvent) -> Unit,
-    bleUiState: BluetoothLeUiState,
-    bleEvent: (BluetoothLeEvent) -> Unit,
-    navTo: (AshBikeDestination) -> Unit,
     initialCardKeyToExpand: String? = null // Added parameter
 ) {
     val expandedSections = remember { mutableStateSetOf<SectionKey>() }
@@ -97,10 +82,6 @@ fun SettingsScreenEx(
                 "app_prefs", "appprefs" -> {
                     expandedSections.add(SectionKey.App)       // Open Parent
                     expandedCards.add(CardKey.AppPrefs)        // Open Card
-                }
-                "bike_config", "bikeconfig" -> {
-                    expandedSections.add(SectionKey.Bike)      // Open Parent
-                    expandedCards.add(CardKey.BikeConfig)      // Open Card
                 }
                 "theme" -> {
                     expandedSections.add(SectionKey.App)
@@ -195,40 +176,9 @@ fun SettingsScreenEx(
                 )
             }
             item {
-                NfcExpandableEx(
-                    nfcUiState = nfcUiState,
-                    nfcEvent = nfcEvent,
-                    expanded = expandedCards.contains(CardKey.Nfc),
-                    onExpandToggle = { toggle(expandedCards, CardKey.Nfc) },
-                )
-            }
-            item {
                 QrExpandableEx(
                     expanded = expandedCards.contains(CardKey.Qr),
                     onExpandToggle = { toggle(expandedCards, CardKey.Qr) }
-                )
-            }
-            item {
-                BLEExpandableCard(
-                    expanded = expandedCards.contains(CardKey.Ble),
-                    onExpandToggle = { toggle(expandedCards, CardKey.Ble) }
-                )
-            }
-        }
-
-        stickyHeader {
-            SectionHeader(
-                title = stringResource(R.string.applications_ashbike_apps_mobile_features_settings_settings_section_title_bike),
-                expanded = expandedSections.contains(SectionKey.Bike),
-                onToggle = { toggle(expandedSections, SectionKey.Bike) }
-            )
-        }
-        if (expandedSections.contains(SectionKey.Bike)) {
-            item {
-                BikeConfigurationEx(
-                    expanded = expandedCards.contains(CardKey.BikeConfig),
-                    onExpandToggle = { toggle(expandedCards, CardKey.BikeConfig) },
-                    navTo = navTo
                 )
             }
         }
@@ -260,9 +210,7 @@ fun SettingsScreenExPreview() {
     )
     AshBikeTheme {
         SettingsScreenEx(
-            uiState = dummyUiState, onEvent = { }, navTo = { },
-            nfcUiState = NfcUiState.Stopped, nfcEvent = { },
-            bleUiState = BluetoothLeUiState.Loading, bleEvent = { },
+            uiState = dummyUiState, onEvent = { },
             initialCardKeyToExpand = null
         )
     }

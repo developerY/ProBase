@@ -73,31 +73,22 @@ keytool -genkeypair \
 
 ---
 
-### 3.2 Configure Signing in Gradle
+### 3.2 Configure Signing
 
-```gradle
-android {
-    signingConfigs {
-        release {
-            storeFile file("upload-keystore.jks")
-            storePassword System.getenv("KEYSTORE_PASSWORD")
-            keyAlias System.getenv("KEY_ALIAS")
-            keyPassword System.getenv("KEY_PASSWORD")
-        }
-    }
+Gradle is already set up in `apps/release-signing.gradle.kts`. Either use Android Studio's
+**Generate Signed App Bundle** wizard, or add these to `~/.gradle/gradle.properties`:
 
-    buildTypes {
-        release {
-            signingConfig signingConfigs.release
-            minifyEnabled true
-            shrinkResources true
-            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-        }
-    }
-}
+```properties
+RELEASE_STORE_FILE=/absolute/path/to/upload-keystore.jks
+RELEASE_STORE_PASSWORD=...
+RELEASE_KEY_ALIAS=upload
+RELEASE_KEY_PASSWORD=...
 ```
 
-✅ Use **environment variables**, never hardcode secrets.
+On CI, set the same names as environment variables with the prefix `ORG_GRADLE_PROJECT_`.
+Without all four, packaging a release fails. It never falls back to the debug key by itself.
+
+✅ Keep the keystore and passwords **outside the repository**.
 
 ---
 
@@ -108,12 +99,12 @@ Google Play requires **Android App Bundles (AAB)**.
 ### 4.1 Build AAB
 
 ```bash
-./gradlew bundleRelease
+./gradlew :applications:ashbike:apps:mobile:bundleRelease
 ```
 
 Output:
 ```
-app/build/outputs/bundle/release/app-release.aab
+applications/ashbike/apps/mobile/build/outputs/bundle/release/mobile-release.aab
 ```
 
 ---

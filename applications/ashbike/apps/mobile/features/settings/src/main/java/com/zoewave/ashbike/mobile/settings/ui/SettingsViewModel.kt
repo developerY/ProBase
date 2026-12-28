@@ -145,22 +145,10 @@ class SettingsViewModel @Inject constructor(
 
             is SettingsEvent.SaveProfile -> {
                 viewModelScope.launch {
-                    Log.d(
-                        "SettingsViewModel",
-                        "Saving profile: Name=${event.profile.name}, H=${event.profile.heightCm}, W=${event.profile.weightKg}"
-                    )
                     try {
                         profileRepo.saveProfile(event.profile)
-                        Log.d(
-                            "SettingsViewModel",
-                            "Profile save initiated for ${event.profile.name}"
-                        )
                     } catch (e: Exception) {
-                        Log.e(
-                            "SettingsViewModel",
-                            "Failed to save profile for ${event.profile.name}",
-                            e
-                        )
+                        Log.e("SettingsViewModel", "Failed to save profile", e)
                     }
                 }
             }

@@ -36,6 +36,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.google.android.gms.maps.model.LatLng
+import com.zoewave.ashbike.model.bike.movingMillis
 import com.zoewave.ashbike.features.places.MapPathScreen
 import com.zoewave.ashbike.mobile.rides.R
 import com.zoewave.ashbike.mobile.rides.ui.RidesEvent
@@ -84,7 +85,7 @@ fun RideDetailScreen(
         .atZone(ZoneId.systemDefault())
     val endZoned = Instant.ofEpochMilli(ride.endTime)
         .atZone(ZoneId.systemDefault())
-    val duration = Duration.ofMillis(ride.endTime - ride.startTime)
+    val duration = Duration.ofMillis(movingMillis(ride.startTime, ride.endTime, ride.totalDistance, ride.averageSpeed))
     val minutes = duration.toMinutes()
 
     var placeName by remember { mutableStateOf<String?>(null) }

@@ -49,9 +49,6 @@ class HomeViewModelTest {
         every { appSettingsRepository.longRideEnabledFlow } returns flowOf(false)
 
         every { bikeRepository.currentGear } returns MutableStateFlow(1)
-        every { bikeRepository.isBikeConnected } returns MutableStateFlow(false)
-        every { bikeRepository.isGlassConnected } returns MutableStateFlow(false)
-        every { bikeRepository.isGlassSessionActive } returns MutableStateFlow(false)
         every { bikeRepository.rideInfo } returns MutableStateFlow(com.zoewave.ashbike.model.bike.BikeRideInfo.initial())
         every { bikeServiceManager.rideInfo } returns MutableStateFlow(com.zoewave.ashbike.model.bike.BikeRideInfo.initial())
 

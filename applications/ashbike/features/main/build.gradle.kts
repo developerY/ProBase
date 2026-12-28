@@ -21,7 +21,6 @@ dependencies {
     implementation(project(":applications:ashbike:database"))
     implementation(project(":applications:ashbike:model"))
     implementation(project(":applications:ashbike:data"))
-    implementation(project(":applications:ashbike:apps:mobile:features:glass"))
 
 
     // --- Serialization (The backbone of Nav3) ---

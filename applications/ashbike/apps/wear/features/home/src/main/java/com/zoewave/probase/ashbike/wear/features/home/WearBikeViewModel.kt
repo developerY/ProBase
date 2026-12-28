@@ -2,50 +2,57 @@ package com.zoewave.probase.ashbike.wear.features.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.zoewave.ashbike.model.bike.BikeRideInfo
 import com.zoewave.ashbike.model.bike.RideState
+import com.zoewave.ashbike.model.bike.UnitSystem
+import com.zoewave.probase.ashbike.database.repository.AppSettingsRepository
+import com.zoewave.probase.ashbike.features.main.service.BikeForegroundService
 import com.zoewave.probase.ashbike.features.main.service.BikeServiceManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 
-// 1. Define the UI State exactly as the Compose screen needs it
 @HiltViewModel
 class WearBikeViewModel @Inject constructor(
-    private val serviceManager: BikeServiceManager
+    private val serviceManager: BikeServiceManager,
+    settings: AppSettingsRepository
 ) : ViewModel() {
 
-    val uiState: StateFlow<WearBikeUiState> = serviceManager.rideInfo
-        .map { rideInfo ->
+    val uiState: StateFlow<WearBikeUiState> =
+        combine(serviceManager.rideInfo, settings.unitsFlow) { ride, units ->
             WearBikeUiState(
-                currentSpeed = rideInfo.currentSpeed?.toFloat() ?: 0f,
-                distanceMeters = rideInfo.currentTripDistance,
-                heartRate = rideInfo.heartbeat ?: 0,
-                calories = rideInfo.caloriesBurned,
-                elevation = rideInfo.elevation,           // ✅ Mapping from Service
-                elevationGain = rideInfo.elevationGain,   // ✅ Mapping from Service
-                isTracking = rideInfo.rideState == RideState.Riding // Matches your RideState enum!
+                speedKmh = ride.currentSpeed.toFloat(),
+                distanceMeters = ride.currentTripDistance * 1000f, // The service reports kilometres
+                duration = ride.rideDuration,
+                heartRate = ride.heartbeat ?: 0,
+                calories = ride.caloriesBurned,
+                status = ride.status(),
+                units = UnitSystem.fromSetting(units)
             )
-        }
-        .stateIn(
+        }.stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = WearBikeUiState()
         )
 
-    fun toggleTracking(isCurrentlyTracking: Boolean) {
-        // Uses the exact action strings you defined in BikeForegroundService.Companion
-        val action = if (isCurrentlyTracking)
-            "com.zoewave.probase.ashbike.features.main.service.action.STOP_RIDE"
-        else
-            "com.zoewave.probase.ashbike.features.main.service.action.START_RIDE"
+    /** The large centre target: starts a ride, then pauses and resumes it. */
+    fun onPrimaryAction(status: RideStatus) = serviceManager.sendCommand(
+        when (status) {
+            RideStatus.Idle -> BikeForegroundService.ACTION_START_RIDE
+            RideStatus.AcquiringGps, RideStatus.Riding -> BikeForegroundService.ACTION_PAUSE_RIDE
+            RideStatus.Paused -> BikeForegroundService.ACTION_RESUME_RIDE
+        }
+    )
 
-        serviceManager.sendCommand(action)
-    }
+    fun onStop() = serviceManager.sendCommand(BikeForegroundService.ACTION_STOP_RIDE)
 
-    fun toggleDemoMode() {
-        serviceManager.toggleDemoMode()
+    private fun BikeRideInfo.status() = when {
+        rideState != RideState.Riding -> RideStatus.Idle
+        isPaused -> RideStatus.Paused
+        ridePath.isEmpty() -> RideStatus.AcquiringGps
+        else -> RideStatus.Riding
     }
 }

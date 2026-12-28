@@ -18,11 +18,7 @@
     <string name="applications_ashbike_apps_mobile_bike_bottom_nav_ride">Ride</string>
 
     <string name="applications_ashbike_apps_mobile_permission_location_required">Location Permission Required</string>
-    <string name="applications_ashbike_apps_mobile_permission_location_required_explanation">We cannot track your rides without it. Please enable it in Settings.</string>
-    <string name="applications_ashbike_apps_mobile_permission_grant_permissions">Grant Permissions</string>
-    <string name="applications_ashbike_apps_mobile_permission_location_needed_title">Location Permission Needed</string>
-    <string name="applications_ashbike_apps_mobile_permission_location_needed_message">AshBike needs access to your location to track your rides and find coffee stops. Please grant the permission to continue.</string>
-    <string name="applications_ashbike_apps_mobile_permission_later">Later</string>
+    <string name="applications_ashbike_apps_mobile_permission_location_required_explanation">AshBike needs your location to track rides. Tap Try Again, or allow location in Settings.</string>
     <string name="applications_ashbike_apps_mobile_permission_open_settings">Open App Settings</string>
     <string name="applications_ashbike_apps_mobile_permission_try_again">Try Again</string>
 
@@ -46,7 +42,10 @@
 
     <!-- Prominent Disclosure Dialog for Location -->
     <string name="applications_ashbike_apps_mobile_location_disclosure_title">Location Access for Ride Tracking</string>
-    <string name="applications_ashbike_apps_mobile_location_disclosure_message">AshBike accesses your device\'s location data to track your live cycling speed, distance, elevation, and route map during rides.\n\nYour location data is stored locally on your device and is never sold or shared with third parties.</string>
+    <string name="applications_ashbike_apps_mobile_location_disclosure_message">AshBike collects your location to:\n\n• measure speed, distance and elevation, and record your route during a ride, even when the screen is off\n• show the weather where you are: your location is sent to OpenWeather when the dashboard opens\n• find nearby cafés when you ask: the location is sent to Yelp\n• show maps and place names: handled by Google\n\nRide history is stored on your device. We never sell your location.</string>
     <string name="applications_ashbike_apps_mobile_location_disclosure_agree">Agree &amp; Continue</string>
     <string name="applications_ashbike_apps_mobile_location_disclosure_not_now">Not Now</string>
+    <string name="applications_ashbike_apps_mobile_privacy_policy">Privacy Policy</string>
+    <string name="applications_ashbike_apps_mobile_location_approximate_message">Approximate location is on. Rides can\'t be measured without precise location.</string>
+    <string name="applications_ashbike_apps_mobile_location_approximate_action">Use precise</string>
 </resources>

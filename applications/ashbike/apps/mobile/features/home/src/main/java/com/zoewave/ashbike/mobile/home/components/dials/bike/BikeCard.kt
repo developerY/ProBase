@@ -16,7 +16,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import com.zoewave.ashbike.mobile.glass.ui.components.controls.LaunchGlassButton
 import com.zoewave.ashbike.mobile.home.ui.HomeEvent
 import com.zoewave.ashbike.mobile.home.ui.HomeUiState
 
@@ -68,14 +67,6 @@ fun BikeCard(
                 SegmentedBatteryIndicator(batteryLevel = batteryLevel)
             }
 
-            Spacer(Modifier.height(16.dp))
-
-            // --- GLASS CONTROL ---
-            LaunchGlassButton(
-                buttonState = uiState.glassButtonState,
-                onButtonClick = { onHomeEvent(HomeEvent.ToggleGlassProjection) },
-                modifier = Modifier.fillMaxWidth()
-            )
         }
     }
 }

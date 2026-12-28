@@ -7,7 +7,6 @@ import com.zoewave.ashbike.data.repository.bike.BikeRepository
 import com.zoewave.ashbike.data.usecases.WeatherUseCase
 import com.zoewave.ashbike.model.bike.BikeRideInfo
 import com.zoewave.ashbike.model.bike.LocationEnergyLevel
-import com.zoewave.ashbike.model.glass.GlassButtonState
 import com.zoewave.probase.ashbike.database.repository.AppSettingsRepository
 import com.zoewave.probase.ashbike.features.main.navigation.AshBikeDestination
 import com.zoewave.probase.ashbike.features.main.service.BikeForegroundService
@@ -36,7 +35,6 @@ class HomeViewModel @Inject constructor(
     val bikeServiceManager: BikeServiceManager, // <--- Injected Manager
     private val weatherUseCase: WeatherUseCase, // Inject WeatherUseCase here
     private val appSettingsRepository: AppSettingsRepository,
-    // 1. INJECT THE GLASS REPO (Even if it's an object, injecting it is cleaner for testing)
     private val bikeRepository: BikeRepository
 ) : ViewModel() {
 
@@ -72,15 +70,7 @@ class HomeViewModel @Inject constructor(
     // 1. ADD THIS NEW STATE FLOW FOR THE DIALOG
     private val _showGpsCountdownFlow = MutableStateFlow(true)
 
-    // Helper Data Class to group Glass inputs
-    data class GlassState(
-        val gear: Int,
-        val isSimulatedActive: Boolean,
-        val buttonState: GlassButtonState // <--- The calculated state
-    )
-
     // A temporary data holder class to make the logic cleaner
-    // Update CombinedData to hold the new state
     data class CombinedData(
         val rideInfo: BikeRideInfo,
         val totalDistance: Float?,
@@ -88,9 +78,7 @@ class HomeViewModel @Inject constructor(
         val showDialog: Boolean,
         val showGpsCountdown: Boolean,
         val gpsAccuracy: LocationEnergyLevel,
-        val glassGear: Int,
-        val isGlassActive: Boolean,
-        val glassButtonState: GlassButtonState // <--- Added
+        val gear: Int
     )
 
     init {
@@ -98,46 +86,13 @@ class HomeViewModel @Inject constructor(
         fetchWeatherForDashboard()
     }
 
-    // Add this function
-    fun updateGlassConnection(isConnected: Boolean) {
-        viewModelScope.launch {
-            bikeRepository.updateGlassConnectionState(isConnected)
-        }
-    }
-
-    // NOTE: The BikeViewModel starts it but GlassViewModel also uses it. We might want it to start elsewhere?
     private fun observeBikeData() {
         Log.d("BikeViewModel", "observeServiceData called.")
         viewModelScope.launch {
             Log.d("BikeViewModel", "Starting to collect from service.rideInfo.")
 
 
-            // 1. HELPER FLOW A: Group the Glass Data (Reduces 2 flows -> 1 flow)
-            // 1. UPDATED GLASS FLOW: Calculates the 3-State Logic
-            val glassStateFlow = combine(
-                bikeRepository.currentGear,
-                bikeRepository.isBikeConnected,       // Simulated Data Connection
-                bikeRepository.isGlassConnected,  // Hardware Connection
-                bikeRepository.isGlassSessionActive // App Running? (Flow<Boolean>)
-            ) { gear, simActive, hwConnected, sessionActive ->
-
-                // --- LOGGING THE INPUTS ---
-                Log.d("DEBUG_GLASS", "2. VM Combine Input: HW=$hwConnected, Session=$sessionActive")
-
-                // --- THE 3-STATE LOGIC ---
-                val btnState = when {
-                    !hwConnected -> GlassButtonState.NO_GLASSES
-                    sessionActive -> GlassButtonState.PROJECTING
-                    else -> GlassButtonState.READY_TO_START
-                }
-
-                // --- LOGGING THE OUTPUT ---
-                Log.d("DEBUG_GLASS", "2. VM Calculated State: $btnState")
-
-                GlassState(gear, simActive, btnState)
-            }
-
-            // 2. HELPER FLOW B: Group the UI Flags (Reduces 3 flows -> 1 flow)
+            // 1. Group the UI Flags (Reduces 3 flows -> 1 flow)
             val uiFlagsFlow = combine(
                 _showSetDistanceDialog,
                 _showGpsCountdownFlow,
@@ -146,24 +101,18 @@ class HomeViewModel @Inject constructor(
                 Triple(showDialog, showCountdown, distance)
             }
 
-            // 3. MAIN COMBINE: Now we only have 5 inputs! (Safe & Clean)
+            // combine() takes at most five typed flows
             combine(
                 bikeRepository.rideInfo, // <--- Uses Repo Data (25.0 from Simulator) // bikeServiceManager.rideInfo.sample(1000L), // <--- Use Manager Flow
                 _weatherInfo,
                 appSettingsRepository.gpsAccuracyFlow,
-                glassStateFlow, // The grouped Glass data
+                bikeRepository.currentGear,
                 uiFlagsFlow     // The grouped UI flags
-            ) { rideInfo, weather, gpsAccuracy, glassState, uiFlags ->
+            ) { rideInfo, weather, gpsAccuracy, gear, uiFlags ->
 
 
                 // Unpack the helper objects
-                // val (glassGear, isGlassActive) = glassState
                 val (showDialog, showCountdown, totalDistance) = uiFlags
-                // Log inside the combine lambda
-                Log.d(
-                    "BikeViewModel_DEBUG",
-                    "Combine lambda. rideInfo.location: ${rideInfo.location}, gpsAccuracy (from settings): $gpsAccuracy, showGpsCountdown: $showCountdown"
-                )
                 CombinedData(
                     rideInfo = rideInfo, // <--- USE THE HACKED DATA HERE,
                     totalDistance,
@@ -171,11 +120,7 @@ class HomeViewModel @Inject constructor(
                     showDialog,
                     showCountdown,
                     gpsAccuracy,
-                    // Pass Glass Data
-                    // --- MAPPING GLASS STATE ---
-                    glassGear = glassState.gear,
-                    isGlassActive = glassState.isSimulatedActive,
-                    glassButtonState = glassState.buttonState // <--- Pass to Holder
+                    gear = gear
                 )
             }
                 // 2. MAP: This block's job is to transform the raw data into the final UI State.
@@ -191,16 +136,7 @@ class HomeViewModel @Inject constructor(
                         showSetDistanceDialog = data.showDialog,
                         showGpsCountdown = data.showGpsCountdown,
                         locationEnergyLevel = data.gpsAccuracy, // <<< USE data.gpsAccuracy HERE
-                        // 4. POPULATE UI STATE
-                        // (Ensure you added these fields to HomeUiState.Success data class)
-                        glassGear = data.glassGear,
-                        isGlassActive = data.isGlassActive,
-                        glassButtonState = data.glassButtonState // Ensure this field exists in HomeUiState.Success
-                    )
-                    // Log the state being emitted and the key gpsAccuracy value from CombinedData
-                    Log.d(
-                        "BikeViewModel_DEBUG",
-                        "Map lambda. Emitting HomeUiState.Success: $stateToEmit. data.gpsAccuracy (energy level from settings) was: ${data.gpsAccuracy}"
+                        gear = data.gear
                     )
                     stateToEmit
                 }
@@ -214,10 +150,6 @@ class HomeViewModel @Inject constructor(
                     emit(HomeUiState.Error(e.localizedMessage ?: "Service error"))
                 }
                 .collect { state ->
-                    Log.d(
-                        "BikeViewModel_DEBUG",
-                        "Collected final UI state: $state"
-                    ) // Added _DEBUG to tag
                     _uiState.value = state
                 }
         }
@@ -290,28 +222,6 @@ class HomeViewModel @Inject constructor(
             }
 
 
-            is HomeEvent.ToggleGlassProjection -> {
-                // Perform any business logic checks here (e.g., isConnected?)
-                viewModelScope.launch {
-                    // Tell the UI to launch the activity
-                    _effects.send(BikeSideEffect.LaunchGlassProjection)
-                }
-            }
-
-            is HomeEvent.ToggleDemo -> {
-                Log.d("BikeViewModel", "ToggleDemo event received.")
-                bikeServiceManager.toggleDemoMode()
-            }
-
-
-            // 5. HANDLE GLASS EVENTS
-            // If the Phone UI has controls to change gears (e.g. testing buttons), handle them here.
-            // If the 'Launch' logic is purely UI-side (Activity start), you might not need an event here,
-            // but if you want to track it or reset state:
-            /*
-            HomeEvent.GearUp -> glassRepository.gearUp()
-            HomeEvent.GearDown -> glassRepository.gearDown()
-            */
         }
     }
 

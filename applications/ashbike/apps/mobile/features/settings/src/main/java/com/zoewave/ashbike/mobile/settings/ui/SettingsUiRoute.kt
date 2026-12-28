@@ -4,11 +4,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import com.zoewave.probase.ashbike.features.main.navigation.AshBikeDestination
 import com.zoewave.probase.core.ui.components.status.ErrorScreen
 import com.zoewave.probase.core.ui.components.status.LoadingScreen
-import com.zoewave.probase.features.ble.ui.BluetoothLeViewModel
-import com.zoewave.probase.features.readers.nfc.ui.NfcViewModel
 
 internal const val ROUTE_NAME =
     "settings_ui_route" // Assuming this was intended to be here or is defined elsewhere for navigation
@@ -17,17 +14,10 @@ internal const val ARG_CARD_TO_EXPAND = "cardToExpandArg" // Added argument name
 @Composable
 fun SettingsUiRoute(
     modifier: Modifier = Modifier,
-    navTo: (AshBikeDestination) -> Unit,
-    //nfcUiState : NfcUiState,
-    //nfcEvent : (NfcRwEvent) -> Unit,
     viewModel: SettingsViewModel = hiltViewModel(),
-    nfcViewModel: NfcViewModel = hiltViewModel(),
-    bleViewModel: BluetoothLeViewModel = hiltViewModel(),
     initialCardKeyToExpand: String? // Added parameter
 ) {
     val uiState = viewModel.uiState.collectAsState().value
-    val nfcUiState = nfcViewModel.uiState.collectAsState().value
-    val bleUiState = bleViewModel.uiState.collectAsState().value
     // val showGpsCountdown by viewModel.showGpsCountdown.collectAsState() // Collect the new state
 
     when (val state = uiState) {
@@ -44,11 +34,6 @@ fun SettingsUiRoute(
                 modifier = modifier,
                 uiState = state,
                 onEvent = viewModel::onEvent,
-                nfcUiState = nfcUiState,
-                nfcEvent = nfcViewModel::onEvent,
-                bleUiState = bleUiState,
-                bleEvent = bleViewModel::onEvent,
-                navTo = navTo,
                 initialCardKeyToExpand = initialCardKeyToExpand // Passed to SettingsScreenEx
             )
         }

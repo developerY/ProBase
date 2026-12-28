@@ -31,7 +31,6 @@ dependencies {
     implementation(project(":applications:ashbike:data"))
     implementation(project(":applications:ashbike:features:main"))
     implementation(project(":applications:ashbike:features:places"))
-    implementation(project(":applications:ashbike:apps:mobile:features:glass"))
 
     // --- Navigation 3 (Strict) ---
     implementation(libs.androidx.navigation3.runtime)
@@ -66,7 +65,6 @@ dependencies {
 
     // --- Collections ---
     implementation(libs.kotlinx.collections.immutable)
-    implementation(libs.androidx.projected)
 
     // --- Testing ---
     testImplementation(libs.junit)

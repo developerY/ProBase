@@ -45,7 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.PermissionStatus
-import com.google.accompanist.permissions.rememberPermissionState
+import com.google.accompanist.permissions.rememberMultiplePermissionsState
 import com.zoewave.ashbike.mobile.home.R
 
 
@@ -60,10 +60,12 @@ fun WaitingForGpsScreen(
     val context = LocalContext.current
 
     // Accompanist’s PermissionState
-    val permissionState = rememberPermissionState(Manifest.permission.ACCESS_FINE_LOCATION)
+    val permissionState = rememberMultiplePermissionsState(
+        listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+    )
 
-    // helper boolean
-    val hasPermission = permissionState.status == PermissionStatus.Granted
+    // Approximate location is enough to leave this screen
+    val hasPermission = permissionState.permissions.any { it.status == PermissionStatus.Granted }
 
     // get the LocationManager once and remember it
     val lm = remember {

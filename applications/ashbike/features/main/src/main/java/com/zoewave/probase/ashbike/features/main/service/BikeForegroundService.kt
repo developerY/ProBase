@@ -1,11 +1,18 @@
 package com.zoewave.probase.ashbike.features.main.service
 
+import kotlinx.coroutines.flow.catch
+import androidx.core.content.ContextCompat
+import androidx.core.app.ServiceCompat
+import android.content.pm.ServiceInfo
+import android.content.pm.PackageManager
+import android.content.ComponentName
+import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Intent
-import android.location.Location
 import android.os.Binder
 import android.os.IBinder
 import android.os.PowerManager
+import android.os.SystemClock
 import android.util.Log
 import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.lifecycleScope
@@ -15,33 +22,37 @@ import com.zoewave.ashbike.data.services.RideSyncEngine
 import com.zoewave.ashbike.data.services.RideTrackingEngine
 import com.zoewave.ashbike.model.bike.BikeRideInfo
 import com.zoewave.ashbike.model.bike.LocationEnergyLevel
+import com.zoewave.ashbike.model.bike.LocationPoint
 import com.zoewave.ashbike.model.bike.RideState
-import kotlinx.coroutines.flow.distinctUntilChanged
 
 import com.zoewave.probase.ashbike.database.BikeRideEntity
 import com.zoewave.probase.ashbike.database.BikeRideRepo
 import com.zoewave.probase.ashbike.database.RideLocationEntity
 import com.zoewave.probase.ashbike.database.repository.AppSettingsRepository
 import com.zoewave.probase.ashbike.database.repository.UserProfileRepository
-import com.zoewave.probase.ashbike.features.main.usecase.CalculateCaloriesUseCase
-import com.zoewave.probase.ashbike.features.main.usecase.UserStats
+import com.zoewave.probase.ashbike.features.main.tracking.AutoPauseDetector
+import com.zoewave.probase.ashbike.features.main.tracking.RideClock
+import com.zoewave.probase.ashbike.features.main.tracking.RideDistanceTracker
+import com.zoewave.probase.ashbike.features.main.tracking.RideRecorder
+import com.zoewave.probase.ashbike.features.main.usecase.CalorieCounter
+import com.zoewave.probase.ashbike.features.main.usecase.RecoverInterruptedRidesUseCase
 import com.zoewave.probase.core.data.repository.sensor.heart.HeartRateRepository
 import com.zoewave.probase.core.model.location.GpsFix
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.Optional
 import java.util.UUID
 import javax.inject.Inject
 import kotlin.math.max
@@ -52,12 +63,13 @@ class BikeForegroundService : LifecycleService() {
 
     // --- Injections ---
     @Inject lateinit var repo: BikeRideRepo
-    @Inject lateinit var calculateCaloriesUseCase: CalculateCaloriesUseCase
     @Inject lateinit var userProfileRepository: UserProfileRepository
     @Inject lateinit var appSettingsRepository: AppSettingsRepository
     @Inject lateinit var bikeRepository: BikeRepository
     @Inject lateinit var heartRateRepository: HeartRateRepository
     @Inject lateinit var syncEngine: RideSyncEngine
+    @Inject lateinit var recoverInterruptedRides: RecoverInterruptedRidesUseCase
+    @Inject lateinit var notificationExtender: Optional<RideNotificationExtender>
 
     // --- System & Hardware ---
     @Inject lateinit var trackingEngine: RideTrackingEngine
@@ -67,7 +79,6 @@ class BikeForegroundService : LifecycleService() {
 
     // --- Data Flows ---
     private lateinit var currentEnergyLevelState: StateFlow<LocationEnergyLevel>
-    private lateinit var userStatsFlow: Flow<UserStats>
     private val _rideInfo = MutableStateFlow(getInitialRideInfo())
     val rideInfo = _rideInfo.asStateFlow()
 
@@ -80,20 +91,27 @@ class BikeForegroundService : LifecycleService() {
     private var continuousElevationGainMeters: Double = 0.0
     private var continuousElevationLossMeters: Double = 0.0
 
-    // Put this near your other Session State variables
-    private var lastLocationForMath: Location? = null
+    private val distanceTracker = RideDistanceTracker()
 
     // 2. Formal (Active Recording)
     private var currentFormalRideId: String? = null
-    private val formalRideTrackPoints = mutableListOf<Location>()
+    private var rideRecorder: RideRecorder? = null
+    private var lastCheckpointMillis: Long = 0L
+    private val formalRideTrackPoints = mutableListOf<GpsFix>()
     private var formalRideSegmentStartTimeMillis: Long = 0L
+    private val rideClock = RideClock()
+    private val autoPause = AutoPauseDetector()
+    private var isAutoPauseEnabled = false
+    /** An automatic pause ends by itself; one the rider asked for does not. */
+    private var isPauseAutomatic = false
     private var formalRideSegmentStartOffsetDistanceMeters: Float = 0f
     private var formalRideSegmentMaxSpeedKph: Double = 0.0
     private var formalRideCaloriesBurned: Float = 0f
     private var formalRideElevationGainMeters: Double = 0.0
     private var formalRideElevationLossMeters: Double = 0.0
 
-    private var caloriesCalculationJob: Job? = null
+    private val calorieCounter = CalorieCounter()
+    private var riderWeightKg = DEFAULT_WEIGHT_KG
     private var currentActualGpsIntervalMillis: Long = 0L
     private var isDemoModeActive = false
 
@@ -112,7 +130,7 @@ class BikeForegroundService : LifecycleService() {
         super.onCreate()
         Log.d(TAG, "Creating Service...")
 
-        notificationManager = BikeNotificationManager(this)
+        notificationManager = BikeNotificationManager(this, notificationExtender.orElse(null))
 
         // 2. WakeLock (Prevents CPU sleep during rides)
         val powerManager = getSystemService(POWER_SERVICE) as PowerManager
@@ -124,18 +142,34 @@ class BikeForegroundService : LifecycleService() {
         currentEnergyLevelState = appSettingsRepository.gpsAccuracyFlow
             .stateIn(lifecycleScope, SharingStarted.Eagerly, LocationEnergyLevel.BALANCED)
 
-        userStatsFlow = userProfileRepository.weightFlow.map { weightString ->
-            UserStats(0f, weightString.toFloatOrNull() ?: 70f)
+        lifecycleScope.launch {
+            userProfileRepository.weightFlow.collect { riderWeightKg = it.toFloatOrNull() ?: DEFAULT_WEIGHT_KG }
         }
 
+        recoverRidesFromPreviousRun(startedBefore = System.currentTimeMillis())
         setupObservers()
-        startOrRestartCalorieCalculation()
+    }
+
+    private fun recoverRidesFromPreviousRun(startedBefore: Long) {
+        lifecycleScope.launch {
+            try {
+                recoverInterruptedRides(startedBefore)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Could not recover interrupted rides; will retry next launch", e)
+            }
+        }
     }
 
     private fun setupObservers() {
         // Heart Rate
         lifecycleScope.launch {
-            heartRateRepository.heartRate.collect { bpm ->
+            // The watch sensor flow fails when heart rate is unavailable or not permitted.
+            // Riding without it must still work.
+            heartRateRepository.heartRate.catch { e ->
+                Log.w(TAG, "Heart rate is unavailable", e)
+            }.collect { bpm ->
                 if (_rideInfo.value.heartbeat != bpm) {
                     _rideInfo.value = _rideInfo.value.copy(heartbeat = bpm)
                 }
@@ -167,47 +201,17 @@ class BikeForegroundService : LifecycleService() {
 
         // ADD: Listen to the new Engine's GPS stream
         lifecycleScope.launch {
-            trackingEngine.currentLocation.collect { point ->
-                if (point != null) {
-                    val newLoc = Location("AshBikeEngine").apply {
-                        latitude = point.latitude
-                        longitude = point.longitude
-                        altitude = point.altitude?.toDouble() ?: 0.0
-                        time = point.timestamp
-
-                        // Pipe the smooth hardware speed directly to your UI.
-                        // (Defaults to 0f if a specific device/watch can't provide it)
-                        speed = point.speed ?: 0f
-                        point.bearing?.let { bearing = it }
-                    }
-
-                    // --- The UI Coasting Buffer ---
-                    /* Used to coast the speedometer if GPS drops momentarily under trees/bridges
-                    private var lastNonZeroSpeed: Float = 0f
-                    private var timeOfLastNonZeroSpeed: Long = 0L
-                    if (newLoc.speed > 0f) {
-                        // We have a valid Doppler speed. Save it as our anchor.
-                        lastNonZeroSpeed = newLoc.speed
-                        timeOfLastNonZeroSpeed = newLoc.time
-                    } else {
-                        // Hardware speed is 0. Did we stop, or did we lose the satellites?
-                        val timeSinceGoodSpeed = (newLoc.time - timeOfLastNonZeroSpeed) / 1000f
-
-                        if (timeSinceGoodSpeed < 3.0f && lastNonZeroSpeed > 0f) {
-                            // It's been less than 3 seconds. Coast the UI to hide the drop.
-                            newLoc.speed = lastNonZeroSpeed
-                        } else {
-                            // We have been at 0 for over 3 seconds. It's a genuine stop.
-                            lastNonZeroSpeed = 0f
-                        }
-                    }*/
-
-                    // Feed it straight into your existing UI state and DB logic!
-                    updateRideInfo(newLoc)
-                }
-            }
+            trackingEngine.locationUpdates.collect { point -> updateRideInfo(point) }
         }
 
+        lifecycleScope.launch {
+            appSettingsRepository.autoPauseEnabledFlow.collect { enabled ->
+                isAutoPauseEnabled = enabled
+                autoPause.reset()
+                // Nothing would end this pause any more.
+                if (!enabled && isPauseAutomatic) resumeFormalRide()
+            }
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -216,17 +220,20 @@ class BikeForegroundService : LifecycleService() {
             Log.d(TAG, "Received Action: $action")
             when (action) {
                 ACTION_START_RIDE -> startFormalRide()
+                ACTION_PAUSE_RIDE -> pauseFormalRide()
+                ACTION_RESUME_RIDE -> resumeFormalRide()
                 ACTION_STOP_RIDE -> stopAndFinalizeFormalRide()
                 ACTION_RESET_DASHBOARD -> resetDashboardData()
             }
         }
-        return START_STICKY
+        // A restarted service would have no active ride and may not use location from the background.
+        // The saved ride is finalized the next time the app opens instead.
+        return START_NOT_STICKY
     }
 
     override fun onDestroy() {
         super.onDestroy()
         trackingEngine.stopRide()
-        caloriesCalculationJob?.cancel()
         wakeLock?.takeIf { it.isHeld }?.release()
     }
 
@@ -249,39 +256,34 @@ class BikeForegroundService : LifecycleService() {
         }
     }
 
-    private fun updateRideInfo(location: Location) {
-        val speedKph = location.speed * 3.6
+    private fun updateRideInfo(point: LocationPoint) {
         val isFormalRide = _rideInfo.value.rideState == RideState.Riding
         var currentRidePath: List<GpsFix> = emptyList()
 
         // 1. Continuous (Freeride) Calculations
-        continuousMaxSpeedKph = max(continuousMaxSpeedKph, speedKph)
-        val prevLoc = _rideInfo.value.location
-
-        if (prevLoc != null && (prevLoc.latitude != 0.0 || prevLoc.longitude != 0.0)) {
-            val lastLoc = Location("").apply { latitude = prevLoc.latitude; longitude = prevLoc.longitude; altitude = _rideInfo.value.elevation }
-
-            // Guard against GPS bounce while stationary: only add distance if device reports speed > 0.5 m/s (~1.8 km/h)
-            // (Fallback to calculating distance delta over time if the hardware doesn't natively populate hasSpeed())
-            val effectiveSpeed = if (location.hasSpeed()) location.speed else {
-                val timeDeltaSeconds = (location.time - _rideInfo.value.lastGpsUpdateTime) / 1000f
-                if (timeDeltaSeconds > 0f) (location.distanceTo(lastLoc) / timeDeltaSeconds) else 0f
+        val update = distanceTracker.onFix(point, isPaused = isFormalRide && rideClock.isPaused)
+        val speedKph = update.speedMps * 3.6
+        if (isFormalRide && update.accepted) applyAutoPause(update.speedMps, point.timestamp)
+        // The tracker still follows a paused rider, so resuming never adds the distance in between.
+        val isMeasuring = !(isFormalRide && rideClock.isPaused)
+        if (isMeasuring) {
+            continuousMaxSpeedKph = max(continuousMaxSpeedKph, speedKph)
+            continuousDistanceMeters += update.distanceMeters
+            continuousElevationGainMeters += update.climbMeters
+            continuousElevationLossMeters += update.descentMeters
+            if (isFormalRide) {
+                formalRideElevationGainMeters += update.climbMeters
+                formalRideElevationLossMeters += update.descentMeters
             }
-            if (location.accuracy <= MAX_ACCURACY_THRESHOLD_METERS && effectiveSpeed > 0.5f) {
-                val dist = location.distanceTo(lastLoc)
-                if (dist >= MIN_DISTANCE_THRESHOLD_METERS) {
-                    continuousDistanceMeters += dist
-                }
-                if (location.hasAltitude() && lastLoc.hasAltitude()) {
-                    val altChange = location.altitude - lastLoc.altitude
-                    if (altChange > 0) {
-                        continuousElevationGainMeters += altChange
-                        if (isFormalRide) formalRideElevationGainMeters += altChange
-                    } else if (altChange < 0) {
-                        continuousElevationLossMeters += -altChange
-                        if (isFormalRide) formalRideElevationLossMeters += -altChange
-                    }
-                }
+            if (update.accepted) {
+                val calories = calorieCounter.onPoint(
+                    distanceKm = continuousDistanceMeters / 1000f,
+                    speedKmh = speedKph.toFloat(),
+                    weightKg = riderWeightKg,
+                    timestampMs = point.timestamp
+                )
+                continuousCaloriesBurned += calories
+                if (isFormalRide) formalRideCaloriesBurned += calories
             }
         }
 
@@ -294,17 +296,17 @@ class BikeForegroundService : LifecycleService() {
 
         if (isFormalRide) {
             // --- ACTIVE MODE ---
-            formalRideTrackPoints.add(location)
+            if (update.accepted && isMeasuring) recordTrackPoint(point)
 
             val segmentDistMeters = continuousDistanceMeters - formalRideSegmentStartOffsetDistanceMeters
-            val segmentDurationMillis = System.currentTimeMillis() - formalRideSegmentStartTimeMillis
+            val segmentDurationMillis = activeRideMillis()
             val segmentDurationSeconds = segmentDurationMillis / 1000.0
 
             displayDistanceKm = segmentDistMeters / 1000f
-            displayCalories = _rideInfo.value.caloriesBurned
+            displayCalories = formalRideCaloriesBurned.toInt()
             displayDuration = formatDuration(segmentDurationMillis)
 
-            formalRideSegmentMaxSpeedKph = max(formalRideSegmentMaxSpeedKph, speedKph)
+            if (isMeasuring) formalRideSegmentMaxSpeedKph = max(formalRideSegmentMaxSpeedKph, speedKph)
             displayMaxSpeed = formalRideSegmentMaxSpeedKph
 
             // Require at least 30 meters of true movement before computing average speed to prevent GPS noise divide artifacts
@@ -315,9 +317,7 @@ class BikeForegroundService : LifecycleService() {
             }
 
             // Map path for UI
-            currentRidePath = formalRideTrackPoints.map { loc ->
-                GpsFix(loc.latitude, loc.longitude, loc.time, if(loc.hasAltitude()) loc.altitude else null, if(loc.hasSpeed()) loc.speed else null, if(loc.hasAccuracy()) loc.accuracy else null)
-            }
+            currentRidePath = formalRideTrackPoints.toList()
         } else {
             // --- PASSIVE MODE (Freeride) ---
             val sessionDurationMillis = System.currentTimeMillis() - continuousSessionStartTimeMillis
@@ -337,17 +337,17 @@ class BikeForegroundService : LifecycleService() {
 
         // 3. Update State
         val newInfo = _rideInfo.value.copy(
-            location = LatLng(location.latitude, location.longitude),
+            location = LatLng(point.latitude, point.longitude),
             currentSpeed = speedKph,
             averageSpeed = displayAverageSpeed,
             currentTripDistance = displayDistanceKm,
             caloriesBurned = displayCalories,
             rideDuration = displayDuration,
             maxSpeed = displayMaxSpeed,
-            elevation = location.altitude,
+            elevation = point.altitude?.toDouble() ?: _rideInfo.value.elevation,
             elevationGain = if(isFormalRide) formalRideElevationGainMeters else continuousElevationGainMeters,
             elevationLoss = if(isFormalRide) formalRideElevationLossMeters else continuousElevationLossMeters,
-            heading = if (location.hasBearing()) location.bearing else _rideInfo.value.heading,
+            heading = point.bearing ?: _rideInfo.value.heading,
             ridePath = currentRidePath,
 
             // This triggers the LaunchedEffect in your UI to flash the icon.
@@ -363,7 +363,8 @@ class BikeForegroundService : LifecycleService() {
         lifecycleScope.launch { bikeRepository.updateRideInfo(newInfo) } // Update Glass/Repository
 
         if (isFormalRide) {
-            notificationManager.updateNotification(BikeNotificationManager.NOTIFICATION_ID, newInfo)
+            checkpointIfDue()
+            notificationManager.updateNotification(BikeNotificationManager.NOTIFICATION_ID, newInfo, activeRideMillis())
         } else if (wasLocationNull) {
             // Once initial location fix is acquired to dismiss WaitingForGpsScreen, stop location updates until user hits Start
             Log.i(TAG, "Initial GPS fix acquired for WaitingForGpsScreen. Powering down location updates until Start Ride.")
@@ -380,7 +381,13 @@ class BikeForegroundService : LifecycleService() {
         // Reset Formal Counters
         currentFormalRideId = UUID.randomUUID().toString()
         formalRideSegmentStartTimeMillis = System.currentTimeMillis()
+        calorieCounter.reset()
+        rideClock.start(SystemClock.elapsedRealtime())
+        autoPause.reset()
+        isPauseAutomatic = false
         formalRideTrackPoints.clear()
+        distanceTracker.reset()
+        rideRecorder = RideRecorder(repo)
         formalRideSegmentStartOffsetDistanceMeters = continuousDistanceMeters
         formalRideSegmentMaxSpeedKph = 0.0
         formalRideCaloriesBurned = 0f
@@ -389,6 +396,7 @@ class BikeForegroundService : LifecycleService() {
 
         val newState = _rideInfo.value.copy(
             rideState = RideState.Riding,
+            isPaused = false,
             currentTripDistance = 0f,
             caloriesBurned = 0,
             rideDuration = "00:00",
@@ -399,69 +407,176 @@ class BikeForegroundService : LifecycleService() {
         _rideInfo.value = newState
         lifecycleScope.launch { bikeRepository.updateRideInfo(newState) }
 
+        checkpointRide()
+
         // Start Notification & High Accuracy GPS
-        startForeground(BikeNotificationManager.NOTIFICATION_ID, notificationManager.buildNotification(newState))
+        ServiceCompat.startForeground(
+            this,
+            BikeNotificationManager.NOTIFICATION_ID,
+            notificationManager.buildNotification(newState, activeRideMillis()),
+            permittedForegroundTypes()
+        )
 
         lifecycleScope.launch {
             val level = currentEnergyLevelState.first()
             startLocationUpdates(level.activeRideIntervalMillis, level.activeRideMinUpdateIntervalMillis, appSettingsRepository.longRideEnabledFlow.first())
         }
 
-        startOrRestartCalorieCalculation()
     }
 
-    private fun stopAndFinalizeFormalRide() {
-        val rideId = currentFormalRideId
-        if (_rideInfo.value.rideState != RideState.Riding || rideId == null) return
+    private fun activeRideMillis() = rideClock.activeMillis(SystemClock.elapsedRealtime())
 
-        Log.i(TAG, "Stopping Active Ride: $rideId")
+    private fun pauseFormalRide(
+        at: Long = SystemClock.elapsedRealtime(),
+        automatic: Boolean = false
+    ) {
+        if (_rideInfo.value.rideState != RideState.Riding || rideClock.isPaused) return
+        rideClock.pause(at)
+        isPauseAutomatic = automatic
+        onPauseChanged()
+        checkpointRide()
+    }
 
-        // 1. Prepare Data
-        val finalDist = continuousDistanceMeters - formalRideSegmentStartOffsetDistanceMeters
-        val duration = System.currentTimeMillis() - formalRideSegmentStartTimeMillis
-        // TODO: This might need to checked
-        val avgSpeed = if (duration > 0 && finalDist > 0) (finalDist / (duration/1000.0)) * 3.6 else 0.0
+    private fun resumeFormalRide(at: Long = SystemClock.elapsedRealtime()) {
+        if (_rideInfo.value.rideState != RideState.Riding || !rideClock.isPaused) return
+        rideClock.resume(at)
+        isPauseAutomatic = false
+        autoPause.reset()
+        // Starting afresh keeps the paused time out of the calorie estimate.
+        calorieCounter.reset()
+        onPauseChanged()
+    }
 
-        val rideEntity = BikeRideEntity(
+    private fun onPauseChanged() {
+        val info = _rideInfo.value.copy(
+            isPaused = rideClock.isPaused,
+            rideDuration = formatDuration(activeRideMillis())
+        )
+        _rideInfo.value = info
+        lifecycleScope.launch { bikeRepository.updateRideInfo(info) }
+        notificationManager.updateNotification(BikeNotificationManager.NOTIFICATION_ID, info, activeRideMillis())
+    }
+
+    private fun applyAutoPause(speedMps: Float, fixTimeMs: Long) {
+        if (!isAutoPauseEnabled) return
+        when (val event = autoPause.onSpeed(speedMps, fixTimeMs)) {
+            is AutoPauseDetector.Event.Stopped -> pauseFormalRide(toElapsedRealtime(event.sinceMs), automatic = true)
+            AutoPauseDetector.Event.Moving -> if (isPauseAutomatic) resumeFormalRide(toElapsedRealtime(fixTimeMs))
+            null -> Unit
+        }
+    }
+
+    /** Fixes carry wall-clock time and can arrive in batches, well after they were measured. */
+    private fun toElapsedRealtime(wallTimeMs: Long): Long {
+        val age = (System.currentTimeMillis() - wallTimeMs).coerceAtLeast(0L)
+        return SystemClock.elapsedRealtime() - age
+    }
+
+    private fun recordTrackPoint(point: LocationPoint) {
+        val rideId = currentFormalRideId ?: return
+        formalRideTrackPoints.add(
+            GpsFix(point.latitude, point.longitude, point.timestamp, point.altitude?.toDouble(), point.speed, point.accuracy)
+        )
+        rideRecorder?.addPoint(point.toLocationEntity(rideId))
+    }
+
+    private fun checkpointIfDue() {
+        val recorder = rideRecorder ?: return
+        val elapsed = SystemClock.elapsedRealtime() - lastCheckpointMillis
+        if (recorder.pendingCount >= CHECKPOINT_POINTS || elapsed >= CHECKPOINT_INTERVAL_MS) {
+            checkpointRide()
+        }
+    }
+
+    /** Saves progress so an interrupted ride loses seconds, not everything. */
+    private fun checkpointRide() {
+        val recorder = rideRecorder ?: return
+        val ride = buildRideEntity(currentFormalRideId ?: return)
+        lastCheckpointMillis = SystemClock.elapsedRealtime()
+        lifecycleScope.launch {
+            try {
+                recorder.checkpoint(ride)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Checkpoint failed; points stay queued for the next one", e)
+            }
+        }
+    }
+
+    private fun buildRideEntity(rideId: String): BikeRideEntity {
+        val endTime = System.currentTimeMillis()
+        val distance = continuousDistanceMeters - formalRideSegmentStartOffsetDistanceMeters
+        val duration = activeRideMillis()
+        val avgSpeed = if (duration > 0 && distance > 0) (distance / (duration / 1000.0)) * 3.6 else 0.0
+        val first = formalRideTrackPoints.firstOrNull()
+        val last = formalRideTrackPoints.lastOrNull()
+
+        return BikeRideEntity(
             rideId = rideId,
             startTime = formalRideSegmentStartTimeMillis,
-            endTime = System.currentTimeMillis(),
-            totalDistance = finalDist,
+            endTime = endTime,
+            totalDistance = distance,
             averageSpeed = avgSpeed.toFloat(),
             maxSpeed = formalRideSegmentMaxSpeedKph.toFloat(),
-            startLat = formalRideTrackPoints.firstOrNull()?.latitude ?: 0.0,
-            startLng = formalRideTrackPoints.firstOrNull()?.longitude ?: 0.0,
-            endLat = formalRideTrackPoints.lastOrNull()?.latitude ?: 0.0,
-            endLng = formalRideTrackPoints.lastOrNull()?.longitude ?: 0.0,
+            startLat = first?.lat ?: 0.0,
+            startLng = first?.lng ?: 0.0,
+            endLat = last?.lat ?: 0.0,
+            endLng = last?.lng ?: 0.0,
             elevationGain = formalRideElevationGainMeters.toFloat(),
             elevationLoss = formalRideElevationLossMeters.toFloat(),
             caloriesBurned = formalRideCaloriesBurned.toInt(),
             isHealthDataSynced = false,
             weatherCondition = _rideInfo.value.bikeWeatherInfo?.conditionDescription
         )
+    }
 
-        val locEntities = formalRideTrackPoints.map { loc ->
+    /**
+     * The types this app declares, minus `health` when no health permission is granted. Android
+     * throws if a type is started without one, and heart rate is optional on the watch.
+     */
+    private fun permittedForegroundTypes(): Int {
+        val declared = packageManager.getServiceInfo(ComponentName(this, javaClass), 0).foregroundServiceType
+        val hasHealthPermission = listOf(
+            Manifest.permission.BODY_SENSORS,
+            Manifest.permission.ACTIVITY_RECOGNITION,
+            "android.permission.health.READ_HEART_RATE"
+        ).any { ContextCompat.checkSelfPermission(this, it) == PackageManager.PERMISSION_GRANTED }
+        return if (hasHealthPermission) declared
+        else declared and ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH.inv()
+    }
+
+    private fun stopAndFinalizeFormalRide() {
+        val rideId = currentFormalRideId
+        val recorder = rideRecorder
+        if (_rideInfo.value.rideState != RideState.Riding || rideId == null || recorder == null) return
+
+        Log.i(TAG, "Stopping Active Ride: $rideId")
+
+        val rideEntity = buildRideEntity(rideId)
+        val locEntities = formalRideTrackPoints.map { fix ->
             RideLocationEntity(
-                // id is skipped (defaults to 0, auto-generated by Room)
                 rideId = rideId,
-                timestamp = loc.time,
-                lat = loc.latitude,
-                lng = loc.longitude,
-                // Handle nullable Float? properly
-                elevation = if (loc.hasAltitude()) loc.altitude.toFloat() else null
+                timestamp = fix.timeMs,
+                lat = fix.lat,
+                lng = fix.lng,
+                elevation = fix.altitude?.toFloat()
             )
         }
+        // Later fixes and repeated taps on Stop no longer belong to this ride.
+        currentFormalRideId = null
+        rideRecorder = null
+
         lifecycleScope.launch {
-            // 2. Save DB
-            withContext(Dispatchers.IO) {
-                repo.insertRideWithLocations(rideEntity, locEntities)
+            withContext(NonCancellable) {
+                try {
+                    recorder.finish(rideEntity)
+                    // On the watch this sends the ride to the phone. On the phone it does nothing.
+                    withContext(Dispatchers.IO) { syncEngine.syncCompletedRide(rideEntity, locEntities) }
+                } catch (e: Exception) {
+                    Log.e(TAG, "Final save failed; the last checkpoint will be recovered next launch", e)
+                }
             }
-            // 2. Beam it!
-            // (On the watch, this fires over Bluetooth. On the phone, it does nothing).
-            withContext(Dispatchers.IO) {
-                syncEngine.syncCompletedRide(rideEntity, locEntities)
-            }
-            // 3. ✅ IMMEDIATE RESET (Stop + Zero)
             resetDashboardData()
         }
     }
@@ -478,6 +593,8 @@ class BikeForegroundService : LifecycleService() {
         continuousElevationLossMeters = 0.0
 
         formalRideTrackPoints.clear()
+        distanceTracker.reset()
+        calorieCounter.reset()
 
         // 2. Stop Foreground / Release WakeLock
         stopForeground(STOP_FOREGROUND_REMOVE)
@@ -489,6 +606,7 @@ class BikeForegroundService : LifecycleService() {
         val resetState = getInitialRideInfo().copy(
             rideState = RideState.NotStarted,
             location = _rideInfo.value.location,
+            elevation = _rideInfo.value.elevation,
             isBikeConnected = _rideInfo.value.isBikeConnected,
             heartbeat = _rideInfo.value.heartbeat,
             ridePath = emptyList()
@@ -499,35 +617,9 @@ class BikeForegroundService : LifecycleService() {
 
         // 4. Power Down the Tracking Engine entirely
         trackingEngine.stopRide()
-        caloriesCalculationJob?.cancel()
     }
 
     // --- Helpers ---
-
-    private fun startOrRestartCalorieCalculation() {
-        caloriesCalculationJob?.cancel()
-
-        // Always use continuous distance, because delta distance is all that matters
-        val distanceFlow = _rideInfo.map { continuousDistanceMeters / 1000f }.distinctUntilChanged()
-        val speedFlow = _rideInfo.map { it.currentSpeed.toFloat() }.distinctUntilChanged()
-
-        caloriesCalculationJob = lifecycleScope.launch {
-            calculateCaloriesUseCase(distanceFlow, speedFlow, userStatsFlow).collect { deltaCal ->
-                // Accumulate to the session total
-                continuousCaloriesBurned += deltaCal
-
-                if (_rideInfo.value.rideState == RideState.Riding) {
-                    // Accumulate to the formal ride
-                    formalRideCaloriesBurned += deltaCal
-                    // Update UI with formal ride calories
-                    _rideInfo.value = _rideInfo.value.copy(caloriesBurned = formalRideCaloriesBurned.toInt())
-                } else {
-                    // Update UI with continuous calories
-                    _rideInfo.value = _rideInfo.value.copy(caloriesBurned = continuousCaloriesBurned.toInt())
-                }
-            }
-        }
-    }
 
     private fun formatDuration(millis: Long): String {
         val s = (millis / 1000) % 60
@@ -550,11 +642,14 @@ class BikeForegroundService : LifecycleService() {
         const val TAG = "BikeForegroundService"
         private const val PKG_PREFIX = "com.zoewave.probase.ashbike.features.main.service."
         const val ACTION_START_RIDE = PKG_PREFIX + "action.START_RIDE"
+        const val ACTION_PAUSE_RIDE = PKG_PREFIX + "action.PAUSE_RIDE"
+        const val ACTION_RESUME_RIDE = PKG_PREFIX + "action.RESUME_RIDE"
         const val ACTION_STOP_RIDE = PKG_PREFIX + "action.STOP_RIDE"
         const val ACTION_RESET_DASHBOARD = PKG_PREFIX + "action.RESET_DASHBOARD"
 
-        private const val MAX_ACCURACY_THRESHOLD_METERS = 30f
-        private const val MIN_DISTANCE_THRESHOLD_METERS = 5f
+        private const val CHECKPOINT_POINTS = 10
+        private const val CHECKPOINT_INTERVAL_MS = 15_000L
+        private const val DEFAULT_WEIGHT_KG = 70f
         private const val MIN_ALLOWED_GPS_INTERVAL_MS = 1000L
 
         private const val MIN_TIME_FOR_AVG_SPEED_SECONDS = 5
@@ -570,3 +665,11 @@ class BikeForegroundService : LifecycleService() {
         )
     }
 }
+
+private fun LocationPoint.toLocationEntity(rideId: String) = RideLocationEntity(
+    rideId = rideId,
+    timestamp = timestamp,
+    lat = latitude,
+    lng = longitude,
+    elevation = altitude
+)

@@ -14,11 +14,22 @@ import androidx.wear.watchface.complications.data.SmallImageComplicationData
 import androidx.wear.watchface.complications.data.SmallImageType
 import androidx.wear.watchface.complications.datasource.ComplicationRequest
 import androidx.wear.watchface.complications.datasource.SuspendingComplicationDataSourceService
+import com.zoewave.ashbike.model.bike.UnitSystem
+import com.zoewave.probase.ashbike.database.BikeRideRepo
+import com.zoewave.probase.ashbike.database.repository.AppSettingsRepository
 import com.zoewave.probase.ashbike.wear.MainActivity
 import com.zoewave.probase.ashbike.wear.R
+import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.flow.first
+import java.util.Locale
+import javax.inject.Inject
 
 
+@AndroidEntryPoint
 class AshBikeComplicationService : SuspendingComplicationDataSourceService() {
+
+    @Inject lateinit var repo: BikeRideRepo
+    @Inject lateinit var settings: AppSettingsRepository
 
     override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationData? {
         // 1. Prepare the Click Action (Open App)
@@ -30,17 +41,22 @@ class AshBikeComplicationService : SuspendingComplicationDataSourceService() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 
-        // 2. Mock Data (Later, inject your Repository here to get "Last Ride")
-        val distance = "12.4"
-        val unit = "km"
+        // 2. The most recent finished ride, if there is one
+        val units = UnitSystem.fromSetting(settings.unitsFlow.first())
+        val distance = repo.getAllRides().first().firstOrNull()
+            ?.let { String.format(Locale.getDefault(), "%.1f", units.distance(it.totalDistance)) }
+        val unit = units.distanceLabel
+        val description = distance
+            ?.let { getString(R.string.applications_ashbike_apps_wear_last_ride_distance, it, unit) }
+            ?: getString(R.string.applications_ashbike_apps_wear_no_rides)
 
         // 3. Return the correct template based on what the Watch Face asks for
         return when (request.complicationType) {
 
-            // A. SHORT TEXT (The small circles) -> Shows "12.4"
+            // A. SHORT TEXT (The small circles)
             ComplicationType.SHORT_TEXT -> ShortTextComplicationData.Builder(
-                text = PlainComplicationText.Builder(distance).build(),
-                contentDescription = PlainComplicationText.Builder("Last Ride Distance").build()
+                text = PlainComplicationText.Builder(distance ?: "--").build(),
+                contentDescription = PlainComplicationText.Builder(description).build()
             )
                 .setTitle(PlainComplicationText.Builder(unit).build()) // Shows "km" above/below
                 .setMonochromaticImage(
@@ -51,10 +67,10 @@ class AshBikeComplicationService : SuspendingComplicationDataSourceService() {
                 .setTapAction(pendingIntent)
                 .build()
 
-            // B. LONG TEXT (The wide bars) -> Shows "Last Ride: 12.4 km"
+            // B. LONG TEXT (The wide bars)
             ComplicationType.LONG_TEXT -> LongTextComplicationData.Builder(
-                text = PlainComplicationText.Builder("Last Ride: $distance $unit").build(),
-                contentDescription = PlainComplicationText.Builder("Last Ride Stat").build()
+                text = PlainComplicationText.Builder(description).build(),
+                contentDescription = PlainComplicationText.Builder(description).build()
             )
                 .setMonochromaticImage(
                     MonochromaticImage.Builder(

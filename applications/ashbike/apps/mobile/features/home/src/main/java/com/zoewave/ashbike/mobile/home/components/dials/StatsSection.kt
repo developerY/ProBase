@@ -9,12 +9,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.BatteryUnknown
 import androidx.compose.material.icons.filled.ElectricBike
-import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -48,30 +46,9 @@ fun StatsSection(
         if (isBikeComputerOn) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
 
     val currentStats: List<StatItem> = when (sectionType) {
+        // Heart rate returns here once the phone can read a sensor.
         StatsSectionType.HEALTH -> {
-            // --- DYNAMIC HEART RATE COLOR LOGIC ---
-            val hr = bikeData.heartbeat
-            val heartRateColor = if (hr != null && isBikeComputerOn) {
-                when {
-                    hr < 100 -> Color(0xFF4CAF50) // Green (Warm up)
-                    hr < 130 -> Color(0xFFFFC107) // Yellow (Fat Burn)
-                    hr < 160 -> Color(0xFFFF9800) // Orange (Cardio)
-                    else -> Color(0xFFF44336)     // Red (Peak)
-                }
-            } else {
-                // Fallback if null or bike computer is off
-                if (isBikeComputerOn) Color.Gray else null
-            }
-            // --------------------------------------
-
             listOf(
-                StatItem(
-                    icon = Icons.Filled.Favorite,
-                    label = stringResource(R.string.applications_ashbike_apps_mobile_features_home_feature_main_label_heart_rate),
-                    value = if (hr != null) "$hr bpm" else "-- bpm",
-                    // Apply dynamic color here
-                    activeColor = heartRateColor
-                ),
                 StatItem(
                     icon = Icons.Filled.LocalFireDepartment,
                     label = stringResource(R.string.applications_ashbike_apps_mobile_features_home_feature_main_label_calories),

@@ -19,14 +19,19 @@ import androidx.compose.material.icons.filled.DirectionsBike
 import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.material.Button
 import androidx.wear.compose.material.ButtonDefaults
@@ -43,7 +48,7 @@ data class WeatherState(
     val condition: String,       // e.g., "Sunny", "Cloudy", "Rain"
     val temperature: Int,
     val windSpeed: Float,
-    val humidity: Int,
+    val humidity: Int?,
     val isMetric: Boolean = true // To toggle between C/kmh and F/mph
 )
 
@@ -51,8 +56,26 @@ data class WeatherState(
 // 2. The Main Screen
 // ==========================================
 @Composable
+fun WeatherRoute(
+    onRideStarted: () -> Unit,
+    viewModel: WeatherViewModel = hiltViewModel()
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { viewModel.load() }
+    PreRideWeatherScreen(
+        state = state,
+        onRetryClick = viewModel::load,
+        onStartRideClick = {
+            viewModel.startRide()
+            onRideStarted()
+        }
+    )
+}
+
+@Composable
 fun PreRideWeatherScreen(
-    weather: WeatherState?,
+    state: WeatherUiState,
+    onRetryClick: () -> Unit,
     onStartRideClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -61,8 +84,29 @@ fun PreRideWeatherScreen(
         contentPadding = PaddingValues(top = 24.dp, bottom = 32.dp, start = 16.dp, end = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        val weather = (state as? WeatherUiState.Ready)?.weather
         if (weather == null) {
-            item { Text(stringResource(RidesR.applications_ashbike_apps_wear_features_rides_fetching_weather), color = Color.Gray) }
+            item {
+                Text(
+                    text = stringResource(
+                        when (state) {
+                            WeatherUiState.NoLocation -> RidesR.applications_ashbike_apps_wear_features_rides_weather_no_location
+                            WeatherUiState.Unavailable -> RidesR.applications_ashbike_apps_wear_features_rides_weather_unavailable
+                            else -> RidesR.applications_ashbike_apps_wear_features_rides_fetching_weather
+                        }
+                    ),
+                    color = Color.LightGray,
+                    textAlign = TextAlign.Center
+                )
+            }
+            if (state != WeatherUiState.Loading) {
+                item {
+                    Button(onClick = onRetryClick, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(RidesR.applications_ashbike_apps_wear_features_rides_try_again))
+                    }
+                }
+            }
+            item { WeatherSource() }
             return@ScalingLazyColumn
         }
 
@@ -113,7 +157,7 @@ fun PreRideWeatherScreen(
                 )
 
                 // Humidity Widget
-                WeatherSubMetric(
+                if (weather.humidity != null) WeatherSubMetric(
                     icon = Icons.Default.WaterDrop,
                     value = "${weather.humidity}%",
                     label = stringResource(RidesR.applications_ashbike_apps_wear_features_rides_humid_label),
@@ -136,7 +180,18 @@ fun PreRideWeatherScreen(
                 }
             }
         }
+        item { WeatherSource() }
     }
+}
+
+@Composable
+private fun WeatherSource() {
+    Text(
+        text = stringResource(RidesR.applications_ashbike_apps_wear_features_rides_weather_source),
+        style = MaterialTheme.typography.caption3,
+        color = Color.Gray,
+        textAlign = TextAlign.Center
+    )
 }
 
 // Helper Composable for the small bottom metrics
@@ -154,7 +209,7 @@ private fun WeatherSubMetric(icon: ImageVector, value: String, label: String, ic
 private fun getWeatherIconAndColor(condition: String): Pair<ImageVector, Color> {
     return when (condition.lowercase()) {
         "sunny", "clear" -> Pair(Icons.Default.WbSunny, Color(0xFFFFEB3B)) // Yellow
-        "rain", "showers" -> Pair(Icons.Default.WaterDrop, Color(0xFF2196F3)) // Blue
+        "rain", "showers", "drizzle", "thunderstorm" -> Pair(Icons.Default.WaterDrop, Color(0xFF2196F3)) // Blue
         else -> Pair(Icons.Default.Cloud, Color(0xFFB0BEC5)) // Gray Cloud
     }
 }
@@ -173,7 +228,8 @@ private fun getWeatherIconAndColor(condition: String): Pair<ImageVector, Color> 
 fun PreRideWeatherScreenPreviewSunny() {
     MaterialTheme {
         PreRideWeatherScreen(
-            weather = WeatherState("Sunny", 22, 14f, 45, true),
+            state = WeatherUiState.Ready(WeatherState("Sunny", 22, 14f, 45, true)),
+            onRetryClick = {},
             onStartRideClick = {}
         )
     }

@@ -28,16 +28,20 @@ import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
 import androidx.wear.tooling.preview.devices.WearDevices
 import com.zoewave.ashbike.model.bike.LocationPoint
+import com.zoewave.ashbike.model.bike.UnitSystem
+import com.zoewave.probase.ashbike.wear.features.rides.ui.maps.RoutePlot
+import com.zoewave.probase.ashbike.wear.features.rides.ui.maps.thinnedTo
 import com.zoewave.ashbike.wear.rides.R.string as RidesR
 
 @Composable
 fun ElevationProfileScreen(
     locations: List<LocationPoint>,
+    units: UnitSystem,
     modifier: Modifier = Modifier
 ) {
     // Filter out any GPS points that failed to register an altitude
     val validPoints = remember(locations) {
-        locations.filter { it.altitude != null }
+        locations.filter { it.altitude != null }.thinnedTo(RoutePlot.MAX_POINTS)
     }
 
     Box(
@@ -86,11 +90,11 @@ fun ElevationProfileScreen(
             ) {
                 Column(horizontalAlignment = Alignment.Start) {
                     Text(stringResource(RidesR.applications_ashbike_apps_wear_features_rides_min_label), style = MaterialTheme.typography.caption3, color = Color.Gray)
-                    Text(stringResource(RidesR.applications_ashbike_apps_wear_features_rides_elevation_meters_format, minAlt.toInt()), style = MaterialTheme.typography.caption2, color = Color.White)
+                    Text(stringResource(RidesR.applications_ashbike_apps_wear_features_rides_whole_value_with_unit, units.elevation(minAlt), units.elevationLabel), style = MaterialTheme.typography.caption2, color = Color.White)
                 }
                 Column(horizontalAlignment = Alignment.End) {
                     Text(stringResource(RidesR.applications_ashbike_apps_wear_features_rides_max_label), style = MaterialTheme.typography.caption3, color = Color.Gray)
-                    Text(stringResource(RidesR.applications_ashbike_apps_wear_features_rides_elevation_meters_format, maxAlt.toInt()), style = MaterialTheme.typography.caption2, color = Color.White)
+                    Text(stringResource(RidesR.applications_ashbike_apps_wear_features_rides_whole_value_with_unit, units.elevation(maxAlt), units.elevationLabel), style = MaterialTheme.typography.caption2, color = Color.White)
                 }
             }
             Spacer(modifier = Modifier.height(16.dp))
@@ -191,6 +195,6 @@ fun ElevationProfileScreenPreview() {
     )
 
     MaterialTheme {
-        ElevationProfileScreen(locations = dummyPoints)
+        ElevationProfileScreen(locations = dummyPoints, units = UnitSystem.METRIC)
     }
 }

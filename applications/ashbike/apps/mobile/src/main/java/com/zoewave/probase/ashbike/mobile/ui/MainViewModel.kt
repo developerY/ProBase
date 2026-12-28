@@ -39,8 +39,6 @@ class MainViewModel @Inject constructor(
         savedStateHandle.get<AshBikeDestination>("dest") ?: AshBikeDestination.Home
     )
 
-    private val _hasPermission = MutableStateFlow(false)
-
     // Simulate data from repositories
     // We observe the EXACT same flow that SettingsViewModel updates.
     // If 'profileReviewedOrSavedFlow' is true, the badge is HIDDEN (false).
@@ -51,13 +49,11 @@ class MainViewModel @Inject constructor(
     // 2. Combine all sources into one UiState
     val uiState: StateFlow<MainUiState> = combine(
         _destination,
-        _hasPermission,
         _showSettingsBadge,
         _unsyncedCount
-    ) { dest, perm, badge, count ->
+    ) { dest, badge, count ->
         MainUiState(
             currentDestination = dest,
-            hasLocationPermission = perm,
             showSettingsBadge = badge,
             unsyncedRidesCount = count
         )
@@ -71,9 +67,6 @@ class MainViewModel @Inject constructor(
         when (event) {
             is MainUiEvent.OnTabSelected -> {
                 updateDestination(event.destination)
-            }
-            is MainUiEvent.OnPermissionResult -> {
-                _hasPermission.update { event.isGranted }
             }
             is MainUiEvent.OnBackPressed -> {
                 // Logic: If not on Home, go Home.

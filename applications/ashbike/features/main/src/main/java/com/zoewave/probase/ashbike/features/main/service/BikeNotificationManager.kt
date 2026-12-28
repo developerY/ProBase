@@ -14,7 +14,10 @@ import com.zoewave.probase.ashbike.features.main.R
 /**
  * Handles the creation and updates of the Foreground Service Notification.
  */
-class BikeNotificationManager(private val context: Context) {
+class BikeNotificationManager(
+    private val context: Context,
+    private val extender: RideNotificationExtender? = null
+) {
 
     private val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
@@ -22,7 +25,7 @@ class BikeNotificationManager(private val context: Context) {
         createNotificationChannel()
     }
 
-    fun buildNotification(rideState: BikeRideInfo): Notification {
+    fun buildNotification(rideState: BikeRideInfo, activeMillis: Long): Notification {
         val pendingIntent = getContentIntent()
 
         val currentSpeedFormatted = String.format("%.1f", rideState.currentSpeed)
@@ -32,18 +35,19 @@ class BikeNotificationManager(private val context: Context) {
         val notificationText = "Speed: $currentSpeedFormatted km/h  •  Dist: $currentDistanceFormatted km"
 
         return NotificationCompat.Builder(context, NOTIFICATION_CHANNEL_ID)
-            .setContentTitle("AshBike Active")
+            .setContentTitle(if (rideState.isPaused) "AshBike Paused" else "AshBike Active")
             .setContentText(notificationText)
             .setSmallIcon(R.drawable.ic_bike) // Ensure this icon exists
             .setContentIntent(pendingIntent)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+            .also { extender?.extend(it, NOTIFICATION_ID, rideState, activeMillis) }
             .build()
     }
 
-    fun updateNotification(notificationId: Int, rideState: BikeRideInfo) {
-        notificationManager.notify(notificationId, buildNotification(rideState))
+    fun updateNotification(notificationId: Int, rideState: BikeRideInfo, activeMillis: Long) {
+        notificationManager.notify(notificationId, buildNotification(rideState, activeMillis))
     }
 
     fun cancel(notificationId: Int) {

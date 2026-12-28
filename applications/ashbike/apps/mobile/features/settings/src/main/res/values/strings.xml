@@ -8,10 +8,6 @@
 
     <string name="applications_ashbike_apps_mobile_features_settings_settings_card_title_theme">Theme</string>
     <string name="applications_ashbike_apps_mobile_features_settings_settings_dark_mode_label">Dark Mode</string>
-    <string name="applications_ashbike_apps_mobile_features_settings_settings_notifications_label">Notifications</string>
-    <string name="applications_ashbike_apps_mobile_features_settings_settings_units_label">Units</string>
-    <string name="applications_ashbike_apps_mobile_features_settings_settings_units_metric">Metric</string>
-    <string name="applications_ashbike_apps_mobile_features_settings_settings_units_imperial">Imperial</string>
     <string name="applications_ashbike_apps_mobile_features_settings_settings_about_title">About</string>
     <string name="applications_ashbike_apps_mobile_features_settings_settings_nfc_title">NFC</string>
     <string name="applications_ashbike_apps_mobile_features_settings_settings_qr_scanner_title">QR Scanner</string>
@@ -47,6 +43,7 @@
     <string name="applications_ashbike_apps_mobile_features_settings_settings_build_number_value_text">1</string>
     <string name="applications_ashbike_apps_mobile_features_settings_settings_about_info_visit_text">For more information, visit our website:</string>
     <string name="applications_ashbike_apps_mobile_features_settings_settings_about_website_url">www.AshBike.com</string>
+    <string name="applications_ashbike_apps_mobile_features_settings_settings_about_privacy_policy">Privacy Policy</string>
     <string name="applications_ashbike_apps_mobile_features_settings_settings_profile_bike_info_details">Bike Battery: %1$s | Last Ride: %2$s</string>
     <string name="applications_ashbike_apps_mobile_features_settings_profile_incomplete_warning">Please update your height and weight.</string>
     <string name="applications_ashbike_apps_mobile_features_settings_profile_person_icon_cd">Profile</string>

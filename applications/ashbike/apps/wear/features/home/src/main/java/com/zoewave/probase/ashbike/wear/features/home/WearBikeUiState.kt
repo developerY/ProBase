@@ -1,14 +1,22 @@
 package com.zoewave.probase.ashbike.wear.features.home
 
-// 1. Define the UI State exactly as the Compose screen needs it
-// 1. Add the new hardware data to your UI State
+import com.zoewave.ashbike.model.bike.UnitSystem
+
+/** Everything here is metric; [units] decides how the screen shows it. */
 data class WearBikeUiState(
-    val currentSpeed: Float = 0f,
-    val maxSpeed: Float = 40f,
+    val speedKmh: Float = 0f,
     val distanceMeters: Float = 0f,
+    val duration: String = "00:00",
     val heartRate: Int = 0,
     val calories: Int = 0,
-    val elevation: Double = 0.0,      // ✅ NEW: Current Altitude
-    val elevationGain: Double = 0.0,  // ✅ NEW: Total Climbed
-    val isTracking: Boolean = false
+    val status: RideStatus = RideStatus.Idle,
+    val units: UnitSystem = UnitSystem.METRIC
 )
+
+enum class RideStatus {
+    Idle,
+    /** Recording, but no usable GPS point has arrived yet. */
+    AcquiringGps,
+    Riding,
+    Paused
+}

@@ -49,4 +49,9 @@ data class BikeRideEntity(
     val startLng: Double,
     val endLat: Double,
     val endLng: Double
-)
+) {
+    companion object {
+        /** [endTime] of a ride that is still being recorded. List queries hide these rows. */
+        const val IN_PROGRESS = 0L
+    }
+}

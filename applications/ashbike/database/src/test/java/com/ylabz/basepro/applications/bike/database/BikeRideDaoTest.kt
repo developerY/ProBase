@@ -92,6 +92,47 @@ class BikeRideDaoTest {
         assertNull(fetched)
     }
 
+    @Test
+    fun `saving progress repeatedly keeps earlier points`() = runTest {
+        val active = createTestRide("active").copy(endTime = BikeRideEntity.IN_PROGRESS)
+        dao.saveRideProgress(active, listOf(point("active", 1000L)))
+        dao.saveRideProgress(active.copy(totalDistance = 99f), listOf(point("active", 2000L)))
+
+        val saved = dao.getInterruptedRides(startedBefore = 5000L).single()
+        assertEquals(99f, saved.bikeRideEnt.totalDistance)
+        assertEquals(listOf(1000L, 2000L), saved.locations.map { it.timestamp })
+    }
+
+    @Test
+    fun `active ride is hidden and survives delete all until finished`() = runTest {
+        val active = createTestRide("active").copy(endTime = BikeRideEntity.IN_PROGRESS)
+        dao.saveRideProgress(active, listOf(point("active", 1000L)))
+        dao.insertRide(createTestRide("done"))
+
+        assertEquals(listOf("done"), dao.getAllRidesBasic().first().map { it.rideId })
+        assertEquals(listOf("done"), dao.getAllRidesWithLocations().first().map { it.bikeRideEnt.rideId })
+        assertEquals(1, dao.getUnsyncedRidesCount().first())
+
+        dao.deleteAllBikeRides()
+        dao.saveRideProgress(active.copy(endTime = 3000L), emptyList())
+
+        val finished = dao.getAllRidesWithLocations().first().single()
+        assertEquals("active", finished.bikeRideEnt.rideId)
+        assertEquals(1, finished.locations.size)
+    }
+
+    @Test
+    fun `interrupted rides exclude finished and newly started rides`() = runTest {
+        dao.insertRide(createTestRide("done"))
+        dao.insertRide(createTestRide("old").copy(endTime = BikeRideEntity.IN_PROGRESS))
+        dao.insertRide(createTestRide("new").copy(startTime = 9000L, endTime = BikeRideEntity.IN_PROGRESS))
+
+        assertEquals(listOf("old"), dao.getInterruptedRides(5000L).map { it.bikeRideEnt.rideId })
+    }
+
+    private fun point(rideId: String, time: Long) =
+        RideLocationEntity(rideId = rideId, timestamp = time, lat = 10.0, lng = 20.0)
+
     private fun createTestRide(id: String) = BikeRideEntity(
         rideId = id,
         startTime = 1000L,

@@ -19,10 +19,13 @@ The AshBike project consists of multiple app entry points (`:applications:ashbik
 Debug builds work out of the box. Simply select the `apps.mobile` or `apps.wear` run configuration in Android Studio and click **Run**.
 
 ### Release Builds
-We enforce signed release builds for production readiness. For local release testing, the build script automatically falls back to your local `debug.keystore` if production signing keys are omitted from environment variables. 
-To build a release bundle locally:
+Packaging a release fails unless the upload key is configured. See [signing setup](release/DEPLOYMENT_PLAY_STORE.md#32-configure-signing). Android Studio's signed bundle wizard also works.
 ```bash
 ./gradlew :applications:ashbike:apps:mobile:bundleRelease
+```
+To test a release build locally without the upload key, sign it with your debug key. Google Play rejects these builds.
+```bash
+./gradlew :applications:ashbike:apps:mobile:assembleRelease -PashbikeLocalRelease=true
 ```
 
 ## 🧪 Running Unit Tests

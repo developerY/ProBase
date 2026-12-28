@@ -7,6 +7,7 @@ import androidx.health.services.client.MeasureCallback
 import androidx.health.services.client.data.Availability
 import androidx.health.services.client.data.DataPointContainer
 import androidx.health.services.client.data.DataType
+import androidx.health.services.client.data.DataTypeAvailability
 import androidx.health.services.client.data.DeltaDataType
 import androidx.health.services.client.unregisterMeasureCallback
 import com.zoewave.probase.core.data.repository.sensor.heart.HeartRateRepository
@@ -39,7 +40,10 @@ class WearHealthHeartRateRepository @Inject constructor(
 
         val callback = object : MeasureCallback {
             override fun onAvailabilityChanged(dataType: DeltaDataType<*, *>, availability: Availability) {
-                // Handle sensor availability changes (e.g. ACQUIRING vs ACQUIRED)
+                // Off the wrist, the last reading would otherwise stay on screen. 0 means "no reading".
+                if (availability == DataTypeAvailability.UNAVAILABLE ||
+                    availability == DataTypeAvailability.UNAVAILABLE_DEVICE_OFF_BODY
+                ) trySend(0)
             }
 
             override fun onDataReceived(data: DataPointContainer) {

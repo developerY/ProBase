@@ -294,7 +294,8 @@ if [[ "$RUN_GRADLE" -eq 1 ]]; then
   for task in "${CORE_TASKS[@]}" "${MODULE_TEST_TASKS[@]}"; do
     printf "Running ./gradlew %s ...\n" "$task"
     TMP_LOG=$(mktemp)
-    if ./gradlew "$task" >"$TMP_LOG" 2>&1; then
+    # Uses the upload key when it is configured; otherwise builds a local test bundle.
+    if ./gradlew "$task" -PashbikeLocalRelease=true >"$TMP_LOG" 2>&1; then
       pass "Gradle PASSED: $task"
     else
       if [[ "$task" == *":testDebugUnitTest" ]] && grep -q "not found in project" "$TMP_LOG"; then
@@ -612,15 +613,14 @@ else
   warn "BikeForegroundService config: type='$BIKE_FGS', FGS_LOC=$HAS_FGS_LOC, FGS_CONN=$HAS_FGS_CONN"
 fi
 
-# Health Connect exact 4 WRITE permissions & intent filters
+# Health Connect exact 3 WRITE permissions & intent filters
 EXPECTED_HC="android.permission.health.WRITE_DISTANCE
 android.permission.health.WRITE_EXERCISE
-android.permission.health.WRITE_HEART_RATE
 android.permission.health.WRITE_TOTAL_CALORIES_BURNED"
 
 ACTUAL_HC=$(py_get 'print("\n".join(sorted(p["name"] for p in d["permissions"] if p["name"].startswith("android.permission.health."))))')
 if [[ "$ACTUAL_HC" == "$EXPECTED_HC" ]]; then
-  pass "Health Connect merged manifest matches exact 4-permission WRITE-only set (1:1 parity)"
+  pass "Health Connect merged manifest matches exact 3-permission WRITE-only set (1:1 parity)"
 else
   fail "Health Connect permission mismatch! Actual merged permissions:"
   echo "$ACTUAL_HC" | sed 's/^/         | /'
@@ -639,9 +639,7 @@ print("OK" if ok else "FAIL")
 [[ "$HC_INTENT_OK" == "OK" ]] && pass "Both Android <=13 and Android 14+ Health Connect privacy intent filters verified" || fail "Health Connect privacy intent filter configuration incomplete"
 
 # Hardware & Play-policy stripped permissions
-HAS_CAMERA=$(py_get 'print(any(p["name"]=="android.permission.CAMERA" for p in d["permissions"]))')
 CAM_FEAT=$(py_get 'print(",".join(f["required"] for f in d["features"] if f["name"]=="android.hardware.camera"))')
-[[ "$HAS_CAMERA" == "True" ]] && pass "CAMERA permission present (QR code reader)" || fail "CAMERA permission missing"
 [[ "$CAM_FEAT" == "false" ]] && pass "android.hardware.camera is required=false" || warn "android.hardware.camera required='$CAM_FEAT'"
 
 ARCORE_LEAK=$(grep -niE "ar\.core|arcore|camera\.ar|InstallActivity" "$MERGED_MANIFEST" || true)
@@ -649,6 +647,7 @@ ARCORE_LEAK=$(grep -niE "ar\.core|arcore|camera\.ar|InstallActivity" "$MERGED_MA
 
 BANNED_PERMS=$(py_get '
 banned = {
+    "android.permission.CAMERA",
     "android.permission.RECORD_AUDIO",
     "android.permission.VIBRATE",
     "android.permission.BLUETOOTH_ADVERTISE",
@@ -664,7 +663,7 @@ if [[ -n "$BANNED_PERMS" ]]; then
   fail "Stripped/banned permissions leaked back into merged manifest:"
   echo "$BANNED_PERMS" | sed 's/^/         | /'
 else
-  pass "RECORD_AUDIO, VIBRATE, BLUETOOTH_ADVERTISE, BG_LOCATION, AD_ID & AICore all absent"
+  pass "CAMERA, RECORD_AUDIO, VIBRATE, BLUETOOTH_ADVERTISE, BG_LOCATION, AD_ID & AICore all absent"
 fi
 
 # ==============================================================================
@@ -674,7 +673,6 @@ section "5. BLE HUB CODE, UUIDS, API-34+, DI WIRING & TEST AUDIT"
 
 HAS_BLE_SCAN=$(py_get 'print(any(p["name"]=="android.permission.BLUETOOTH_SCAN" for p in d["permissions"]))')
 HAS_BLE_CONN=$(py_get 'print(any(p["name"]=="android.permission.BLUETOOTH_CONNECT" for p in d["permissions"]))')
-BLE_SCAN_FLAGS=$(py_get 'print(",".join(p["flags"] for p in d["permissions"] if p["name"]=="android.permission.BLUETOOTH_SCAN"))')
 BLE_FEAT=$(py_get 'print(",".join(f["required"] for f in d["features"] if f["name"]=="android.hardware.bluetooth_le"))')
 
 BLE_MODULE_ROOTS=("applications/ashbike/features/ble" "features/ble")
@@ -689,9 +687,9 @@ BLE_SEARCH_ROOTS=(
 
 if [[ "$WITH_BLE_HUB" -eq 1 ]]; then
   # 5A: Manifest BLE permissions & hardware feature
-  [[ "$HAS_BLE_SCAN" == "True" ]] && pass "BLE Permission: BLUETOOTH_SCAN present (flags='${BLE_SCAN_FLAGS:-none}')" || fail "BLE Permission: BLUETOOTH_SCAN missing"
-  [[ "$BLE_SCAN_FLAGS" == *"neverForLocation"* ]] && pass "BLE Permission: BLUETOOTH_SCAN declares neverForLocation" || fail "BLE Permission: BLUETOOTH_SCAN missing neverForLocation flag"
-  [[ "$HAS_BLE_CONN" == "True" ]] && pass "BLE Permission: BLUETOOTH_CONNECT present" || fail "BLE Permission: BLUETOOTH_CONNECT missing"
+  # Sensor pairing is hidden in v1, so its permissions must not ship. Require them again when it returns.
+  [[ "$HAS_BLE_SCAN" == "False" ]] && pass "BLE Permission: BLUETOOTH_SCAN absent (sensors hidden)" || fail "BLE Permission: BLUETOOTH_SCAN ships but sensors are hidden"
+  [[ "$HAS_BLE_CONN" == "False" ]] && pass "BLE Permission: BLUETOOTH_CONNECT absent (sensors hidden)" || fail "BLE Permission: BLUETOOTH_CONNECT ships but sensors are hidden"
   [[ "$BLE_FEAT" == "false" ]] && pass "BLE Feature: android.hardware.bluetooth_le declared required=false" || fail "BLE Feature: android.hardware.bluetooth_le required='$BLE_FEAT' (expected 'false')"
 
   # 5B: Required Source Components
@@ -872,7 +870,7 @@ if [[ "$WITH_BLE_HUB" -eq 1 ]]; then
     info "--- 5G. NFC Forum BLE Connection Handover Audit ---"
     HAS_NFC_PERM=$(py_get 'print(any(p["name"]=="android.permission.NFC" for p in d["permissions"]))')
     NFC_FEAT=$(py_get 'print(",".join(f["required"] for f in d["features"] if f["name"]=="android.hardware.nfc"))')
-    [[ "$HAS_NFC_PERM" == "True" ]] && pass "NFC Permission: android.permission.NFC present" || fail "NFC Permission: android.permission.NFC missing"
+    [[ "$HAS_NFC_PERM" == "False" ]] && pass "NFC Permission: android.permission.NFC absent (pairing hidden)" || fail "NFC Permission: android.permission.NFC ships but pairing is hidden"
     [[ "$NFC_FEAT" == "false" ]] && pass "NFC Feature: android.hardware.nfc declared required=false" || fail "NFC Feature: android.hardware.nfc required='$NFC_FEAT' (must be 'false' so non-NFC phones stay eligible)"
 
     for nfc_spec in \
@@ -924,7 +922,7 @@ if [[ "$WITH_BLE_HUB" -eq 1 ]]; then
   fi
 else
   info "No-BLE mode (--no-ble-hub): skipping strict BLE Hub code assertions."
-  info "BLE permissions in manifest: BLUETOOTH_SCAN=$HAS_BLE_SCAN (flags='$BLE_SCAN_FLAGS'), BLUETOOTH_CONNECT=$HAS_BLE_CONN, ble_feature=$BLE_FEAT"
+  info "BLE permissions in manifest: BLUETOOTH_SCAN=$HAS_BLE_SCAN, BLUETOOTH_CONNECT=$HAS_BLE_CONN, ble_feature=$BLE_FEAT"
   if [[ "$HAS_BLE_SCAN" == "True" && "$HAS_BLE_CONN" == "True" ]]; then
     pass "BLE scanner permissions configured cleanly"
   elif [[ "$HAS_BLE_SCAN" == "False" && "$HAS_BLE_CONN" == "False" ]]; then

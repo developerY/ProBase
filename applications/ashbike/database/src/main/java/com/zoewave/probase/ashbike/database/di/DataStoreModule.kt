@@ -8,7 +8,6 @@ import com.zoewave.probase.ashbike.database.repository.AppSettingsRepository
 import com.zoewave.probase.ashbike.database.repository.DataStoreAppSettingsRepository
 import com.zoewave.probase.ashbike.database.repository.DataStoreUserProfileRepository
 import com.zoewave.probase.ashbike.database.repository.UserProfileRepository
-import com.zoewave.probase.features.ai.capture.domain.SmartCaptureSettings
 import com.zoewave.probase.core.data.repository.AiConfigurationSettings
 import dagger.Binds
 import dagger.Module
@@ -49,12 +48,6 @@ abstract class RepositoryModule {
     abstract fun bindAiConfigurationSettings(
         impl: DataStoreAppSettingsRepository
     ): AiConfigurationSettings
-
-    @Binds
-    @Singleton
-    abstract fun bindSmartCaptureSettings(
-        impl: DataStoreAppSettingsRepository
-    ): SmartCaptureSettings
 
     @Binds
     @Singleton

@@ -2,6 +2,7 @@ plugins {
     // 1. Apply Conventions (Library & Hilt)
     id("composetemplate.android.library")
     id("composetemplate.android.hilt")
+    id("composetemplate.kotlin.serialization")
 
     alias(libs.plugins.ksp)
 }
