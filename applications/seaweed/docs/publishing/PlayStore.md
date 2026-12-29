@@ -23,8 +23,8 @@ Your financial data belongs to you. Period.
 *   **No Accounts Required**: No emails, no logins. Local-first storage; optional cloud AI processes redacted receipt text in transit.
 *   **BYOK Intelligence**: Optionally provide your own Gemini API Key to enable high-fidelity extraction while maintaining absolute sovereignty over your data.
 
-#### 🌎 US-ONLY (ALPHA)
-Please note that this Alpha release is currently optimized exclusively for US Currency (USD).
+#### 🌎 CURRENCY SUPPORT
+Optimized for US Currency (USD) display across dashboards and envelopes, with ISO-4217 multi-scale receipt extraction support.
 
 #### ✨ MODERN ANDROID EXCELLENCE
 Experience a "Gold Standard" interface built with the latest Modern Android Development (MAD) principles.

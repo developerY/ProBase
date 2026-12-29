@@ -20,12 +20,9 @@ class SeaweedAudioInterface(
     private val pendingMessages = mutableListOf<String>()
 
     init {
-        Log.d(TAG, "Initializing SeaweedAudioInterface with: $initializationMessage")
         tts = TextToSpeech(context) { status ->
             if (status == TextToSpeech.SUCCESS) {
                 isTtsReady = true
-                Log.d(TAG, "TTS initialized successfully")
-                // On some devices, even after SUCCESS, it needs a moment
                 processPendingMessages()
             } else {
                 Log.e(TAG, "TTS Initialization failed with status: $status")
@@ -35,7 +32,6 @@ class SeaweedAudioInterface(
 
     override fun onStart(owner: LifecycleOwner) {
         super.onStart(owner)
-        Log.d(TAG, "onStart: Triggering initial message")
         speak(initializationMessage)
     }
 
@@ -49,7 +45,6 @@ class SeaweedAudioInterface(
         synchronized(pendingMessages) {
             val currentTts = tts
             if (currentTts != null && isTtsReady) {
-                Log.d(TAG, "Speaking: $textToSpeak (flush=$flush)")
                 val mode = if (flush) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD
                 val utteranceId = "msg_${System.nanoTime()}"
                 currentTts.speak(
@@ -59,7 +54,6 @@ class SeaweedAudioInterface(
                     utteranceId
                 )
             } else {
-                Log.d(TAG, "TTS not ready, queuing message: $textToSpeak")
                 pendingMessages.add(textToSpeak)
             }
         }
@@ -69,7 +63,6 @@ class SeaweedAudioInterface(
         synchronized(pendingMessages) {
             val currentTts = tts
             if (currentTts != null && isTtsReady) {
-                Log.d(TAG, "Processing ${pendingMessages.size} pending messages")
                 pendingMessages.forEachIndexed { index, msg ->
                     val utteranceId = "msg_${System.nanoTime()}_$index"
                     currentTts.speak(msg, TextToSpeech.QUEUE_ADD, null, utteranceId)

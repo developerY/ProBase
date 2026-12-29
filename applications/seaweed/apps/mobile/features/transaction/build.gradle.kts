@@ -22,7 +22,6 @@ dependencies {
     implementation(project(":applications:seaweed:features:spendingcontrol"))
     implementation(project(":applications:seaweed:features:cashflow"))
     implementation(project(":applications:seaweed:apps:mobile:features:bills"))
-    implementation(project(":features:payment:googlepay"))
     implementation(project(":features:ai:vision"))
     implementation(project(":features:ai:capture"))
     implementation(project(":features:ai:configuration"))
@@ -39,6 +38,8 @@ dependencies {
     implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.activity.compose)
-    implementation(libs.google.play.services.location)
-    implementation(libs.google.maps.compose)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.mockk)
+    testImplementation(libs.kotlinx.coroutines.test)
 }

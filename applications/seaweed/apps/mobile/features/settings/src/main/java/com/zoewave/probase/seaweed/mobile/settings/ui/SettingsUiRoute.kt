@@ -1,5 +1,8 @@
 package com.zoewave.probase.seaweed.mobile.settings.ui
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -7,27 +10,34 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.DeleteForever
+import androidx.compose.material.icons.filled.FileDownload
+import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.PrivacyTip
+import androidx.compose.material.icons.filled.TableView
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import android.content.Intent
-import android.net.Uri
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zoewave.probase.features.ai.configuration.ui.AiConfigurationCard
+import com.zoewave.probase.seaweed.mobile.settings.BuildConfig
 import com.zoewave.probase.seaweed.mobile.settings.R
 import com.zoewave.probase.seaweed.model.SeaweedThemeConfig
 import com.zoewave.probase.seaweed.model.ThemeMode
 import com.zoewave.probase.seaweed.model.UserSettings
 import com.zoewave.probase.seaweed.model.navigation.SeaweedDestination
-import androidx.compose.ui.platform.LocalUriHandler
 
 private const val PRIVACY_POLICY_URL = "https://github.com/developerY/ProBase/blob/main/applications/seaweed/docs/legal/PrivacyPolicy.md"
 
@@ -38,7 +48,6 @@ fun SettingsUiRoute(
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val context = LocalContext.current
 
     SettingsScreen(
         uiState = uiState,
@@ -74,13 +83,24 @@ internal fun SettingsUiRoute(
 fun SettingsScreen(
     uiState: SettingsUiState,
     onEvent: (SettingsUiEvent) -> Unit,
-    navTo: (SeaweedDestination) -> Unit,
+    @Suppress("UNUSED_PARAMETER") navTo: (SeaweedDestination) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val snackbarHostState = remember { SnackbarHostState() }
+    val statusMessage = (uiState as? SettingsUiState.Success)?.statusMessage
+
+    LaunchedEffect(statusMessage) {
+        if (!statusMessage.isNullOrBlank()) {
+            snackbarHostState.showSnackbar(statusMessage)
+            onEvent(SettingsUiEvent.ConsumeStatusMessage)
+        }
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(title = { Text(stringResource(R.string.applications_seaweed_apps_mobile_features_settings_title)) })
         },
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         modifier = modifier.fillMaxSize()
     ) { padding ->
         when (uiState) {
@@ -108,6 +128,26 @@ private fun SettingsContent(
 ) {
     val settings = uiState.settings
     val uriHandler = LocalUriHandler.current
+    var showClearDialog by remember { mutableStateOf(false) }
+
+    val exportJsonLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri != null) onEvent(SettingsUiEvent.ExportJsonToUri(uri))
+    }
+
+    val exportCsvLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("text/csv")
+    ) { uri ->
+        if (uri != null) onEvent(SettingsUiEvent.ExportCsvToUri(uri))
+    }
+
+    val importJsonLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) onEvent(SettingsUiEvent.ImportJsonFromUri(uri))
+    }
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -119,7 +159,7 @@ private fun SettingsContent(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             SectionHeader(stringResource(R.string.applications_seaweed_apps_mobile_features_settings_income))
-            
+
             Card(
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
@@ -128,9 +168,9 @@ private fun SettingsContent(
             ) {
                 OutlinedTextField(
                     value = settings.monthlyIncome.toString(),
-                    onValueChange = { 
+                    onValueChange = {
                         val income = it.toDoubleOrNull() ?: 0.0
-                        onEvent(SettingsUiEvent.UpdateIncome(income)) 
+                        onEvent(SettingsUiEvent.UpdateIncome(income))
                     },
                     label = { Text(stringResource(R.string.applications_seaweed_apps_mobile_features_settings_monthly_income)) },
                     modifier = Modifier.fillMaxWidth().padding(16.dp),
@@ -160,6 +200,41 @@ private fun SettingsContent(
                 description = stringResource(R.string.applications_seaweed_apps_mobile_features_settings_receipt_ai_desc)
             )
 
+            SectionHeader(stringResource(R.string.applications_seaweed_apps_mobile_features_settings_data_backup_section))
+            Card(
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                shape = RoundedCornerShape(16.dp),
+                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+            ) {
+                Column {
+                    SettingsLinkItem(
+                        label = stringResource(R.string.applications_seaweed_apps_mobile_features_settings_export_json),
+                        icon = Icons.Default.FileDownload,
+                        onClick = { exportJsonLauncher.launch("seaweed-ledger-backup.json") }
+                    )
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                    SettingsLinkItem(
+                        label = stringResource(R.string.applications_seaweed_apps_mobile_features_settings_import_json),
+                        icon = Icons.Default.FileUpload,
+                        onClick = { importJsonLauncher.launch(arrayOf("application/json", "text/plain")) }
+                    )
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                    SettingsLinkItem(
+                        label = stringResource(R.string.applications_seaweed_apps_mobile_features_settings_export_csv),
+                        icon = Icons.Default.TableView,
+                        onClick = { exportCsvLauncher.launch("seaweed-transactions.csv") }
+                    )
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                    SettingsLinkItem(
+                        label = stringResource(R.string.applications_seaweed_apps_mobile_features_settings_delete_local_data),
+                        icon = Icons.Default.DeleteForever,
+                        iconTint = MaterialTheme.colorScheme.error,
+                        labelColor = MaterialTheme.colorScheme.error,
+                        onClick = { showClearDialog = true }
+                    )
+                }
+            }
+
             SectionHeader(stringResource(R.string.applications_seaweed_apps_mobile_features_settings_privacy_policy))
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -170,7 +245,7 @@ private fun SettingsContent(
                     SettingsLinkItem(
                         label = stringResource(R.string.applications_seaweed_apps_mobile_features_settings_privacy_policy),
                         icon = Icons.Default.PrivacyTip,
-                        onClick = { 
+                        onClick = {
                             uriHandler.openUri(PRIVACY_POLICY_URL)
                         }
                     )
@@ -186,7 +261,7 @@ private fun SettingsContent(
             SectionHeader(stringResource(R.string.applications_seaweed_apps_mobile_features_settings_about))
             AboutSection(deviceId = uiState.firebaseDeviceId)
 
-            if (com.zoewave.probase.seaweed.mobile.settings.BuildConfig.DEBUG) {
+            if (BuildConfig.DEBUG) {
                 SectionHeader(stringResource(R.string.applications_seaweed_apps_mobile_features_settings_developer_options), color = MaterialTheme.colorScheme.error)
                 Button(
                     onClick = { onEvent(SettingsUiEvent.GenerateTestData) },
@@ -196,49 +271,48 @@ private fun SettingsContent(
                 ) {
                     Text(stringResource(R.string.applications_seaweed_apps_mobile_features_settings_generate_test_data))
                 }
-                Spacer(modifier = Modifier.height(16.dp))
-                var showClearDialog by remember { mutableStateOf(false) }
-                Button(
-                    onClick = { showClearDialog = true },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError)
-                ) {
-                    Text("Clear All Local Data")
-                }
-                if (showClearDialog) {
-                    androidx.compose.material3.AlertDialog(
-                        onDismissRequest = { showClearDialog = false },
-                        title = { Text("Clear All Data?") },
-                        text = { Text("This will permanently delete all transactions, envelopes, and settings. This cannot be undone.") },
-                        confirmButton = {
-                            androidx.compose.material3.TextButton(onClick = {
-                                showClearDialog = false
-                                onEvent(SettingsUiEvent.ClearAllData)
-                            }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
-                        },
-                        dismissButton = {
-                            androidx.compose.material3.TextButton(onClick = { showClearDialog = false }) { Text("Cancel") }
-                        }
-                    )
-                }
             }
 
-            
             Spacer(modifier = Modifier.height(32.dp))
         }
+    }
+
+    if (showClearDialog) {
+        AlertDialog(
+            onDismissRequest = { showClearDialog = false },
+            title = { Text(stringResource(R.string.applications_seaweed_apps_mobile_features_settings_delete_dialog_title)) },
+            text = { Text(stringResource(R.string.applications_seaweed_apps_mobile_features_settings_delete_dialog_body)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showClearDialog = false
+                        onEvent(SettingsUiEvent.ClearAllData)
+                    }
+                ) {
+                    Text(
+                        stringResource(R.string.applications_seaweed_apps_mobile_features_settings_delete_confirm),
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showClearDialog = false }) {
+                    Text(stringResource(R.string.applications_seaweed_apps_mobile_features_settings_cancel))
+                }
+            }
+        )
     }
 }
 
 @Composable
 private fun SectionHeader(
     title: String,
-    color: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.primary
+    color: Color = MaterialTheme.colorScheme.primary
 ) {
     Text(
         text = title.uppercase(),
         style = MaterialTheme.typography.labelLarge,
-        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+        fontWeight = FontWeight.Bold,
         color = color,
         modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
     )
@@ -264,13 +338,13 @@ private fun AboutSection(deviceId: String) {
                 modifier = Modifier.fillMaxWidth(),
                 color = MaterialTheme.colorScheme.surface,
                 shape = RoundedCornerShape(8.dp),
-                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
             ) {
                 Text(
                     text = deviceId,
                     modifier = Modifier.padding(12.dp),
-                    style = androidx.compose.ui.text.TextStyle(
-                        fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                    style = TextStyle(
+                        fontFamily = FontFamily.Monospace,
                         fontSize = 11.sp
                     )
                 )
@@ -353,13 +427,13 @@ private fun TonalSelectableCard(
             containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
             contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
         ),
-        border = if (isSelected) androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null
+        border = if (isSelected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null
     ) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelLarge,
-                fontWeight = if (isSelected) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Normal
+                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
             )
         }
     }
@@ -368,13 +442,15 @@ private fun TonalSelectableCard(
 @Composable
 private fun SettingsLinkItem(
     label: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    onClick: () -> Unit
+    icon: ImageVector,
+    onClick: () -> Unit,
+    iconTint: Color = MaterialTheme.colorScheme.primary,
+    labelColor: Color = Color.Unspecified
 ) {
     Surface(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
-        color = androidx.compose.ui.graphics.Color.Transparent
+        color = Color.Transparent
     ) {
         Row(
             modifier = Modifier.padding(16.dp),
@@ -383,13 +459,14 @@ private fun SettingsLinkItem(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
+                tint = iconTint,
                 modifier = Modifier.size(24.dp)
             )
             Spacer(modifier = Modifier.width(16.dp))
             Text(
                 text = label,
                 style = MaterialTheme.typography.bodyLarge,
+                color = labelColor,
                 modifier = Modifier.weight(1f)
             )
             Icon(

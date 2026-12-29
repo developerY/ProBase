@@ -65,8 +65,9 @@ class SmartReceiptViewModel @Inject constructor(
                     
                     val profile = financialRepo.getFinancialProfile().firstOrNull()
                     val financialContext = profile?.let {
+                        val progressPct = kotlin.math.round(it.monthProgress * 100f).toInt()
                         "User current flexible money remaining: ${CurrencyUtils.formatCents(it.flexibleMoneyRemainingCents)}. " +
-                        "Month progress: ${(it.monthProgress * 100).toInt()}%."
+                        "Month progress: ${progressPct}%."
                     } ?: ""
                     
                     val combinedContext = listOfNotNull(userContext, financialContext).joinToString(". ")
@@ -104,9 +105,11 @@ class SmartReceiptViewModel @Inject constructor(
     fun saveTransaction(draft: SmartReceiptDraft) {
         viewModelScope.launch {
             val amount = draft.total ?: 0.0
+            val expenseCents = com.zoewave.probase.seaweed.model.finance.SeaweedMoney.expenseCentsFromMajor(amount)
+            if (expenseCents >= 0L) return@launch
             val transaction = Transaction(
                 id = UUID.randomUUID().toString(),
-                amountCents = CurrencyUtils.toCents(amount),
+                amountCents = expenseCents,
                 categoryId = resolveCategoryId(draft.category ?: "General"),
                 description = draft.merchant ?: "Unknown Merchant",
                 timestamp = System.currentTimeMillis(),

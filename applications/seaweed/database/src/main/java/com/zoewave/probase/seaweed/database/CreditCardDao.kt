@@ -25,4 +25,10 @@ interface CreditCardDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertReward(reward: CardRewardEntity)
+
+    @Query("DELETE FROM credit_cards")
+    suspend fun deleteAllCards()
+
+    @Query("DELETE FROM card_rewards")
+    suspend fun deleteAllRewards()
 }

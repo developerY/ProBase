@@ -45,9 +45,7 @@ class GlassesActivity : ComponentActivity() {
 
     private val requestPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
-            if (isGranted) {
-                Log.d("GlassesActivity", "Camera permission granted on glasses")
-            } else {
+            if (!isGranted) {
                 audioInterface.speak("Camera permission is required to analyze items.")
             }
         }
@@ -98,7 +96,6 @@ class GlassesActivity : ComponentActivity() {
                                     val finalSelector = if (hasBack) selector else CameraSelector.DEFAULT_FRONT_CAMERA
                                     provider.unbindAll()
                                     provider.bindToLifecycle(lifecycleOwner, finalSelector, imageCapture)
-                                    Log.d("GlassesActivity", "SUCCESS: Bound to $name camera")
                                     bound = true
                                 }
                             } catch (e: Exception) {

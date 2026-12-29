@@ -1,27 +1,34 @@
 package com.zoewave.probase.seaweed.features.cashflow.domain
 
 import kotlinx.datetime.LocalDate
-import java.time.LocalDateTime
-import java.time.ZoneId
+import java.time.Clock
+import java.time.ZonedDateTime
 import javax.inject.Inject
+import kotlin.math.roundToInt
 
-class CashFlowEngine @Inject constructor() {
-    
+class CashFlowEngine @Inject constructor(
+    private val clock: Clock
+) {
+
     fun calculateSummary(
         incomeCents: Long,
         expensesCents: Long,
         monthDays: Int,
-        currentDay: Int
+        currentDay: Int,
+        referenceDate: LocalDate? = null
     ): CashFlowSummary {
         val net = incomeCents - expensesCents
-        val rate = if (incomeCents > 0) net.toFloat() / incomeCents else 0f
+        val rate = if (incomeCents > 0L) net.toFloat() / incomeCents else 0f
         val pace = if (currentDay > 0) expensesCents / currentDay else 0L
         val projection = incomeCents - (pace * monthDays)
-        
-        val now = LocalDateTime.now()
-        
+
+        val date = referenceDate ?: run {
+            val now = ZonedDateTime.now(clock)
+            LocalDate(now.year, now.monthValue, now.dayOfMonth)
+        }
+
         return CashFlowSummary(
-            month = LocalDate(now.year, now.monthValue, now.dayOfMonth),
+            month = date,
             incomeCents = incomeCents,
             expensesCents = expensesCents,
             netBalanceCents = net,
@@ -33,17 +40,22 @@ class CashFlowEngine @Inject constructor() {
 
     fun generateAwareness(summary: CashFlowSummary): CashFlowAwareness {
         return when {
-            summary.savingsRate > 0.2f -> CashFlowAwareness.Positive(
-                message = "Excellent pace. You are saving ${String.format("%.0f", summary.savingsRate * 100)}% of your income.",
-                savingsPotentialCents = summary.netBalanceCents
-            )
-            summary.projectedEndBalanceCents < 0 -> CashFlowAwareness.Warning(
-                message = "Warning: Current pace exceeds income.",
-                daysUntilOverrun = 5 // Placeholder logic
-            )
-            else -> CashFlowAwareness.Neutral(
-                message = "You are currently living within your means. Keep it up."
-            )
+            summary.incomeCents > 0L && summary.savingsRate > 0.2f && summary.projectedEndBalanceCents >= 0L -> {
+                val pct = (summary.savingsRate * 100f).roundToInt()
+                CashFlowAwareness.Positive(
+                    savingsPercentage = pct,
+                    savingsPotentialCents = summary.netBalanceCents
+                )
+            }
+            summary.projectedEndBalanceCents < 0L -> {
+                val daysRemaining = when {
+                    summary.netBalanceCents <= 0L -> 0
+                    summary.dailyPaceCents > 0L -> (summary.netBalanceCents / summary.dailyPaceCents).toInt().coerceAtLeast(0)
+                    else -> 0
+                }
+                CashFlowAwareness.Warning(daysUntilOverrun = daysRemaining)
+            }
+            else -> CashFlowAwareness.Neutral
         }
     }
 }

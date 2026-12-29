@@ -130,7 +130,10 @@ fun EnvelopeManagementScreen(
                 }
             } else {
                 items(uiState.envelopes, key = { it.id }) { envelope ->
-                    EnvelopeCard(envelope = envelope)
+                    EnvelopeCard(
+                        envelope = envelope,
+                        onDelete = { onEvent(EnvelopeUiEvent.DeleteEnvelope(envelope.id)) }
+                    )
                 }
             }
             
@@ -216,14 +219,15 @@ private fun AddEnvelopeDialog(
             }
         },
         confirmButton = {
+            val parsedLimitCents = com.zoewave.probase.seaweed.model.finance.SeaweedMoney.parseMajorToMinor(limit)
             Button(
                 onClick = {
-                    val limitCents = ((limit.toDoubleOrNull() ?: 0.0) * 100).toLong()
-                    if (name.isNotBlank() && limitCents > 0) {
+                    val limitCents = parsedLimitCents ?: 0L
+                    if (name.isNotBlank() && limitCents > 0L) {
                         onConfirm(name, limitCents, selectedCategoryIds.toList())
                     }
                 },
-                enabled = name.isNotBlank() && limit.toDoubleOrNull() != null
+                enabled = name.isNotBlank() && (parsedLimitCents ?: 0L) > 0L
             ) {
                 Text(stringResource(R.string.applications_seaweed_features_spendingcontrol_create))
             }
@@ -334,7 +338,10 @@ private fun PhilosophyDialog(onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun EnvelopeCard(envelope: Envelope) {
+private fun EnvelopeCard(
+    envelope: Envelope,
+    onDelete: () -> Unit = {}
+) {
     val progress = if (envelope.monthlyLimitCents > 0) {
         (envelope.currentSpentCents.toFloat() / envelope.monthlyLimitCents).coerceIn(0f, 1f)
     } else 0f
@@ -355,7 +362,7 @@ private fun EnvelopeCard(envelope: Envelope) {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.Top
             ) {
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = envelope.name,
                         style = MaterialTheme.typography.titleLarge,
@@ -367,12 +374,21 @@ private fun EnvelopeCard(envelope: Envelope) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                Text(
-                    text = stringResource(R.string.applications_seaweed_features_spendingcontrol_left, CurrencyUtils.formatCents(remaining)),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Black,
-                    color = if (isNearLimit) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = stringResource(R.string.applications_seaweed_features_spendingcontrol_left, CurrencyUtils.formatCents(remaining)),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Black,
+                        color = if (isNearLimit) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                    )
+                    IconButton(onClick = onDelete) {
+                        Icon(
+                            imageVector = Icons.Default.Delete,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
             }
             
             Spacer(modifier = Modifier.height(16.dp))

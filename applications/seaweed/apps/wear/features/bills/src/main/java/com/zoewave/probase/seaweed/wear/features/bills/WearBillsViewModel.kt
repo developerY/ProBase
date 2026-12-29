@@ -2,39 +2,42 @@ package com.zoewave.probase.seaweed.wear.features.bills
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.zoewave.probase.seaweed.data.CategoryRepository
 import com.zoewave.probase.seaweed.data.FinancialRepository
 import com.zoewave.probase.seaweed.data.RecurringExpenseRepository
 import com.zoewave.probase.seaweed.model.RecurringExpense
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.*
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 
 @HiltViewModel
 class WearBillsViewModel @Inject constructor(
     private val repository: RecurringExpenseRepository,
-    private val financialRepository: FinancialRepository
+    private val financialRepository: FinancialRepository,
+    private val categoryRepository: CategoryRepository
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow<WearBillsUiState>(WearBillsUiState.Loading)
-    val uiState: StateFlow<WearBillsUiState> = _uiState.asStateFlow()
-
-    init {
-        viewModelScope.launch {
-            combine(
-                financialRepository.getFinancialProfile(),
-                repository.getAllExpenses()
-            ) { profile, expenses ->
-                val filteredExpenses = expenses.filter { it.averageAmountCents > 0 }.sortedByDescending { it.averageAmountCents }
-                WearBillsUiState.Success(
-                    expenses = filteredExpenses,
-                    totalMonthlyFixedCosts = profile.totalFixedCostsCents.toDouble() / 100.0
-                )
-            }.onEach { state ->
-                _uiState.value = state
-            }.launchIn(viewModelScope)
-        }
-    }
+    val uiState: StateFlow<WearBillsUiState> = combine(
+        financialRepository.getFinancialProfile(),
+        repository.getAllExpenses(),
+        categoryRepository.getAllCategories()
+    ) { profile, expenses, categories ->
+        val filteredExpenses = expenses
+            .filter { it.averageAmountCents > 0L }
+            .sortedByDescending { it.averageAmountCents }
+        WearBillsUiState.Success(
+            expenses = filteredExpenses,
+            totalMonthlyFixedCostsCents = profile.totalFixedCostsCents,
+            categoryNamesById = categories.associate { it.id to it.name }
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = WearBillsUiState.Loading
+    )
 
     fun onEvent(event: WearBillsUiEvent) {
         when (event) {
@@ -44,10 +47,11 @@ class WearBillsViewModel @Inject constructor(
 }
 
 sealed interface WearBillsUiState {
-    object Loading : WearBillsUiState
+    data object Loading : WearBillsUiState
     data class Success(
         val expenses: List<RecurringExpense> = emptyList(),
-        val totalMonthlyFixedCosts: Double = 0.0
+        val totalMonthlyFixedCostsCents: Long = 0L,
+        val categoryNamesById: Map<String, String> = emptyMap()
     ) : WearBillsUiState
 }
 

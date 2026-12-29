@@ -9,4 +9,5 @@ interface BudgetTargetRepository {
     suspend fun saveBudget(budget: BudgetTarget)
     suspend fun deleteBudget(categoryId: String)
     fun getTotalBudgetedAmountCents(): Flow<Long>
+    suspend fun clearAllData()
 }

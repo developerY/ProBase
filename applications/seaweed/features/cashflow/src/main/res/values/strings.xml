@@ -9,4 +9,8 @@
     <string name="applications_seaweed_features_cashflow_target_rate">Target: 20% (Traditional Rule)</string>
     <string name="applications_seaweed_features_cashflow_vs_envelopes">Cash Flow vs. Envelopes</string>
     <string name="applications_seaweed_features_cashflow_philosophy">While Envelopes control where your money goes, Cash Flow shows you the pace of your life. It\'s the difference between avoiding a specific hurdle and winning the race.</string>
+    <string name="applications_seaweed_features_cashflow_awareness_positive">Excellent pace. You are saving %1$d%% of your income.</string>
+    <string name="applications_seaweed_features_cashflow_awareness_warning_days">Warning: Current spending pace will exceed income in %1$d days.</string>
+    <string name="applications_seaweed_features_cashflow_awareness_warning_overrun">Warning: Current spending has exceeded monthly income.</string>
+    <string name="applications_seaweed_features_cashflow_awareness_neutral">You are currently living within your means. Keep it up.</string>
 </resources>

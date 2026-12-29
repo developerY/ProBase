@@ -5,8 +5,8 @@ This document outlines the step-by-step instructions for submitting the SeaWeed 
 ## 1. Prerequisites & Assets
 Before logging into the Google Play Console, ensure you have the following assets ready:
 *   **Signed AABs:** The release-signed Android App Bundles for both mobile and wear OS (`mobile-release.aab` and `wear-release.aab`).
-*   **Version Codes:** Verify that both AABs have unique and incremented `versionCode`s compared to previous uploads.
-*   **Privacy Policy URL:** Ensure `https://zoewave.com/seaweed/privacy_policy.html` is live and accessible.
+*   **Version Codes:** Verify that both AABs have unique and incremented `versionCode`s compared to previous uploads (`mobile = 6`, `wear = 50006` for `v1.0.0`).
+*   **Privacy Policy URL:** Ensure `https://github.com/developerY/ProBase/blob/main/applications/seaweed/docs/legal/PrivacyPolicy.md` is live and accessible (verified `HTTP 200`).
 *   **Store Listing Assets:** App icon, feature graphic, screenshots (phone, tablet, and wear OS), short description, and full description.
 
 ## 2. Play Console Policy Declarations
@@ -19,7 +19,7 @@ SeaWeed is a local-first app, but it does leverage some standard cloud functiona
     *   **App activity and Diagnostics:** You must declare **Firebase Analytics** (app interactions/diagnostics) and **Firebase Crashlytics** (crash logs).
     *   **Optional AI Data:** Declare optional ephemeral cloud AI receipt text processing (PII-redacted, encrypted in transit via HTTPS, not used to train models).
     *   *Is your app's data encrypted in transit?* **Yes** (Firebase Analytics/Crashlytics and Google APIs use HTTPS).
-    *   *Do you provide a way for users to request that their data be deleted?* **Yes** (Link to `DataDeletion.md` URL).
+    *   *Do you provide a way for users to request that their data be deleted?* **Yes** (In-app **Settings -> Delete All Local Data** wipes local databases/files, and link to `https://github.com/developerY/ProBase/blob/main/applications/seaweed/docs/legal/DataDeletion.md` for Firebase diagnostic deletion requests).
 *   *Note:* Since all financial data and receipt images are stored strictly on-device using Room and Tink, you declare **No** for persistent data collection of financial/personal info.
 
 ### Financial Features
@@ -58,7 +58,7 @@ Google Play has strict policy requirements and a detailed questionnaire for apps
 *   *Does your app contain ads?* **No**.
 
 ### Privacy Policy
-*   Enter the live URL: `https://zoewave.com/seaweed/privacy_policy.html`
+*   Enter the live URL: `https://github.com/developerY/ProBase/blob/main/applications/seaweed/docs/legal/PrivacyPolicy.md`
 
 ## 3. Creating the Release
 1.  Navigate to **Testing > Internal testing** (or Closed/Production).

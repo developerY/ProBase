@@ -10,8 +10,8 @@ android {
 
     defaultConfig {
         applicationId = "com.zoewave.probase.seaweed"
-        versionCode = 5
-        versionName = "0.1.0-alpha01"
+        versionCode = 50006
+        versionName = "1.0.0"
         minSdk = 34
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -20,24 +20,17 @@ android {
         buildConfig = true
     }
 
-    signingConfigs {
-        create("release") {
-            val storeFileProp = providers.gradleProperty("RELEASE_STORE_FILE").orNull
-            val storePasswordProp = providers.gradleProperty("RELEASE_STORE_PASSWORD").orNull
-            val keyAliasProp = providers.gradleProperty("RELEASE_KEY_ALIAS").orNull
-            val keyPasswordProp = providers.gradleProperty("RELEASE_KEY_PASSWORD").orNull
-
-            if (!storeFileProp.isNullOrEmpty() && !storePasswordProp.isNullOrEmpty()) {
-                storeFile = file(storeFileProp)
-                storePassword = storePasswordProp
-                keyAlias = keyAliasProp
-                keyPassword = keyPasswordProp
-            }
-        }
-    }
-
     buildTypes {
         getByName("release") {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+            ndk {
+                debugSymbolLevel = "SYMBOL_TABLE"
+            }
         }
     }
 }
@@ -70,4 +63,6 @@ dependencies {
     // Horologist
     implementation(libs.horologist.compose.layout)
     implementation(libs.horologist.compose.tools)
+
+    testImplementation(libs.junit)
 }

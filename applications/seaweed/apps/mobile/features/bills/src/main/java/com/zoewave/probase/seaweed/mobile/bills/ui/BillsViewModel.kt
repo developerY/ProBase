@@ -53,7 +53,9 @@ class BillsViewModel @Inject constructor(
                 is BillsUiEvent.UpdateExpenseAmount -> {
                     val expense = (uiState.value as? BillsUiState.Success)?.expenses?.find { it.id == event.id }
                     expense?.let {
-                        repository.saveExpense(it.copy(averageAmountCents = (event.amount * 100).toLong()))
+                        repository.saveExpense(
+                            it.copy(averageAmountCents = com.zoewave.probase.seaweed.model.finance.SeaweedMoney.dollarsToCents(event.amount))
+                        )
                     }
                 }
                 is BillsUiEvent.UpdateExpenseImportance -> {
@@ -66,12 +68,20 @@ class BillsViewModel @Inject constructor(
                     repository.deleteExpense(event.id)
                 }
                 is BillsUiEvent.AddExpense -> {
+                    val resolvedCategoryId = when (event.category) {
+                        ExpenseCategory.HOUSING -> "housing_id"
+                        ExpenseCategory.UTILITIES -> "utilities_id"
+                        ExpenseCategory.COMMUNICATION -> "comm_id"
+                        ExpenseCategory.TRANSPORTATION -> "misc_id"
+                        ExpenseCategory.SUBSCRIPTIONS -> "sub_id"
+                        ExpenseCategory.OTHER -> "misc_id"
+                    }
                     val newExpense = RecurringExpense(
                         id = UUID.randomUUID().toString(),
                         name = event.name,
-                        averageAmountCents = (event.amount * 100).toLong(),
+                        averageAmountCents = com.zoewave.probase.seaweed.model.finance.SeaweedMoney.dollarsToCents(event.amount),
                         frequency = event.frequency,
-                        categoryId = "misc_id", // Placeholder
+                        categoryId = resolvedCategoryId,
                         defaultType = event.importance
                     )
                     repository.saveExpense(newExpense)

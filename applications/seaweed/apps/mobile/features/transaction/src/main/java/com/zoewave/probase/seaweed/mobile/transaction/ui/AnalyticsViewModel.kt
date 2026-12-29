@@ -13,15 +13,19 @@ import com.zoewave.probase.seaweed.model.HabitInsight
 import com.zoewave.probase.seaweed.model.SpendingPeriod
 import com.zoewave.probase.seaweed.model.Transaction
 import com.zoewave.probase.seaweed.model.TrendPoint
+import com.zoewave.probase.seaweed.model.finance.SeaweedMoney
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import java.math.BigDecimal
+import java.math.RoundingMode
+import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneId
+import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.temporal.WeekFields
 import java.util.Locale
@@ -46,6 +50,7 @@ class AnalyticsViewModel @Inject constructor(
     private val repository: TransactionRepository,
     private val budgetRepository: BudgetTargetRepository,
     private val categoryRepository: CategoryRepository,
+    private val clock: Clock,
     @ApplicationContext private val context: Context
 ) : ViewModel() {
 
@@ -55,7 +60,7 @@ class AnalyticsViewModel @Inject constructor(
         categoryRepository.getAllCategories()
     ) { txs, budgets, categories ->
         val categoriesMap = categories.associateBy { it.id }
-        
+
         AnalyticsUiState(
             isLoading = false,
             spendingTrends = calculateTrends(txs, categoriesMap),
@@ -85,18 +90,19 @@ class AnalyticsViewModel @Inject constructor(
         transactions: List<Transaction>,
         categoriesMap: Map<String, Category>
     ): Map<SpendingPeriod, List<TrendPoint>> {
-        val zoneId = ZoneId.systemDefault()
-        val expenses = transactions.filter { it.amountCents < 0 }
-        
+        val zoneId = clock.zone
+        val expenses = transactions.filter { it.amountCents < 0L }
+
         // Daily Trends (last 7 days)
         val daily = expenses
             .map { it to Instant.ofEpochMilli(it.timestamp).atZone(zoneId).toLocalDate() }
             .groupBy { it.second }
             .map { (date, dailyTransactions) ->
                 val topCatId = dailyTransactions.groupBy { it.first.categoryId }.maxByOrNull { it.value.size }?.key
+                val sumMinor = dailyTransactions.sumOf { it.first.amountCents }.absoluteValue
                 TrendPoint(
                     label = date.format(DateTimeFormatter.ofPattern("MMM dd")),
-                    value = dailyTransactions.sumOf { it.first.amountCents }.absoluteValue.toDouble() / 100.0,
+                    value = SeaweedMoney.minorToMajorBigDecimal(sumMinor).toDouble(),
                     timestamp = dailyTransactions.first().first.timestamp,
                     transactionCount = dailyTransactions.size,
                     topCategory = categoriesMap[topCatId]?.name ?: topCatId
@@ -110,9 +116,10 @@ class AnalyticsViewModel @Inject constructor(
             .groupBy { Pair(it.second.get(weekFields.weekBasedYear()), it.second.get(weekFields.weekOfWeekBasedYear())) }
             .map { (yearWeek, weeklyTransactions) ->
                 val topCatId = weeklyTransactions.groupBy { it.first.categoryId }.maxByOrNull { it.value.size }?.key
+                val sumMinor = weeklyTransactions.sumOf { it.first.amountCents }.absoluteValue
                 TrendPoint(
-                    label = "W${yearWeek.second} \'${yearWeek.first.toString().takeLast(2)}",
-                    value = weeklyTransactions.sumOf { it.first.amountCents }.absoluteValue.toDouble() / 100.0,
+                    label = "W${yearWeek.second} '${yearWeek.first.toString().takeLast(2)}",
+                    value = SeaweedMoney.minorToMajorBigDecimal(sumMinor).toDouble(),
                     timestamp = weeklyTransactions.minOf { it.first.timestamp },
                     transactionCount = weeklyTransactions.size,
                     topCategory = categoriesMap[topCatId]?.name ?: topCatId
@@ -122,12 +129,13 @@ class AnalyticsViewModel @Inject constructor(
         // Monthly Trends (last 6 months)
         val monthly = expenses
             .map { it to Instant.ofEpochMilli(it.timestamp).atZone(zoneId).toLocalDate() }
-            .groupBy { java.time.YearMonth.from(it.second) }
+            .groupBy { YearMonth.from(it.second) }
             .map { (yearMonth, monthlyTransactions) ->
                 val topCatId = monthlyTransactions.groupBy { it.first.categoryId }.maxByOrNull { it.value.size }?.key
+                val sumMinor = monthlyTransactions.sumOf { it.first.amountCents }.absoluteValue
                 TrendPoint(
-                    label = "${yearMonth.month.name.take(3).lowercase().replaceFirstChar { it.uppercase() }} \'${yearMonth.year.toString().takeLast(2)}",
-                    value = monthlyTransactions.sumOf { it.first.amountCents }.absoluteValue.toDouble() / 100.0,
+                    label = "${yearMonth.month.name.take(3).lowercase().replaceFirstChar { it.uppercase() }} '${yearMonth.year.toString().takeLast(2)}",
+                    value = SeaweedMoney.minorToMajorBigDecimal(sumMinor).toDouble(),
                     timestamp = monthlyTransactions.minOf { it.first.timestamp },
                     transactionCount = monthlyTransactions.size,
                     topCategory = categoriesMap[topCatId]?.name ?: topCatId
@@ -146,11 +154,11 @@ class AnalyticsViewModel @Inject constructor(
         budgets: List<BudgetTarget>,
         categoriesMap: Map<String, Category>
     ): List<HabitInsight> {
-        val expenses = transactions.filter { it.amountCents < 0 }
-        val zoneId = ZoneId.systemDefault()
-        val now = LocalDate.now(zoneId)
+        val expenses = transactions.filter { it.amountCents < 0L }
+        val zoneId = clock.zone
+        val now = LocalDate.now(clock)
         val thirtyDaysAgo = now.minusDays(30)
-        
+
         val recentTransactions = expenses.filter {
             Instant.ofEpochMilli(it.timestamp).atZone(zoneId).toLocalDate().isAfter(thirtyDaysAgo)
         }
@@ -163,15 +171,22 @@ class AnalyticsViewModel @Inject constructor(
             val categoryTransactions = transactionCategories[categoryId] ?: emptyList()
             val frequency = categoryTransactions.size
             val totalAmountCents = categoryTransactions.sumOf { it.amountCents }.absoluteValue
-            val dailyAverageCents = totalAmountCents / 30.0
+            val totalMajor = SeaweedMoney.minorToMajorBigDecimal(totalAmountCents)
+            val dailyAverageMajor = totalMajor.divide(BigDecimal.valueOf(30L), 4, RoundingMode.HALF_UP)
             val categoryName = categoriesMap[categoryId]?.name ?: categoryId
-            
+
             val trendMessage = when {
                 frequency == 0 -> context.getString(R.string.applications_seaweed_apps_mobile_features_transaction_habit_no_spending)
-                dailyAverageCents > 1000.0 -> context.getString(
-                    R.string.applications_seaweed_apps_mobile_features_transaction_habit_high_cost,
-                    String.format(Locale.getDefault(), "%.0f", (dailyAverageCents * 365 / 12) / 100.0)
-                )
+                totalAmountCents > 30_000L -> {
+                    val monthlyProjectedWhole = dailyAverageMajor
+                        .multiply(BigDecimal.valueOf(365L))
+                        .divide(BigDecimal.valueOf(12L), 0, RoundingMode.HALF_UP)
+                        .toPlainString()
+                    context.getString(
+                        R.string.applications_seaweed_apps_mobile_features_transaction_habit_high_cost,
+                        monthlyProjectedWhole
+                    )
+                }
                 frequency > 15 -> context.getString(R.string.applications_seaweed_apps_mobile_features_transaction_habit_frequent)
                 else -> context.getString(R.string.applications_seaweed_apps_mobile_features_transaction_habit_general)
             }
@@ -179,17 +194,19 @@ class AnalyticsViewModel @Inject constructor(
             HabitInsight(
                 category = categoryName,
                 frequency = frequency,
-                totalAmount = totalAmountCents.toDouble() / 100.0,
-                dailyAverage = dailyAverageCents / 100.0,
+                totalAmount = totalMajor.toDouble(),
+                dailyAverage = dailyAverageMajor.toDouble(),
                 trendMessage = trendMessage,
-                budgetLimit = budgetCategories[categoryId]?.limitAmountCents?.toDouble()?.let { it / 100.0 }
+                budgetLimit = budgetCategories[categoryId]?.limitAmountCents?.let {
+                    SeaweedMoney.minorToMajorBigDecimal(it).toDouble()
+                }
             )
         }.sortedByDescending { it.totalAmount }
     }
 
     private fun calculateHeatmapData(transactions: List<Transaction>): Map<LocalDate, Long> {
-        val zoneId = ZoneId.systemDefault()
-        return transactions.filter { it.amountCents < 0 }
+        val zoneId = clock.zone
+        return transactions.filter { it.amountCents < 0L }
             .map { it to Instant.ofEpochMilli(it.timestamp).atZone(zoneId).toLocalDate() }
             .groupBy { it.second }
             .mapValues { (_, dailyTransactions) ->
