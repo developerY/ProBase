@@ -28,4 +28,8 @@ class BudgetTargetRepositoryImpl @Inject constructor(
 
     override fun getTotalBudgetedAmountCents(): Flow<Long> =
         getAllBudgets().map { budgets -> budgets.sumOf { it.limitAmountCents } }
+
+    override suspend fun clearAllData() {
+        dao.deleteAllBudgets()
+    }
 }

@@ -21,13 +21,22 @@ import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material3.*
-import com.zoewave.probase.seaweed.wear.features.home.R
+import com.zoewave.probase.seaweed.model.Category
 import com.zoewave.probase.seaweed.model.CategoryOverview
 import com.zoewave.probase.seaweed.model.FinancialProfile
 import com.zoewave.probase.seaweed.model.SpendingType
 import com.zoewave.probase.seaweed.model.Transaction
+import com.zoewave.probase.seaweed.model.finance.SeaweedMoney
 import com.zoewave.probase.seaweed.model.navigation.SeaweedDestination
-import java.util.Locale
+import com.zoewave.probase.seaweed.wear.features.home.R
+import java.math.RoundingMode
+
+private fun formatWholeDollars(minorCents: Long): String {
+    val absMajor = SeaweedMoney.minorToMajorBigDecimal(kotlin.math.abs(minorCents))
+        .setScale(0, RoundingMode.HALF_UP)
+        .toPlainString()
+    return if (minorCents < 0L) "-$$absMajor" else "$$absMajor"
+}
 
 @Composable
 fun HomeRoute(
@@ -88,7 +97,10 @@ fun HomeScreen(
                 }
                 is HomeUiState.Success -> {
                     val profile = uiState.profile
-                    
+                    val selectedCategoryLabel = uiState.selectedCategory
+                        ?.let { "${it.icon} ${it.name}" }
+                        ?: "Dining"
+
                     item {
                         Text(
                             text = stringResource(R.string.applications_seaweed_apps_wear_features_home_real_money),
@@ -98,15 +110,14 @@ fun HomeScreen(
                     }
 
                     item {
-                        val balanceDollars = profile.flexibleMoneyRemainingCents.toDouble() / 100.0
                         Text(
-                            text = stringResource(R.string.applications_seaweed_apps_wear_features_home_currency_format, String.format(Locale.getDefault(), "%.0f", balanceDollars)),
+                            text = formatWholeDollars(profile.flexibleMoneyRemainingCents),
                             style = MaterialTheme.typography.displayMedium,
                             fontWeight = FontWeight.Black,
                             textAlign = TextAlign.Center
                         )
                     }
-                    
+
                     item {
                         LinearProgressIndicator(
                             progress = { profile.monthProgress },
@@ -116,17 +127,111 @@ fun HomeScreen(
 
                     item {
                         ListHeader {
-                            Text(stringResource(R.string.applications_seaweed_apps_wear_features_home_envelopes))
+                            Text(stringResource(R.string.applications_seaweed_apps_wear_features_home_quick_log))
                         }
                     }
 
-                    if (profile.categoryOverviews.isNotEmpty()) {
-                        items(profile.categoryOverviews.filter { it.limitAmountCents != null }) { budget ->
-                            val remainingDollars = (budget.remainingAmountCents ?: 0L).toDouble() / 100.0
-                            val isOverBudget = (budget.remainingAmountCents ?: 0L) < 0
-                            
+                    item {
+                        FilledTonalButton(
+                            onClick = { onEvent(HomeUiEvent.CycleQuickCategory) },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = stringResource(
+                                    R.string.applications_seaweed_apps_wear_features_home_tap_category,
+                                    selectedCategoryLabel
+                                ),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+
+                    item {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            QuickAmountChip(
+                                label = "-$5",
+                                onClick = { onEvent(HomeUiEvent.LogQuickExpense(500L)) },
+                                modifier = Modifier.weight(1f)
+                            )
+                            QuickAmountChip(
+                                label = "-$10",
+                                onClick = { onEvent(HomeUiEvent.LogQuickExpense(1000L)) },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+
+                    item {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            QuickAmountChip(
+                                label = "-$20",
+                                onClick = { onEvent(HomeUiEvent.LogQuickExpense(2000L)) },
+                                modifier = Modifier.weight(1f)
+                            )
+                            QuickAmountChip(
+                                label = "-$50",
+                                onClick = { onEvent(HomeUiEvent.LogQuickExpense(5000L)) },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+
+                    item {
+                        ListHeader {
+                            Text(stringResource(R.string.applications_seaweed_apps_wear_features_home_monthly_income_header))
+                        }
+                    }
+
+                    item {
+                        Card(
+                            onClick = { onEvent(HomeUiEvent.AdjustMonthlyIncome(500.0)) },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                CompactButton(
+                                    onClick = { onEvent(HomeUiEvent.AdjustMonthlyIncome(-500.0)) }
+                                ) {
+                                    Text(stringResource(R.string.applications_seaweed_apps_wear_features_home_income_minus))
+                                }
+                                Text(
+                                    text = formatWholeDollars(profile.monthlyIncomeCents),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                CompactButton(
+                                    onClick = { onEvent(HomeUiEvent.AdjustMonthlyIncome(500.0)) }
+                                ) {
+                                    Text(stringResource(R.string.applications_seaweed_apps_wear_features_home_income_plus))
+                                }
+                            }
+                        }
+                    }
+
+                    val activeBudgets = profile.categoryOverviews.filter { it.limitAmountCents != null }
+                    if (activeBudgets.isNotEmpty()) {
+                        item {
+                            ListHeader {
+                                Text(stringResource(R.string.applications_seaweed_apps_wear_features_home_envelopes))
+                            }
+                        }
+
+                        items(activeBudgets) { budget ->
+                            val remainingCents = budget.remainingAmountCents ?: 0L
+                            val isOverBudget = remainingCents < 0L
+
                             Card(
-                                onClick = { /* Navigate to category details if added later */ },
+                                onClick = { },
                                 modifier = Modifier.fillMaxWidth(),
                                 colors = CardDefaults.cardColors(
                                     containerColor = if (isOverBudget) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceContainer
@@ -144,14 +249,14 @@ fun HomeScreen(
                                             fontWeight = FontWeight.Bold
                                         )
                                         Text(
-                                            text = stringResource(R.string.applications_seaweed_apps_wear_features_home_currency_format, String.format(Locale.getDefault(), "%.0f", remainingDollars)),
+                                            text = formatWholeDollars(remainingCents),
                                             style = MaterialTheme.typography.labelSmall,
                                             color = if (isOverBudget) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
-                                    
+
                                     LinearProgressIndicator(
-                                        progress = { budget.progressPercentage },
+                                        progress = { budget.progressPercentage.coerceIn(0f, 1f) },
                                         modifier = Modifier.fillMaxWidth().height(4.dp)
                                     )
                                 }
@@ -159,43 +264,47 @@ fun HomeScreen(
                         }
                     }
 
-                    item {
-                        ListHeader {
-                            Text(stringResource(R.string.applications_seaweed_apps_wear_features_home_recent))
+                    if (uiState.recentTransactions.isNotEmpty()) {
+                        item {
+                            ListHeader {
+                                Text(stringResource(R.string.applications_seaweed_apps_wear_features_home_recent))
+                            }
                         }
-                    }
 
-                    items(uiState.recentTransactions) { transaction ->
-                        val isExpense = transaction.amountCents < 0
-                        Card(
-                            onClick = { },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                        items(uiState.recentTransactions) { transaction ->
+                            val isExpense = transaction.amountCents < 0
+                            val categoryLabel = uiState.categoryNamesById[transaction.categoryId]
+                                ?: transaction.categoryId
+                            Card(
+                                onClick = { },
+                                modifier = Modifier.fillMaxWidth()
                             ) {
-                                Column(modifier = Modifier.weight(1f)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = transaction.description,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = categoryLabel,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            fontSize = 8.sp
+                                        )
+                                    }
                                     Text(
-                                        text = transaction.description,
+                                        text = formatWholeDollars(transaction.amountCents),
                                         style = MaterialTheme.typography.labelSmall,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Text(
-                                        text = transaction.categoryId,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        fontSize = 8.sp
+                                        color = if (isExpense) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                                        fontWeight = FontWeight.Black
                                     )
                                 }
-                                Text(
-                                    text = String.format(Locale.getDefault(), "$%.0f", Math.abs(transaction.amountCents.toDouble() / 100.0)),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = if (isExpense) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
-                                    fontWeight = FontWeight.Black
-                                )
                             }
                         }
                     }
@@ -236,6 +345,25 @@ fun HomeScreen(
     }
 }
 
+@Composable
+private fun QuickAmountChip(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Button(
+        onClick = onClick,
+        modifier = modifier
+    ) {
+        Text(
+            text = label,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+}
+
 @Preview(device = "id:wearos_small_round", showBackground = true)
 @Composable
 private fun HomeScreenPreview() {
@@ -258,7 +386,10 @@ private fun HomeScreenPreview() {
                 ),
                 recentTransactions = listOf(
                     Transaction("1", -4200L, "food_id", "Lunch at Cafe", 1000L, defaultType = SpendingType.NEED)
-                )
+                ),
+                categories = listOf(Category("food_id", "Food", SpendingType.NEED, "🍎")),
+                selectedCategory = Category("food_id", "Food", SpendingType.NEED, "🍎"),
+                categoryNamesById = mapOf("food_id" to "Food")
             ),
             onEvent = {},
             navTo = {}

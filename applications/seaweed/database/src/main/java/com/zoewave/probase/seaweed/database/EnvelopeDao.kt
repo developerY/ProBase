@@ -24,12 +24,18 @@ interface EnvelopeDao {
     @Query("UPDATE envelopes SET spentMinor = :spentMinor WHERE envelopeId = :id")
     suspend fun updateSpent(id: String, spentMinor: Long)
 
+    @Query("UPDATE envelopes SET spentMinor = MAX(0, spentMinor + :deltaMinor) WHERE envelopeId = :id")
+    suspend fun incrementSpent(id: String, deltaMinor: Long)
+
+    @Query("DELETE FROM envelopes")
+    suspend fun deleteAllEnvelopes()
+
     @Transaction
     suspend fun moveFunds(fromId: String, toId: String, amountMinor: Long) {
         val from = getEnvelopeById(fromId) ?: return
         val to = getEnvelopeById(toId) ?: return
         require(amountMinor > 0) { "Amount must be positive" }
-        insertOrUpdate(from.copy(limitMinor = from.limitMinor - amountMinor))
+        insertOrUpdate(from.copy(limitMinor = (from.limitMinor - amountMinor).coerceAtLeast(0L)))
         insertOrUpdate(to.copy(limitMinor = to.limitMinor + amountMinor))
     }
 }

@@ -3,9 +3,9 @@ package com.zoewave.probase.seaweed.mobile.transaction.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.zoewave.probase.seaweed.data.CategoryRepository
+import com.zoewave.probase.seaweed.data.SeaweedDataManagementService
 import com.zoewave.probase.seaweed.data.TransactionRepository
 import com.zoewave.probase.seaweed.model.Category
-import com.zoewave.probase.seaweed.model.SpendingType
 import com.zoewave.probase.seaweed.model.Transaction
 import com.zoewave.probase.seaweed.model.navigation.TransactionTab
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
@@ -23,7 +24,8 @@ import javax.inject.Inject
 @HiltViewModel
 class TransactionsViewModel @Inject constructor(
     private val repository: TransactionRepository,
-    private val categoryRepository: CategoryRepository
+    private val categoryRepository: CategoryRepository,
+    private val dataManagementService: SeaweedDataManagementService
 ) : ViewModel() {
 
     private val _selectedCategory = MutableStateFlow<String?>(null)
@@ -95,7 +97,11 @@ class TransactionsViewModel @Inject constructor(
         when (event) {
             is TransactionsUiEvent.DeleteTransaction -> {
                 viewModelScope.launch {
+                    val tx = repository.getTransaction(event.id).firstOrNull()
                     repository.deleteTransaction(event.id)
+                    tx?.receiptUri?.let { uri ->
+                        dataManagementService.deleteEvidenceFilesForDocument(uri)
+                    }
                 }
             }
             is TransactionsUiEvent.SelectCategory -> {

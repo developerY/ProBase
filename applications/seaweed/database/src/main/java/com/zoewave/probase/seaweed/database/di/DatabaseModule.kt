@@ -21,8 +21,10 @@ object DatabaseModule {
     fun provideSeaweedDatabase(@ApplicationContext ctx: Context): SeaweedDatabase =
         Room.databaseBuilder(ctx, SeaweedDatabase::class.java, SeaweedDatabase.DATABASE_NAME)
             .setDriver(BundledSQLiteDriver())
-            // Pre-launch alpha only: switch to explicit Room migrations before Beta/Production.
-            .fallbackToDestructiveMigration(dropAllTables = true)
+            .addMigrations(
+                com.zoewave.probase.seaweed.database.SeaweedMigrations.MIGRATION_1_2,
+                com.zoewave.probase.seaweed.database.SeaweedMigrations.MIGRATION_2_3
+            )
             .build()
 
     @Provides

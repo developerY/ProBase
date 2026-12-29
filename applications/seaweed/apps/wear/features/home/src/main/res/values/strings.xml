@@ -2,10 +2,15 @@
 <resources>
     <string name="applications_seaweed_apps_wear_features_home_real_money">Real Money</string>
     <string name="applications_seaweed_apps_wear_features_home_currency_format">$%1$s</string>
+    <string name="applications_seaweed_apps_wear_features_home_negative_currency_format">-$%1$s</string>
     <string name="applications_seaweed_apps_wear_features_home_left_format">%1$s: $%2$s left</string>
-    <string name="applications_seaweed_apps_wear_features_home_spend">Spend</string>
+    <string name="applications_seaweed_apps_wear_features_home_quick_log">Quick Log</string>
+    <string name="applications_seaweed_apps_wear_features_home_tap_category">Category: %1$s</string>
+    <string name="applications_seaweed_apps_wear_features_home_monthly_income_header">Monthly Income</string>
+    <string name="applications_seaweed_apps_wear_features_home_income_minus">-500</string>
+    <string name="applications_seaweed_apps_wear_features_home_income_plus">+500</string>
+    <string name="applications_seaweed_apps_wear_features_home_spend">History</string>
     <string name="applications_seaweed_apps_wear_features_home_bills">Bills</string>
-    <string name="applications_seaweed_apps_wear_features_home_add_random">Add Random</string>
-    <string name="applications_seaweed_apps_wear_features_home_envelopes">Envelopes</string>
+    <string name="applications_seaweed_apps_wear_features_home_envelopes">Budgets</string>
     <string name="applications_seaweed_apps_wear_features_home_recent">Recent</string>
 </resources>

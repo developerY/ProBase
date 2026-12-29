@@ -150,9 +150,21 @@ private fun AwarenessHero(awareness: CashFlowAwareness) {
             Spacer(modifier = Modifier.width(16.dp))
             Text(
                 text = when (awareness) {
-                    is CashFlowAwareness.Positive -> awareness.message
-                    is CashFlowAwareness.Warning -> awareness.message
-                    is CashFlowAwareness.Neutral -> awareness.message
+                    is CashFlowAwareness.Positive -> stringResource(
+                        R.string.applications_seaweed_features_cashflow_awareness_positive,
+                        awareness.savingsPercentage
+                    )
+                    is CashFlowAwareness.Warning -> if (awareness.daysUntilOverrun > 0) {
+                        stringResource(
+                            R.string.applications_seaweed_features_cashflow_awareness_warning_days,
+                            awareness.daysUntilOverrun
+                        )
+                    } else {
+                        stringResource(R.string.applications_seaweed_features_cashflow_awareness_warning_overrun)
+                    }
+                    CashFlowAwareness.Neutral -> stringResource(
+                        R.string.applications_seaweed_features_cashflow_awareness_neutral
+                    )
                 },
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.Medium,
@@ -249,7 +261,7 @@ private fun CashFlowScreenPreview() {
                     dailyPaceCents = 11000L,
                     projectedEndBalanceCents = 170000L
                 ),
-                awareness = CashFlowAwareness.Positive("You are saving 30% of your income.", 150000L)
+                awareness = CashFlowAwareness.Positive(30, 150000L)
             ),
             onBack = {}
         )

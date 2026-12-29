@@ -22,4 +22,7 @@ interface CategoryDao {
 
     @Query("SELECT * FROM categories WHERE name = :name COLLATE NOCASE LIMIT 1")
     suspend fun getCategoryByName(name: String): CategoryEntity?
+
+    @Query("DELETE FROM categories")
+    suspend fun deleteAllCategories()
 }

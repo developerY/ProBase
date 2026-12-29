@@ -21,9 +21,7 @@
     <init>(...);
 }
 
-# SQLCipher / SQLite JNI Rules
--keep class net.sqlcipher.** { *; }
--keep class net.sqlcipher.database.** { *; }
+# Room / SQLite JNI Rules
 -keep class androidx.sqlite.db.framework.** { *; }
 
 # Google Tink Rules

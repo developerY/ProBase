@@ -11,13 +11,14 @@ android {
 
     defaultConfig {
         applicationId = "com.zoewave.probase.seaweed"
-        versionCode = 5
-        versionName = "0.1.0-alpha01"
+        versionCode = 6
+        versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     lint {
-        baseline = file("lint-baseline.xml")
+        // :core:data includes an unregistered AlarmReceiver stripped by R8; SeaWeed omits POST_NOTIFICATIONS by design.
+        disable += "NotificationPermission"
     }
 
     // ✅ 6. Enable Build Config (Disabled by default in AGP 9)

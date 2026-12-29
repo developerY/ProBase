@@ -17,7 +17,7 @@ import com.zoewave.probase.seaweed.database.converter.ExpenseConverters
         EnvelopeEntity::class
     ],
     version = 3,
-    exportSchema = false
+    exportSchema = true
 )
 @ColumnTypeConverters(ExpenseConverters::class)
 @Suppress("ROOM_MISSING_CONSTRUCTED_BY")

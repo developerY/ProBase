@@ -9,4 +9,5 @@ interface RecurringExpenseRepository {
     suspend fun deleteExpense(id: String)
     fun getTotalMonthlyImpactCents(): Flow<Long>
     suspend fun initializeDefaultExpenses()
+    suspend fun clearAllData()
 }

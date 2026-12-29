@@ -10,4 +10,5 @@ interface CategoryRepository {
     suspend fun getCategoryById(id: String): Category?
     suspend fun getCategoryByName(name: String): Category?
     suspend fun initializeDefaultCategories()
+    suspend fun clearAllData()
 }

@@ -36,7 +36,6 @@ import androidx.compose.material.icons.filled.DirectionsBus
 import androidx.compose.material.icons.filled.Fastfood
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LocalHospital
-import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material3.AssistChip
@@ -74,8 +73,6 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.zoewave.probase.core.ui.components.QuickExpenseBar
-import com.zoewave.probase.features.payment.googlepay.GooglePayConfig
-import com.zoewave.probase.features.payment.googlepay.ui.SeaweedGooglePayButton
 import com.zoewave.probase.seaweed.features.spendingcontrol.domain.InterventionAction
 import com.zoewave.probase.seaweed.features.spendingcontrol.domain.InterventionState
 import com.zoewave.probase.seaweed.features.spendingcontrol.ui.InterventionDialog
@@ -113,7 +110,10 @@ fun AddTransactionUiRoute(
         uiState = uiState,
         onEvent = { event ->
             when (event) {
-                is AddTransactionUiEvent.BackClicked -> onBack()
+                is AddTransactionUiEvent.BackClicked -> {
+                    viewModel.onEvent(event)
+                    onBack()
+                }
                 AddTransactionUiEvent.DebugAiClicked -> {
                     uiState.lastAiDebugInfo?.let { debug ->
                         navTo(
@@ -289,19 +289,6 @@ private fun AddTransactionContent(
                 onClick = { onEvent(AddTransactionUiEvent.ImportanceChanged(SpendingType.WANT)) },
                 label = { Text(stringResource(R.string.applications_seaweed_apps_mobile_features_transaction_optional)) }
             )
-            
-            Spacer(Modifier.weight(1f))
-
-            IconButton(
-                onClick = { onEvent(AddTransactionUiEvent.CaptureLocation) },
-                modifier = Modifier.size(32.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.MyLocation,
-                    contentDescription = stringResource(R.string.applications_seaweed_apps_mobile_features_transaction_capture_location),
-                    tint = if (uiState.latitude != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -326,8 +313,20 @@ private fun AddTransactionContent(
             }
         }
 
-        SmartGuidance(
-            onSave = { onEvent(AddTransactionUiEvent.SaveTransaction) }
+        SmartGuidance()
+
+        uiState.errorMessage?.let { error ->
+            Text(
+                text = error,
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
+
+        SaveButton(
+            amount = uiState.amount,
+            tip = uiState.customTipAmount,
+            onClick = { onEvent(AddTransactionUiEvent.SaveTransaction) }
         )
 
         TextButton(
@@ -478,9 +477,7 @@ private fun CategorySuggestions(
 }
 
 @Composable
-private fun SmartGuidance(
-    onSave: () -> Unit,
-) {
+private fun SmartGuidance() {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             text = stringResource(R.string.applications_seaweed_apps_mobile_features_transaction_smart_guidance),
@@ -488,16 +485,6 @@ private fun SmartGuidance(
             color = MaterialTheme.colorScheme.primary,
             fontWeight = FontWeight.Bold
         )
-        
-        if (GooglePayConfig.IS_ENABLED) {
-            SeaweedGooglePayButton(
-                onClick = onSave,
-                enabled = false
-            )
-        }
-
-
-        
         Text(
             text = stringResource(R.string.applications_seaweed_apps_mobile_features_transaction_ai_guidance_desc),
             style = MaterialTheme.typography.labelSmall,

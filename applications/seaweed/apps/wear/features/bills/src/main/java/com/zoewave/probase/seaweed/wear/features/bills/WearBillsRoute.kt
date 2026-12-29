@@ -17,12 +17,17 @@ import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material3.*
-import com.zoewave.probase.seaweed.wear.features.bills.R
 import com.zoewave.probase.seaweed.model.ExpenseFrequency
 import com.zoewave.probase.seaweed.model.RecurringExpense
+import com.zoewave.probase.seaweed.model.finance.SeaweedMoney
 import com.zoewave.probase.seaweed.model.navigation.SeaweedDestination
-import java.util.Locale
-import androidx.compose.ui.platform.LocalLocale
+import com.zoewave.probase.seaweed.wear.features.bills.R
+import java.math.RoundingMode
+
+private fun formatWholeUnsignedDollars(minorCents: Long): String =
+    SeaweedMoney.minorToMajorBigDecimal(kotlin.math.abs(minorCents))
+        .setScale(0, RoundingMode.HALF_UP)
+        .toPlainString()
 
 @Composable
 fun WearBillsRoute(
@@ -63,8 +68,8 @@ internal fun WearBillsRoute(
 @Composable
 fun WearBillsScreen(
     uiState: WearBillsUiState,
-    onEvent: (WearBillsUiEvent) -> Unit,
-    navTo: (SeaweedDestination) -> Unit,
+    @Suppress("UNUSED_PARAMETER") onEvent: (WearBillsUiEvent) -> Unit,
+    @Suppress("UNUSED_PARAMETER") navTo: (SeaweedDestination) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val listState = rememberScalingLazyListState()
@@ -97,7 +102,10 @@ fun WearBillsScreen(
                     }
                     item {
                         Text(
-                            text = stringResource(R.string.applications_seaweed_apps_wear_features_bills_monthly_format, String.format(LocalLocale.current.platformLocale, "%.0f", uiState.totalMonthlyFixedCosts)),
+                            text = stringResource(
+                                R.string.applications_seaweed_apps_wear_features_bills_monthly_format,
+                                formatWholeUnsignedDollars(uiState.totalMonthlyFixedCostsCents)
+                            ),
                             style = MaterialTheme.typography.titleLarge,
                             color = MaterialTheme.colorScheme.tertiary,
                             textAlign = TextAlign.Center,
@@ -108,7 +116,8 @@ fun WearBillsScreen(
                         Spacer(modifier = Modifier.height(8.dp))
                     }
                     items(uiState.expenses) { expense ->
-                        BillItem(expense = expense)
+                        val catName = uiState.categoryNamesById[expense.categoryId] ?: expense.categoryId
+                        BillItem(expense = expense, categoryLabel = catName)
                     }
                 }
             }
@@ -117,7 +126,7 @@ fun WearBillsScreen(
 }
 
 @Composable
-private fun BillItem(expense: RecurringExpense) {
+private fun BillItem(expense: RecurringExpense, categoryLabel: String) {
     Card(
         onClick = { },
         modifier = Modifier.fillMaxWidth()
@@ -136,13 +145,13 @@ private fun BillItem(expense: RecurringExpense) {
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = expense.categoryId,
+                    text = categoryLabel,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             Text(
-                text = "$${String.format(Locale.getDefault(), "%.0f", expense.averageAmountCents.toDouble() / 100.0)}",
+                text = "$${formatWholeUnsignedDollars(expense.averageAmountCents)}",
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Black
             )
@@ -160,7 +169,8 @@ private fun WearBillsScreenPreview() {
                     RecurringExpense("1", "Monthly Rent", 120000L, ExpenseFrequency.MONTHLY, "housing"),
                     RecurringExpense("2", "High-speed Internet", 6000L, ExpenseFrequency.MONTHLY, "utilities")
                 ),
-                totalMonthlyFixedCosts = 1260.0
+                totalMonthlyFixedCostsCents = 126000L,
+                categoryNamesById = mapOf("housing" to "Housing", "utilities" to "Utilities")
             ),
             onEvent = {},
             navTo = {}

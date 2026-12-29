@@ -15,30 +15,42 @@ class InterventionFlowOrchestrator @Inject constructor(
     private val _interventionState = MutableStateFlow<InterventionState?>(null)
     val interventionState: StateFlow<InterventionState?> = _interventionState.asStateFlow()
 
+    @Volatile
+    private var approvedOverrideSignature: String? = null
+
     /**
-     * Intercepts a transaction attempt.
+     * Intercepts a transaction attempt before ledger persistence.
+     *
+     * Prioritizes the caller's resolved [categoryId] when provided, falling back to [classifier]
+     * only when [categoryId] is blank.
      */
     suspend fun interceptTransaction(
         merchantName: String,
         amountCents: Long,
+        categoryId: String? = null,
         impactMessage: String? = null
     ): TransactionStatus {
-        val authContext = AuthContext(merchantName, amountCents)
-        val classification = classifier.classify(authContext)
-        
-        val decision = decisionEngine.evaluateTransaction(amountCents, classification.categoryId)
+        val resolvedCategoryId = categoryId?.takeIf { it.isNotBlank() }
+            ?: classifier.classify(AuthContext(merchantName, amountCents)).categoryId
+
+        val signature = "$resolvedCategoryId:$amountCents"
+        if (approvedOverrideSignature == signature) {
+            approvedOverrideSignature = null
+            return TransactionStatus.Approved
+        }
+
+        val decision = decisionEngine.evaluateTransaction(amountCents, resolvedCategoryId)
 
         return when (decision) {
             SpendingDecision.Approved -> TransactionStatus.Approved
             is SpendingDecision.Warning -> {
-                // Return approved but with a warning (can be handled by UI via notifications)
                 TransactionStatus.ApprovedWithWarning(decision.message)
             }
             is SpendingDecision.Declined -> {
                 val state = InterventionState(
                     merchantName = merchantName,
                     amountCents = amountCents,
-                    categoryId = classification.categoryId,
+                    categoryId = resolvedCategoryId,
                     envelopeId = decision.envelopeId,
                     reason = decision.reason,
                     impactMessage = impactMessage
@@ -54,16 +66,19 @@ class InterventionFlowOrchestrator @Inject constructor(
 
         when (action) {
             InterventionAction.Override -> {
-                // Logic to mark as allowed for next retry
+                approvedOverrideSignature = "${currentState.categoryId}:${currentState.amountCents}"
                 _interventionState.value = null
             }
             is InterventionAction.MoveFunds -> {
-                // Move funds from source to target envelope
-                // For simplicity, just updating spent amounts
-                repository.updateSpentAmount(action.sourceEnvelopeId, -currentState.amountCents)
+                repository.moveFunds(
+                    fromEnvelopeId = action.sourceEnvelopeId,
+                    toEnvelopeId = currentState.envelopeId,
+                    amountCents = currentState.amountCents
+                )
                 _interventionState.value = null
             }
             InterventionAction.Cancel -> {
+                approvedOverrideSignature = null
                 _interventionState.value = null
             }
         }

@@ -4,10 +4,10 @@ This document tracks the release protocol for the SeaWeed project across its mob
 
 ## 1. Versioning Scheme
 SeaWeed uses a split `versionCode` scheme for the Google Play Store to allow simultaneous distribution of Mobile and Wear OS artifacts without conflicts.
-*   **Mobile App:** Standard monotonic integers (e.g., `versionCode = 5`)
-*   **Wear OS App:** Wear form-factor shifted version codes (e.g., `versionCode = 50005` or `6`). Play Store requires the wear app to have a unique `versionCode` within the same track.
+*   **Mobile App:** Standard monotonic integers (`versionCode = 6`, `versionName = "1.0.0"`)
+*   **Wear OS App:** Wear form-factor shifted version codes (`versionCode = 50006`, `versionName = "1.0.0"`). Play Store requires the wear app to have a unique `versionCode` within the same track.
 
-*Current Alpha Release:* `0.1.0-alpha01`
+*Current Production Release:* `1.0.0` (`mobile = 6`, `wear = 50006`)
 
 ## 2. App Bundle (AAB) Generation & Signing
 SeaWeed relies on Android Studio's standard release flow for building and signing the production bundles.

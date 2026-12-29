@@ -25,4 +25,7 @@ interface RecurringExpenseDao {
 
     @Query("SELECT COUNT(*) FROM recurring_expenses")
     suspend fun getCount(): Int
+
+    @Query("DELETE FROM recurring_expenses")
+    suspend fun deleteAllExpenses()
 }

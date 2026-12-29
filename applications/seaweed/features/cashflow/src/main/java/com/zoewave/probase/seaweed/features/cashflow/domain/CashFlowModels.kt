@@ -20,7 +20,14 @@ data class CashFlowTrend(
 )
 
 sealed interface CashFlowAwareness {
-    data class Positive(val message: String, val savingsPotentialCents: Long) : CashFlowAwareness
-    data class Warning(val message: String, val daysUntilOverrun: Int) : CashFlowAwareness
-    data class Neutral(val message: String) : CashFlowAwareness
+    data class Positive(
+        val savingsPercentage: Int,
+        val savingsPotentialCents: Long
+    ) : CashFlowAwareness
+
+    data class Warning(
+        val daysUntilOverrun: Int
+    ) : CashFlowAwareness
+
+    data object Neutral : CashFlowAwareness
 }

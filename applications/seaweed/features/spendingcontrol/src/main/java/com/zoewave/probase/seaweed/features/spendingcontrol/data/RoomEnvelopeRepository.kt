@@ -2,23 +2,40 @@ package com.zoewave.probase.seaweed.features.spendingcontrol.data
 
 import com.zoewave.probase.seaweed.database.EnvelopeDao
 import com.zoewave.probase.seaweed.database.EnvelopeEntity
+import com.zoewave.probase.seaweed.database.TransactionDao
+import com.zoewave.probase.seaweed.database.TransactionEntity
 import com.zoewave.probase.seaweed.features.spendingcontrol.domain.Envelope
 import com.zoewave.probase.seaweed.features.spendingcontrol.domain.EnvelopePriority
 import com.zoewave.probase.seaweed.features.spendingcontrol.domain.EnvelopeRepository
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.firstOrNull
-import kotlinx.coroutines.flow.map
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import java.time.Clock
+import java.time.ZonedDateTime
+import java.time.temporal.ChronoUnit
 import javax.inject.Inject
+import kotlin.math.abs
 
 class RoomEnvelopeRepository @Inject constructor(
-    private val dao: EnvelopeDao
+    private val dao: EnvelopeDao,
+    private val transactionDao: TransactionDao,
+    private val clock: Clock
 ) : EnvelopeRepository {
 
     override fun getAllEnvelopes(): Flow<List<Envelope>> {
-        return dao.observeAllEnvelopes().map { list ->
-            list.map { it.toDomain() }
+        return combine(
+            dao.observeAllEnvelopes(),
+            transactionDao.getAllTransactions()
+        ) { envelopes, transactions ->
+            val monthStartMs = ZonedDateTime.now(clock)
+                .withDayOfMonth(1)
+                .truncatedTo(ChronoUnit.DAYS)
+                .toInstant()
+                .toEpochMilli()
+            val monthExpenses = transactions.filter { it.timestamp >= monthStartMs && it.amountCents < 0L }
+            envelopes.map { entity -> entity.toDomain(monthExpenses) }
         }
     }
 
@@ -28,8 +45,12 @@ class RoomEnvelopeRepository @Inject constructor(
     }
 
     override suspend fun updateSpentAmount(envelopeId: String, amountCents: Long) {
-        val current = dao.getEnvelopeById(envelopeId) ?: return
-        dao.updateSpent(envelopeId, current.spentMinor + amountCents)
+        dao.incrementSpent(envelopeId, amountCents)
+    }
+
+    override suspend fun moveFunds(fromEnvelopeId: String, toEnvelopeId: String, amountCents: Long) {
+        if (amountCents <= 0L || fromEnvelopeId == toEnvelopeId) return
+        dao.moveFunds(fromEnvelopeId, toEnvelopeId, amountCents)
     }
 
     override suspend fun saveEnvelope(envelope: Envelope) {
@@ -40,7 +61,11 @@ class RoomEnvelopeRepository @Inject constructor(
         dao.deleteById(envelopeId)
     }
 
-    private fun EnvelopeEntity.toDomain(): Envelope {
+    override suspend fun clearAllEnvelopes() {
+        dao.deleteAllEnvelopes()
+    }
+
+    private fun EnvelopeEntity.toDomain(monthExpenses: List<TransactionEntity>): Envelope {
         val categories = try {
             Json.decodeFromString<List<String>>(categoryIdsJson)
         } catch (_: Exception) {
@@ -51,11 +76,16 @@ class RoomEnvelopeRepository @Inject constructor(
         } catch (_: Exception) {
             EnvelopePriority.NORMAL
         }
+        val categorySet = categories.toSet()
+        val reactiveMonthSpent = monthExpenses
+            .filter { it.categoryId in categorySet }
+            .sumOf { abs(it.amountCents) }
+
         return Envelope(
             id = envelopeId,
             name = name,
             monthlyLimitCents = limitMinor,
-            currentSpentCents = spentMinor,
+            currentSpentCents = reactiveMonthSpent + spentMinor,
             categoryIds = categories,
             priority = prio
         )
@@ -65,10 +95,11 @@ class RoomEnvelopeRepository @Inject constructor(
         return EnvelopeEntity(
             envelopeId = id,
             name = name,
-            limitMinor = monthlyLimitCents,
-            spentMinor = currentSpentCents,
+            monthlyLimitCents.coerceAtLeast(0L),
+            spentMinor = 0L,
             categoryIdsJson = Json.encodeToString(categoryIds),
-            priority = priority.name
+            priority = priority.name,
+            createdAtEpochMs = clock.millis()
         )
     }
 }

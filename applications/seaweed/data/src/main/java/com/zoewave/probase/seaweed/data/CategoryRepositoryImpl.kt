@@ -51,4 +51,8 @@ class CategoryRepositoryImpl @Inject constructor(
             defaults.forEach { dao.insertCategory(it.toEntity()) }
         }
     }
+
+    override suspend fun clearAllData() {
+        dao.deleteAllCategories()
+    }
 }

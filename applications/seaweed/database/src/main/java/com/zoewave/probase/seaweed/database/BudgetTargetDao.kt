@@ -19,4 +19,7 @@ interface BudgetTargetDao {
 
     @Query("DELETE FROM budget_targets WHERE categoryId = :categoryId")
     suspend fun deleteBudget(categoryId: String)
+
+    @Query("DELETE FROM budget_targets")
+    suspend fun deleteAllBudgets()
 }

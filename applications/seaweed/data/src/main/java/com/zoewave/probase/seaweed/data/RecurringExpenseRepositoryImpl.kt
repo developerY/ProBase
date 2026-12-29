@@ -43,4 +43,8 @@ class RecurringExpenseRepositoryImpl @Inject constructor(
             dao.insertExpenses(defaults.map { it.toEntity() })
         }
     }
+
+    override suspend fun clearAllData() {
+        dao.deleteAllExpenses()
+    }
 }

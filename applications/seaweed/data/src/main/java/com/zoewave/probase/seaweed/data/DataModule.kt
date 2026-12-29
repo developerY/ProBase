@@ -72,4 +72,10 @@ abstract class DataModule {
     abstract fun bindAppDiagnosticDelegate(
         impl: com.zoewave.probase.seaweed.data.telemetry.SeaweedDiagnosticDelegate
     ): com.zoewave.probase.features.ai.configuration.ui.telemetry.AppDiagnosticDelegate
+
+    companion object {
+        @dagger.Provides
+        @Singleton
+        fun provideClock(): java.time.Clock = java.time.Clock.systemDefaultZone()
+    }
 }

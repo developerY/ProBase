@@ -16,10 +16,11 @@ import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material3.*
-import com.zoewave.probase.seaweed.wear.features.transactions.R
 import com.zoewave.probase.seaweed.model.SpendingType
 import com.zoewave.probase.seaweed.model.Transaction
+import com.zoewave.probase.seaweed.model.finance.SeaweedMoney
 import com.zoewave.probase.seaweed.model.navigation.SeaweedDestination
+import com.zoewave.probase.seaweed.wear.features.transactions.R
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -63,8 +64,8 @@ internal fun TransactionListRoute(
 @Composable
 fun TransactionListScreen(
     uiState: TransactionListUiState,
-    onEvent: (TransactionListUiEvent) -> Unit,
-    navTo: (SeaweedDestination) -> Unit,
+    @Suppress("UNUSED_PARAMETER") onEvent: (TransactionListUiEvent) -> Unit,
+    @Suppress("UNUSED_PARAMETER") navTo: (SeaweedDestination) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val listState = rememberScalingLazyListState()
@@ -96,7 +97,8 @@ fun TransactionListScreen(
                         }
                     }
                     items(uiState.transactions) { transaction ->
-                        TransactionItem(transaction = transaction)
+                        val categoryLabel = uiState.categoryNamesById[transaction.categoryId] ?: transaction.categoryId
+                        TransactionItem(transaction = transaction, categoryLabel = categoryLabel)
                     }
                 }
             }
@@ -105,11 +107,13 @@ fun TransactionListScreen(
 }
 
 @Composable
-private fun TransactionItem(transaction: Transaction) {
+private fun TransactionItem(transaction: Transaction, categoryLabel: String) {
     val isExpense = transaction.amountCents < 0
-    
+    val formattedAmount = SeaweedMoney.minorToUnsignedMajorString(transaction.amountCents)
+    val displayAmount = if (isExpense) "-$$formattedAmount" else "+$$formattedAmount"
+
     Card(
-        onClick = { /* Detail not implemented */ },
+        onClick = { },
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -126,14 +130,14 @@ private fun TransactionItem(transaction: Transaction) {
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "${transaction.categoryId} • ${formatDate(transaction.timestamp)}",
+                    text = "$categoryLabel • ${formatDate(transaction.timestamp)}",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            
+
             Text(
-                text = "$${String.format(Locale.getDefault(), "%.2f", Math.abs(transaction.amountCents.toDouble() / 100.0))}",
+                text = displayAmount,
                 style = MaterialTheme.typography.labelMedium,
                 color = if (isExpense) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
                 fontWeight = FontWeight.Black
@@ -157,7 +161,8 @@ private fun TransactionListScreenPreview() {
                     Transaction("1", -4200L, "food_id", "Lunch at Cafe", 1000L, defaultType = SpendingType.NEED),
                     Transaction("2", -1500L, "coffee_id", "Latte", 2000L, defaultType = SpendingType.WANT),
                     Transaction("3", 500000L, "salary_id", "Monthly Salary", 3000L, defaultType = SpendingType.NEED)
-                )
+                ),
+                categoryNamesById = mapOf("food_id" to "Food", "coffee_id" to "Coffee", "salary_id" to "Salary")
             ),
             onEvent = {},
             navTo = {}

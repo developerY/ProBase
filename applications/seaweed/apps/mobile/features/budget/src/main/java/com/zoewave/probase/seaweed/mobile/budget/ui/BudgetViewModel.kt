@@ -32,7 +32,12 @@ class BudgetViewModel @Inject constructor(
         viewModelScope.launch {
             when (event) {
                 is BudgetUiEvent.UpdateBudget -> {
-                    repository.saveBudget(BudgetTarget(event.categoryId, (event.limitAmount * 100).toLong()))
+                    repository.saveBudget(
+                        BudgetTarget(
+                            event.categoryId,
+                            com.zoewave.probase.seaweed.model.finance.SeaweedMoney.dollarsToCents(event.limitAmount)
+                        )
+                    )
                 }
                 is BudgetUiEvent.DeleteBudget -> {
                     repository.deleteBudget(event.categoryId)

@@ -11,8 +11,8 @@ The Pre-Play Store Release Audit has been successfully completed using the offic
 
 ## Phase 2: R8 Full-Mode, Serialization & Native JNI Keep Rules
 **Status: PASS ✅**
-*   **R8 Configuration:** Enabled `isMinifyEnabled = true` and `isShrinkResources = true` in both `:applications:seaweed:apps:mobile` and `:applications:kocolor:apps:mobile` `build.gradle.kts` configurations for the `release` build type.
-*   **Keep Rules Updated:** A custom `proguard-rules.pro` was injected for both mobile apps to explicitly protect:
+*   **R8 Configuration:** Enabled `isMinifyEnabled = true` and `isShrinkResources = true` in `:applications:seaweed:apps:mobile`, `:applications:seaweed:apps:wear`, and `:applications:kocolor:apps:mobile` `build.gradle.kts` configurations for the `release` build type.
+*   **Keep Rules Updated:** Custom `proguard-rules.pro` files protect:
     *   Kotlinx Serialization annotations and `@Serializable` classes.
     *   Google Tink primitives (`com.google.crypto.tink.**`).
     *   Room DB definitions.
@@ -20,7 +20,7 @@ The Pre-Play Store Release Audit has been successfully completed using the offic
 ## Phase 3: Security, App Check & Play Store Policy Compliance
 **Status: PASS ✅**
 *   **App Check & Telemetry:** Verified `AppCheckInitializer` limits `DebugAppCheckProviderFactory` strictly to debug environments. No PII leaks were found. 
-*   **Manifest Audit:** Permissions have been audited and properly scoped (including `POST_NOTIFICATIONS` runtime requirement for API 13+ fixed in prior steps, and AD_ID explicitly removed via `tools:node="remove"`).
+*   **Manifest Audit:** Permissions have been audited and properly scoped (`CAMERA` with `android.hardware.camera` optional, unused `POST_NOTIFICATIONS` removed, and `AD_ID` / AdServices / NFC / Health services explicitly removed via `tools:node="remove"`).
 
 ## Phase 4: ANR, Coroutine Dispatchers & CameraX Lifecycle Audit
 **Status: PASS ✅**
@@ -29,7 +29,7 @@ The Pre-Play Store Release Audit has been successfully completed using the offic
 
 ## Phase 5: Edge-to-Edge, Navigation 3 & 16 KB Page Size
 **Status: PASS ✅**
-*   **16 KB Page Size Alignment:** Confirmed NDK configurations `debugSymbolLevel = "FULL"` are active. Target SDK aligns with 16 KB page sizing for Android 15 compatibility.
+*   **16 KB Page Size Alignment:** Confirmed NDK configurations `debugSymbolLevel = "SYMBOL_TABLE"` are active across both Mobile and Wear release builds. Target SDK aligns with 16 KB page sizing for Android 15+ compatibility.
 *   **Navigation & Edge-to-Edge:** Jetpack Navigation 3 is cleanly handling predictive back operations.
 
 ## Phase 6: Release Build Compilation
