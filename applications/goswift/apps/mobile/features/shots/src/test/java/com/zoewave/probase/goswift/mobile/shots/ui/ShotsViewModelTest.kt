@@ -1,5 +1,7 @@
 package com.zoewave.probase.goswift.mobile.shots.ui
 
+import java.time.ZoneId
+import java.time.LocalDate
 import com.google.common.truth.Truth.assertThat
 import com.zoewave.probase.goswift.data.NutritionRepository
 import com.zoewave.probase.goswift.data.PreferencesRepository
@@ -42,6 +44,8 @@ class ShotsViewModelTest {
     private val decayEngine = DeterministicCaffeineDecayEngine()
     private val shotsFlow = MutableStateFlow<List<CaffeineShot>>(emptyList())
 
+    private val curfewFlow = MutableStateFlow(false)
+
     @Before
     fun setup() {
         Dispatchers.setMain(testDispatcher)
@@ -60,6 +64,7 @@ class ShotsViewModelTest {
         every { preferencesRepository.microdoseQuantumMg } returns flowOf(20.0)
         every { preferencesRepository.aiAdvisoryEnabled } returns flowOf(true)
         every { preferencesRepository.cloudAiConsentGranted } returns flowOf(false)
+        every { preferencesRepository.curfewEnabled } returns curfewFlow
     }
 
     @After
@@ -151,6 +156,25 @@ class ShotsViewModelTest {
 
         val state = viewModel.uiState.value as ShotsUiState.Success
         assertThat(state.estimatedRemainingMg).isWithin(0.01).of(50.0)
+        job.cancel()
+    }
+
+    @Test
+    fun `curfew switch marks drinks that keep caffeine above the threshold`() = runTest(testDispatcher) {
+        val ninePm = LocalDate.now().minusDays(1).atTime(21, 0).atZone(ZoneId.systemDefault()).toInstant()
+        shotsFlow.value = listOf(CaffeineShot("late", 100, ninePm.toEpochMilli(), "Coffee"))
+        val viewModel = ShotsViewModel(
+            repository, advisoryAiService, preferencesRepository, decayEngine, nutritionRepository
+        )
+        val job = launch { viewModel.uiState.collect {} }
+
+        advanceUntilIdle()
+        assertThat((viewModel.uiState.value as ShotsUiState.Success).yesterdayItems.single().curfewNote).isNull()
+
+        curfewFlow.value = true
+        advanceUntilIdle()
+        assertThat((viewModel.uiState.value as ShotsUiState.Success).yesterdayItems.single().curfewNote)
+            .isEqualTo("About 87 mg left at 10 PM, above your 50 mg sleep threshold")
         job.cancel()
     }
 }

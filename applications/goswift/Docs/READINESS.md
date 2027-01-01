@@ -25,7 +25,7 @@
 | Disclosures | Pass | Launch-time **Open Pre-Alpha Testing** notice (`PreAlphaNoticeDialog`), dismissible General Wellness banner, hosted Privacy Policy link |
 | Backup / privacy | Pass | `allowBackup="false"` + `database` and `datastore/` exclusions on Mobile & Wear |
 | 16 KB page alignment | Pass | All 64-bit native `.so` files (12) aligned to 16 KB |
-| Wear OS | Pass | Shared `CaffeineDecayEngine`, `NonCancellable` quick-log writes, standalone meta-data, `POST_NOTIFICATIONS`, saveable Nav3 back stack |
+| Wear OS | Pass | Shared `CaffeineDecayEngine`, `NonCancellable` quick-log writes, standalone meta-data, saveable Nav3 back stack |
 
 ## Known Warnings (Non-Blocking)
 1. `--fast` mode warning (Gradle steps were run separately in Android Studio).

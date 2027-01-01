@@ -1,5 +1,10 @@
 package com.zoewave.probase.goswift.mobile.home.ui
 
+import kotlin.math.roundToInt
+import com.zoewave.probase.goswift.data.caffeine.MeasurementUnitSystem
+import com.zoewave.probase.goswift.data.caffeine.BodyMeasurementConverter
+import com.zoewave.probase.goswift.features.main.graphics.rememberLogHaptic
+import com.zoewave.probase.goswift.features.main.graphics.LocalUnitSystem
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -86,10 +91,17 @@ fun HomeUiRoute(
         }
     }
 
+    val logHaptic = rememberLogHaptic()
     HomeUiScreen(
         uiState = uiState,
-        onLogIntake = { mg, source -> viewModel.logIntake(mg, source) },
-        onLogWaterIntake = { viewModel.logWaterIntake(it) },
+        onLogIntake = { mg, source ->
+            logHaptic()
+            viewModel.logIntake(mg, source)
+        },
+        onLogWaterIntake = {
+            logHaptic()
+            viewModel.logWaterIntake(it)
+        },
         onDismissDisclaimer = { viewModel.dismissDisclaimer() },
         onNavigateToSync = onNavigateToSync
     )
@@ -377,6 +389,9 @@ fun HomeUiScreen(
         )
 
         // Quick-Log Strip
+        val units = LocalUnitSystem.current
+        val quickWaterMl =
+            if (units == MeasurementUnitSystem.METRIC) 300 else BodyMeasurementConverter.flOzToMl(10)
         val quantumInt = uiState.microdoseQuantumMg.toInt()
         Text(
             text = "QUICK LOG INTAKE",
@@ -398,8 +413,8 @@ fun HomeUiScreen(
             ) {
                 Column(horizontalAlignment = Alignment.Start) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Icon(Icons.Default.FlashOn, contentDescription = null, tint = Color(0xFFFF6F61), modifier = Modifier.size(16.dp))
-                        Text("+${quantumInt}mg", style = MaterialTheme.typography.labelMedium, color = Color(0xFFFF6F61), fontWeight = FontWeight.Bold)
+                        Icon(Icons.Default.FlashOn, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
+                        Text("+${quantumInt}mg", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                     }
                     Spacer(modifier = Modifier.height(4.dp))
                     Text("Microdose", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
@@ -428,7 +443,7 @@ fun HomeUiScreen(
                 }
             }
             Button(
-                onClick = { onLogWaterIntake(300.0) },
+                onClick = { onLogWaterIntake(quickWaterMl.toDouble()) },
                 modifier = Modifier.weight(1f),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.surfaceContainer,
@@ -441,7 +456,7 @@ fun HomeUiScreen(
                 Column(horizontalAlignment = Alignment.Start) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         Icon(Icons.Default.WaterDrop, contentDescription = null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(16.dp))
-                        Text("+300ml", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary, fontWeight = FontWeight.Bold)
+                        Text("+${BodyMeasurementConverter.formatVolume(quickWaterMl, units)}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary, fontWeight = FontWeight.Bold)
                     }
                     Spacer(modifier = Modifier.height(4.dp))
                     Text("Hydrate", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
@@ -529,13 +544,13 @@ fun HomeUiScreen(
                     }
                     Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
-                            text = "${uiState.hydrationMl.toInt()}",
+                            text = BodyMeasurementConverter.formatVolumeNumber(uiState.hydrationMl.roundToInt(), units),
                             style = MaterialTheme.typography.headlineMedium,
                             color = MaterialTheme.colorScheme.onSurface,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "/ $safeHydrationTarget ml",
+                            text = "/ ${BodyMeasurementConverter.formatVolume(safeHydrationTarget, units)}",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(bottom = 4.dp)

@@ -1,5 +1,6 @@
 package com.zoewave.probase.goswift.data.sync
 
+import com.zoewave.probase.goswift.data.caffeine.MeasurementUnitSystem
 import android.content.Context
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import com.google.android.gms.wearable.DataMap
@@ -35,7 +36,7 @@ class PhoneSnapshotTest {
     private val shot = WatchLog.Caffeine("c1", now.toEpochMilli(), "Espresso", 63)
     private val water = WatchLog.Water("w1", now.toEpochMilli(), 0.25)
     private val meal = WatchLog.Meal("m1", now.toEpochMilli(), "Oatmeal", 350.0)
-    private val snapshot = PhoneSnapshot(listOf(shot, water, meal), 245.0, 6.0, 40.0, 2050)
+    private val snapshot = PhoneSnapshot(listOf(shot, water, meal), 245.0, 6.0, 40.0, 2050, MeasurementUnitSystem.IMPERIAL, false)
 
     @Test
     fun `snapshot survives the trip through a DataMap and incomplete ones are rejected`() {
@@ -43,6 +44,12 @@ class PhoneSnapshotTest {
 
         assertThat(PhoneSnapshot.readFrom(dataMap)).isEqualTo(snapshot)
         assertThat(PhoneSnapshot.readFrom(DataMap())).isNull()
+
+        // A phone on an older version does not send units or haptics
+        dataMap.remove("unitSystem")
+        dataMap.remove("hapticsEnabled")
+        assertThat(PhoneSnapshot.readFrom(dataMap))
+            .isEqualTo(snapshot.copy(unitSystem = MeasurementUnitSystem.METRIC, hapticsEnabled = true))
     }
 
     @Test
@@ -76,6 +83,8 @@ class PhoneSnapshotTest {
         assertThat(device.preferences.halfLifeHours.first()).isEqualTo(6.0)
         assertThat(device.preferences.sleepThresholdMg.first()).isEqualTo(40.0)
         assertThat(device.preferences.hydrationTargetMl.first()).isEqualTo(2050)
+        assertThat(device.preferences.unitSystem.first()).isEqualTo(MeasurementUnitSystem.IMPERIAL)
+        assertThat(device.preferences.hapticsEnabled.first()).isFalse()
     }
 
     @Test

@@ -1,5 +1,7 @@
 package com.zoewave.probase.goswift.mobile.shots.ui
 
+import com.zoewave.probase.goswift.mobile.shots.ui.components.CurfewNote
+import com.zoewave.probase.goswift.features.main.graphics.rememberLogHaptic
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -47,8 +49,10 @@ fun AddShotUiRoute(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
+    val logHaptic = rememberLogHaptic()
     LaunchedEffect(uiState.lastLoggedMessage) {
         uiState.lastLoggedMessage?.let { msg ->
+            logHaptic()
             Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
             viewModel.onEvent(AddShotUiEvent.ClearMessage)
         }
@@ -152,6 +156,8 @@ fun AddShotScreen(
                 else "Solid: $todayMg mg logged. Pale: this drink, $pendingMg mg."
             )
         }
+
+        uiState.curfewNote?.let { CurfewNote(it) }
 
         val validMg = (uiState.mg.toIntOrNull() ?: 0) in 1..600
         Button(

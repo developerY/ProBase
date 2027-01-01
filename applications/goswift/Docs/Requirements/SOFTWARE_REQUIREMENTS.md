@@ -12,7 +12,10 @@ GoSwift is a non-medical mobile and Wear OS companion application designed for g
 * **REQ-1.1**: The system shall allow users to log caffeine intakes in milligrams (`1–600 mg`) with beverage/source labels and timestamps, as well as schedule future planned doses.
 * **REQ-1.2**: The system shall support deleting individual logged or planned doses and wiping all local caffeine, water, and meal logs via an explicit confirmation dialog in Settings.
 * **REQ-1.3**: The system shall provide one-tap quick-log actions for caffeine, water, and meal calories across both Mobile (`Home` and `Log` tabs) and Wear OS (`Quick Log`).
-* **REQ-1.6**: Recent phone logs, log deletions, and the daily limit, half-life, sleep threshold, and water goal shall reach the paired watch. The body profile and Health Connect data shall not be sent.
+* **REQ-1.6**: Recent phone logs, log deletions, and the daily limit, half-life, sleep threshold, water goal, units, and vibration setting shall reach the paired watch. The body profile and Health Connect data shall not be sent.
+* **REQ-1.7**: Water amounts shall be shown and entered in the units chosen in Settings (mL or fl oz) on both Mobile and Wear OS.
+* **REQ-1.8**: When the haptics setting is on, logging caffeine, water, or a meal shall give a short vibration.
+* **REQ-1.9**: When the Evening Curfew setting is on, the caffeine form and the Schedule (today and yesterday) shall mark drinks estimated to keep caffeine above the sleep threshold at 10 PM, except drinks adding under 5 mg when earlier drinks already exceed it.
 * **REQ-1.5**: Caffeine, water, and meals logged on Wear OS shall reach the paired phone, including logs made while the phone is out of range, without duplicates.
 * **REQ-1.4**: All Wear OS quick-log writes shall execute inside `NonCancellable` persistence blocks before popping navigation so swipe/back transitions never drop user entries.
 

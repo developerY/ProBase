@@ -1,5 +1,7 @@
 package com.zoewave.probase.goswift.mobile.shots.ui
 
+import com.zoewave.probase.goswift.mobile.shots.ui.components.CurfewNote
+import com.zoewave.probase.goswift.features.main.graphics.rememberLogHaptic
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -101,9 +103,11 @@ fun ShotsUiRoute(
         }
     }
 
+    val logHaptic = rememberLogHaptic()
     ShotsUiScreen(
         uiState = uiState,
         onLogDose = { mg, source, isPlanned, offsetMinutes ->
+            logHaptic()
             viewModel.onEvent(
                 ShotsUiEvent.LogShot(
                     mg = mg,
@@ -179,13 +183,13 @@ fun ShotsUiScreen(
                         fontWeight = FontWeight.Bold
                     )
                     Surface(
-                        color = Color(0xFFFF6F61).copy(alpha = 0.2f),
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
                         shape = RoundedCornerShape(4.dp)
                     ) {
                         Text(
                             text = "TIMELINE & DECAY PROJECTION",
                             style = MaterialTheme.typography.labelSmall,
-                            color = Color(0xFFFF6F61),
+                            color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                         )
@@ -643,6 +647,12 @@ fun DoseCard(
     dose: DoseCardItem,
     onDelete: (() -> Unit)? = null
 ) {
+    // Theme colours, so the name stays readable in both light and dark
+    val accent = when {
+        dose.isPlanned -> MaterialTheme.colorScheme.tertiary
+        dose.iconType == "bolt" -> MaterialTheme.colorScheme.primary
+        else -> MaterialTheme.colorScheme.secondary
+    }
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         shape = RoundedCornerShape(16.dp),
@@ -653,7 +663,7 @@ fun DoseCard(
             SplitRow {
                 FlowRow(itemVerticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Surface(
-                        color = Color(dose.accentColorHex).copy(alpha = 0.2f),
+                        color = accent.copy(alpha = 0.2f),
                         shape = CircleShape,
                         modifier = Modifier.size(28.dp)
                     ) {
@@ -663,13 +673,13 @@ fun DoseCard(
                                 "sun" -> Icons.Default.WbSunny
                                 else -> Icons.Default.LocalCafe
                             }
-                            Icon(icon, contentDescription = null, tint = Color(dose.accentColorHex), modifier = Modifier.size(16.dp))
+                            Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(16.dp))
                         }
                     }
                     Text(
                         dose.doseType,
                         style = MaterialTheme.typography.labelSmall,
-                        color = Color(dose.accentColorHex),
+                        color = accent,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
@@ -730,6 +740,7 @@ fun DoseCard(
                     fontFamily = FontFamily.Monospace
                 )
             }
+            dose.curfewNote?.let { CurfewNote(it) }
         }
     }
 }

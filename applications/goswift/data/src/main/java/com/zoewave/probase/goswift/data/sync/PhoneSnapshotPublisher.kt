@@ -45,7 +45,9 @@ class PhoneSnapshotPublisher @Inject constructor(
             preferences.dailyLimitMg.map { },
             preferences.halfLifeHours.map { },
             preferences.sleepThresholdMg.map { },
-            preferences.hydrationTargetMl.map { }
+            preferences.hydrationTargetMl.map { },
+            preferences.unitSystem.map { },
+            preferences.hapticsEnabled.map { }
         ).debounce(DEBOUNCE_MILLIS).collect { publish() }
     }
 
@@ -88,7 +90,9 @@ class PhoneSnapshotPublisher @Inject constructor(
             dailyLimitMg = preferences.dailyLimitMg.first(),
             halfLifeHours = preferences.halfLifeHours.first(),
             sleepThresholdMg = preferences.sleepThresholdMg.first(),
-            hydrationTargetMl = preferences.hydrationTargetMl.first()
+            hydrationTargetMl = preferences.hydrationTargetMl.first(),
+            unitSystem = preferences.unitSystem.first(),
+            hapticsEnabled = preferences.hapticsEnabled.first()
         )
     }
 

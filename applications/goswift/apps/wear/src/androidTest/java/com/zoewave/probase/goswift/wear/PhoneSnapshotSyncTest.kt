@@ -9,6 +9,7 @@ import androidx.lifecycle.Lifecycle
 import com.google.android.gms.tasks.Tasks
 import com.google.android.gms.wearable.PutDataMapRequest
 import com.google.android.gms.wearable.Wearable
+import com.zoewave.probase.goswift.data.caffeine.MeasurementUnitSystem
 import com.zoewave.probase.goswift.data.sync.PhoneSnapshot
 import com.zoewave.probase.goswift.data.sync.WatchLog
 import org.junit.Rule
@@ -34,18 +35,26 @@ class PhoneSnapshotSyncTest {
         waitForText("Today 63/245 mg")
         scrollToText("Water: 750 / 1800 mL")
 
+        publish(snapshot(listOf(shot, water), MeasurementUnitSystem.IMPERIAL))
+        reopen()
+        scrollToText("Water: 25 / 61 fl oz")
+
         publish(snapshot(emptyList()))
         reopen()
         scrollToText("Water: 0 / 1800 mL")
         scrollToText("Today 0/245 mg")
     }
 
-    private fun snapshot(logs: List<WatchLog>) = PhoneSnapshot(
+    private fun snapshot(
+        logs: List<WatchLog>,
+        units: MeasurementUnitSystem = MeasurementUnitSystem.METRIC
+    ) = PhoneSnapshot(
         logs = logs,
         dailyLimitMg = 245.0,
         halfLifeHours = 5.0,
         sleepThresholdMg = 50.0,
-        hydrationTargetMl = 1800
+        hydrationTargetMl = 1800,
+        unitSystem = units
     )
 
     private fun publish(snapshot: PhoneSnapshot) {

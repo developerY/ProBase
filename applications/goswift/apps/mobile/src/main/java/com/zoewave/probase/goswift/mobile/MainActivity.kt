@@ -1,5 +1,7 @@
 package com.zoewave.probase.goswift.mobile
 
+import com.zoewave.probase.goswift.data.PreferencesRepository
+import com.zoewave.probase.goswift.features.main.graphics.ProvideDisplayPreferences
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
@@ -33,6 +35,9 @@ class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var themeRepository: ThemeRepository
+
+    @Inject
+    lateinit var preferencesRepository: PreferencesRepository
 
     @Inject
     lateinit var watchLogReceiver: WatchLogReceiver
@@ -75,7 +80,9 @@ class MainActivity : ComponentActivity() {
             }
 
             GoSwiftTheme(themeMode = themeMode) {
-                GoSwiftMainScreen(initialDestination = initialDestination)
+                ProvideDisplayPreferences(preferencesRepository) {
+                    GoSwiftMainScreen(initialDestination = initialDestination)
+                }
 
                 if (showPreAlphaNotice) {
                     PreAlphaNoticeDialog(

@@ -1,5 +1,7 @@
 package com.zoewave.probase.goswift.wear.home.ui
 
+import com.zoewave.probase.goswift.data.caffeine.BodyMeasurementConverter
+import com.zoewave.probase.goswift.features.main.graphics.LocalUnitSystem
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -101,7 +103,11 @@ fun HomeDashboard(
                         modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors()
                     ) {
-                        Text("Water: ${uiState.hydrationMl} / ${uiState.hydrationTargetMl} mL")
+                        val units = LocalUnitSystem.current
+                        Text(
+                            "Water: ${BodyMeasurementConverter.formatVolumeNumber(uiState.hydrationMl, units)} / " +
+                                BodyMeasurementConverter.formatVolume(uiState.hydrationTargetMl, units)
+                        )
                         WatchMeter(uiState.hydrationMl, uiState.hydrationTargetMl, WaterColor)
                     }
                 }

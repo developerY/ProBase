@@ -1,5 +1,6 @@
 package com.zoewave.probase.goswift.mobile.settings.ui
 
+import com.zoewave.probase.goswift.data.caffeine.EveningCurfew
 import android.content.Intent
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -449,7 +450,7 @@ fun SettingsUiScreen(
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = BodyMeasurementConverter.formatHydrationTarget(
+                            text = BodyMeasurementConverter.formatVolume(
                                 uiState.hydrationTargetMl,
                                 uiState.unitSystem
                             ),
@@ -509,7 +510,7 @@ fun SettingsUiScreen(
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Highlight late-day intakes that push clearance past evening sleep window",
+                            text = "Marks drinks that are estimated to keep you above your sleep threshold at ${EveningCurfew.START_LABEL}",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -576,7 +577,7 @@ fun SettingsUiScreen(
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Subtle confirmation haptics when logging shots and hydration",
+                            text = "Vibrates briefly when you log caffeine, water, or a meal",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

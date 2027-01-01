@@ -1,5 +1,9 @@
 package com.zoewave.probase.goswift.mobile.input.ui
 
+import com.zoewave.probase.goswift.data.caffeine.MeasurementUnitSystem
+import com.zoewave.probase.goswift.data.caffeine.BodyMeasurementConverter
+import com.zoewave.probase.goswift.features.main.graphics.rememberLogHaptic
+import com.zoewave.probase.goswift.features.main.graphics.LocalUnitSystem
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -40,6 +44,9 @@ import com.zoewave.probase.goswift.features.main.graphics.weekBars
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
+/** The most whole fl oz within [WaterLogViewModel.MAX_ENTRY_ML]. */
+private const val MAX_ENTRY_FL_OZ = 101
+
 @Composable
 fun WaterLogRoute(
     modifier: Modifier = Modifier,
@@ -50,7 +57,15 @@ fun WaterLogRoute(
     // Also picks up water logged on Home or in another app, and the start of a new day
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh() }
 
-    WaterLogScreen(uiState = uiState, onLogWater = viewModel::logWater, modifier = modifier)
+    val logHaptic = rememberLogHaptic()
+    WaterLogScreen(
+        uiState = uiState,
+        onLogWater = { amountMl ->
+            logHaptic()
+            viewModel.logWater(amountMl)
+        },
+        modifier = modifier
+    )
 }
 
 @Composable
@@ -60,7 +75,12 @@ fun WaterLogScreen(
     modifier: Modifier = Modifier
 ) {
     var customAmount by rememberSaveable { mutableStateOf("") }
-    val customMl = customAmount.toIntOrNull()?.takeIf { it in 1..WaterLogViewModel.MAX_ENTRY_ML }
+    val units = LocalUnitSystem.current
+    val isMetric = units == MeasurementUnitSystem.METRIC
+    val unitLabel = BodyMeasurementConverter.volumeUnit(units)
+    fun toMl(amount: Int) = if (isMetric) amount else BodyMeasurementConverter.flOzToMl(amount)
+    val maxEntry = if (isMetric) WaterLogViewModel.MAX_ENTRY_ML else MAX_ENTRY_FL_OZ
+    val customMl = customAmount.toIntOrNull()?.takeIf { it in 1..maxEntry }?.let(::toMl)
     val timeFormatter = DateTimeFormatter.ofPattern("h:mm a").withZone(ZoneId.systemDefault())
 
     Column(
@@ -81,23 +101,30 @@ fun WaterLogScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Water today", style = MaterialTheme.typography.labelLarge)
                     Text(
-                        text = "${uiState.totalMl} / ${uiState.targetMl} mL",
+                        text = "${BodyMeasurementConverter.formatVolumeNumber(uiState.totalMl, units)} / " +
+                            BodyMeasurementConverter.formatVolume(uiState.targetMl, units),
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold
                     )
                     val leftMl = uiState.targetMl - uiState.totalMl
-                    GraphicCaption(if (leftMl > 0) "$leftMl mL to go. The dashed line is your goal." else "Goal reached")
+                    // Subtract the rounded amounts shown above, so the three numbers add up
+                    val left = if (isMetric) leftMl else {
+                        BodyMeasurementConverter.mlToFlOz(uiState.targetMl) -
+                            BodyMeasurementConverter.mlToFlOz(uiState.totalMl)
+                    }
+                    val leftText = if (left > 0) "$left" else "<1"
+                    GraphicCaption(if (leftMl > 0) "$leftText $unitLabel to go. The dashed line is your goal." else "Goal reached")
                 }
             }
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            listOf(250, 500, 750).forEach { amountMl ->
+            (if (isMetric) listOf(250, 500, 750) else listOf(8, 16, 24)).forEach { amount ->
                 FilledTonalButton(
-                    onClick = { onLogWater(amountMl) },
+                    onClick = { onLogWater(toMl(amount)) },
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                 ) {
-                    Text("+$amountMl")
+                    Text("+$amount")
                 }
             }
         }
@@ -105,8 +132,8 @@ fun WaterLogScreen(
         OutlinedTextField(
             value = customAmount,
             onValueChange = { customAmount = it },
-            label = { Text("Custom amount (mL)") },
-            supportingText = { Text("1 to ${WaterLogViewModel.MAX_ENTRY_ML} mL") },
+            label = { Text("Custom amount ($unitLabel)") },
+            supportingText = { Text("1 to $maxEntry $unitLabel") },
             isError = customAmount.isNotBlank() && customMl == null,
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -125,17 +152,19 @@ fun WaterLogScreen(
 
         BarChartCard(
             title = "When you drank today",
-            bars = hourBars(uiState.todayByHour),
-            unit = "mL",
+            bars = hourBars(uiState.todayByHour.map { BodyMeasurementConverter.volumeValue(it, units) }),
+            unit = unitLabel,
             color = GraphicsColors.water
         )
         BarChartCard(
             title = "Water, last 7 days",
-            bars = weekBars(uiState.weekTotals),
-            unit = "mL",
+            bars = weekBars(uiState.weekTotals).map {
+                it.copy(value = BodyMeasurementConverter.volumeValue(it.value, units))
+            },
+            unit = unitLabel,
             color = GraphicsColors.water,
             initialSelection = uiState.weekTotals.lastIndex.takeIf { it >= 0 },
-            reference = uiState.targetMl.toDouble(),
+            reference = BodyMeasurementConverter.volumeValue(uiState.targetMl.toDouble(), units),
             referenceName = "Daily goal"
         )
 
@@ -147,7 +176,7 @@ fun WaterLogScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("${log.amountMl} mL", style = MaterialTheme.typography.bodyLarge)
+                    Text(BodyMeasurementConverter.formatVolume(log.amountMl, units), style = MaterialTheme.typography.bodyLarge)
                     Text(
                         text = timeFormatter.format(log.timestamp),
                         style = MaterialTheme.typography.bodyMedium,

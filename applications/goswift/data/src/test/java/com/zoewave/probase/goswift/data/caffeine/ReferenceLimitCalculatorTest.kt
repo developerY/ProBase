@@ -96,7 +96,15 @@ class ReferenceLimitCalculatorTest {
 
     @Test
     fun `hydration formatting converts mL to fl oz in imperial mode`() {
-        assertEquals("2100 mL", BodyMeasurementConverter.formatHydrationTarget(2100, MeasurementUnitSystem.METRIC))
-        assertEquals("71 fl oz", BodyMeasurementConverter.formatHydrationTarget(2100, MeasurementUnitSystem.IMPERIAL))
+        assertEquals("2100 mL", BodyMeasurementConverter.formatVolume(2100, MeasurementUnitSystem.METRIC))
+        assertEquals("71 fl oz", BodyMeasurementConverter.formatVolume(2100, MeasurementUnitSystem.IMPERIAL))
+        assertEquals("<1 fl oz", BodyMeasurementConverter.formatVolume(1, MeasurementUnitSystem.IMPERIAL))
+        assertEquals("0 fl oz", BodyMeasurementConverter.formatVolume(0, MeasurementUnitSystem.IMPERIAL))
+        // Every whole fl oz the Water tab accepts reads back as entered and stays within its 3000 mL cap
+        (1..101).forEach { flOz ->
+            val ml = BodyMeasurementConverter.flOzToMl(flOz)
+            assertEquals(flOz, BodyMeasurementConverter.mlToFlOz(ml))
+            assertTrue(ml <= 3000)
+        }
     }
 }

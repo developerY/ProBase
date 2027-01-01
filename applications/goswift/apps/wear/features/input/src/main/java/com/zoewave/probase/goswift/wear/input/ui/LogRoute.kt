@@ -1,5 +1,9 @@
 package com.zoewave.probase.goswift.wear.input.ui
 
+import com.zoewave.probase.goswift.data.caffeine.MeasurementUnitSystem
+import com.zoewave.probase.goswift.data.caffeine.BodyMeasurementConverter
+import com.zoewave.probase.goswift.features.main.graphics.rememberLogHaptic
+import com.zoewave.probase.goswift.features.main.graphics.LocalUnitSystem
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -32,6 +36,8 @@ fun LogRoute(
 ) {
     val columnState = rememberColumnState()
     var isLogging by remember { mutableStateOf(false) }
+    val logHaptic = rememberLogHaptic()
+    val units = LocalUnitSystem.current
 
     ScalingLazyColumn(
         columnState = columnState,
@@ -54,6 +60,7 @@ fun LogRoute(
                         enabled = !isLogging,
                         onClick = {
                             isLogging = true
+                            logHaptic()
                             shotsViewModel.quickLogShot(
                                 mgValue = mg,
                                 sourceName = label,
@@ -69,17 +76,23 @@ fun LogRoute(
 
         // Water Section
         item {
-            Text("Water (mL)", style = MaterialTheme.typography.labelMedium)
+            Text("Water (${BodyMeasurementConverter.volumeUnit(units)})", style = MaterialTheme.typography.labelMedium)
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(0.25 to "250", 0.50 to "500").forEach { (liters, label) ->
+                val amounts = if (units == MeasurementUnitSystem.METRIC) {
+                    listOf(250 to "250", 500 to "500")
+                } else {
+                    listOf(8, 16).map { BodyMeasurementConverter.flOzToMl(it) to "$it" }
+                }
+                amounts.forEach { (amountMl, label) ->
                     Button(
                         enabled = !isLogging,
                         onClick = {
                             isLogging = true
+                            logHaptic()
                             hydrationViewModel.quickLogWater(
-                                liters = liters,
+                                liters = amountMl / 1000.0,
                                 onComplete = onBack
                             )
                         }
@@ -101,6 +114,7 @@ fun LogRoute(
                         enabled = !isLogging,
                         onClick = {
                             isLogging = true
+                            logHaptic()
                             nutritionViewModel.quickLogMeal(
                                 name = name,
                                 calories = kcal,

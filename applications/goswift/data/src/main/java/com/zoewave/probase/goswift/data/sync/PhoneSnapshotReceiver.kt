@@ -102,6 +102,8 @@ class PhoneSnapshotReceiver internal constructor(
         preferences.setHalfLifeHours(snapshot.halfLifeHours)
         preferences.setSleepThresholdMg(snapshot.sleepThresholdMg)
         preferences.setHydrationTargetMl(snapshot.hydrationTargetMl)
+        preferences.setUnitSystem(snapshot.unitSystem)
+        preferences.setHapticsEnabled(snapshot.hapticsEnabled)
 
         // Last, so an interrupted run is repeated in full next time
         syncStore.edit { it[PHONE_LOG_IDS] = currentIds }

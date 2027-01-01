@@ -147,10 +147,10 @@
       </SelectionState>
       <SelectionState runConfigName="SeaWeed">
         <option name="selectionMode" value="DROPDOWN" />
-        <DropdownSelection timestamp="2026-10-26T00:25:52.034755Z">
+        <DropdownSelection timestamp="2026-12-30T18:55:34.872621Z">
           <Target type="DEFAULT_BOOT">
             <handle>
-              <DeviceId pluginId="PhysicalDevice" identifier="serial=58301JEBF12339" />
+              <DeviceId pluginId="PhysicalDevice" identifier="serial=8BQX1E6VA" />
             </handle>
           </Target>
         </DropdownSelection>

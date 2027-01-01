@@ -1,5 +1,7 @@
 package com.zoewave.probase.goswift.mobile.shots.ui
 
+import kotlin.math.roundToInt
+import com.zoewave.probase.goswift.data.caffeine.EveningCurfew
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.zoewave.probase.goswift.data.NutritionRepository
@@ -78,7 +80,8 @@ class ShotsViewModel private constructor(
         val sleepThresholdMg: Double,
         val microdoseQuantumMg: Double,
         val aiEnabled: Boolean,
-        val cloudConsent: Boolean
+        val cloudConsent: Boolean,
+        val curfewEnabled: Boolean
     )
 
     private val prefsFlow: Flow<SchedulePrefs> = if (preferencesRepository != null) {
@@ -96,14 +99,15 @@ class ShotsViewModel private constructor(
         ) { quantum, aiEnabled, cloudConsent ->
             Triple(quantum, aiEnabled, cloudConsent)
         }
-        combine(pkFlow, aiFlow) { pk, ai ->
+        combine(pkFlow, aiFlow, preferencesRepository.curfewEnabled) { pk, ai, curfewEnabled ->
             SchedulePrefs(
                 limitMg = pk.first,
                 halfLifeHours = pk.second,
                 sleepThresholdMg = pk.third,
                 microdoseQuantumMg = ai.first,
                 aiEnabled = ai.second,
-                cloudConsent = ai.third
+                cloudConsent = ai.third,
+                curfewEnabled = curfewEnabled
             )
         }
     } else {
@@ -114,7 +118,8 @@ class ShotsViewModel private constructor(
                 sleepThresholdMg = 50.0,
                 microdoseQuantumMg = 15.0,
                 aiEnabled = false,
-                cloudConsent = false
+                cloudConsent = false,
+                curfewEnabled = false
             )
         )
     }
@@ -164,6 +169,13 @@ class ShotsViewModel private constructor(
             Instant.ofEpochMilli(shot.timestamp).atZone(zoneId).toLocalDate() >= today
         }
 
+        fun curfewNote(shot: CaffeineShot): String? {
+            if (!prefs.curfewEnabled) return null
+            val drink = records.first { it.id == shot.id }
+            val leftMg = EveningCurfew.mgOverThreshold(drink, records, pkConfig, zoneId, decayEngine) ?: return null
+            return curfewNoteText(leftMg, pkConfig.sleepThresholdMg, drink.timestamp, zoneId)
+        }
+
         fun mapDoseCard(shot: CaffeineShot, doseNum: Int, includeDate: Boolean = false): DoseCardItem {
             val instant = Instant.ofEpochMilli(shot.timestamp)
             val category = when {
@@ -182,12 +194,9 @@ class ShotsViewModel private constructor(
                 description = if (shot.isPlanned) "Scheduled future intake" else "Logged intake",
                 tags = if (shot.isPlanned) listOf("Planned") else emptyList(),
                 isPlanned = shot.isPlanned,
-                accentColorHex = when {
-                    shot.isPlanned -> 0xFFFEF08A
-                    shot.mg <= 25 -> 0xFFFF6F61
-                    else -> 0xFFFDBA74
-                },
-                iconType = if (shot.mg <= 25) "bolt" else "coffee"
+                iconType = if (shot.mg <= 25) "bolt" else "coffee",
+                // Older drinks are history: nothing left to act on
+                curfewNote = if (includeDate) null else curfewNote(shot)
             )
         }
 
@@ -306,4 +315,10 @@ class ShotsViewModel private constructor(
             }
         }
     }
+}
+
+internal fun curfewNoteText(leftMg: Double, thresholdMg: Double, drinkTime: Instant, zoneId: ZoneId): String {
+    val isLate = drinkTime.atZone(zoneId).toLocalTime() >= EveningCurfew.START
+    val whenText = if (isLate) "right after this drink" else "left at ${EveningCurfew.START_LABEL}"
+    return "About ${leftMg.roundToInt()} mg $whenText, above your ${thresholdMg.roundToInt()} mg sleep threshold"
 }

@@ -1,5 +1,6 @@
 package com.zoewave.probase.goswift.mobile.nutrition.ui
 
+import com.zoewave.probase.goswift.features.main.graphics.rememberLogHaptic
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -66,6 +67,7 @@ fun NutritionScreen(
 ) {
     var foodName by remember { mutableStateOf("") }
     var calories by remember { mutableStateOf("") }
+    val logHaptic = rememberLogHaptic()
 
     Column(
         modifier = modifier
@@ -120,6 +122,7 @@ fun NutritionScreen(
                     onClick = {
                         val calValue = calories.toDoubleOrNull()
                         if (foodName.isNotBlank() && calValue != null) {
+                            logHaptic()
                             onEvent(NutritionUiEvent.AddMeal(foodName, calValue))
                             foodName = ""
                             calories = ""

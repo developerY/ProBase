@@ -388,7 +388,7 @@ fun CalculatorProfileSection(
 
                         suggestion.suggestedHydrationTargetMl?.let { hydrationMl ->
                             Text(
-                                text = "Water ref: ${BodyMeasurementConverter.formatHydrationTarget(hydrationMl, unitSystem)}",
+                                text = "Water ref: ${BodyMeasurementConverter.formatVolume(hydrationMl, unitSystem)}",
                                 style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

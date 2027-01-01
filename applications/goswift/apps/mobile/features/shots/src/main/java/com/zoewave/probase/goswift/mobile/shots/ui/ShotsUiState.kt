@@ -17,8 +17,9 @@ data class DoseCardItem(
     val description: String,
     val tags: List<String>,
     val isPlanned: Boolean = false,
-    val accentColorHex: Long = 0xFFFF6F61,
-    val iconType: String = "bolt"
+    val iconType: String = "bolt",
+    /** Set when the Evening Curfew setting is on and this drink breaks it. */
+    val curfewNote: String? = null
 )
 
 data class DayDoseGroup(

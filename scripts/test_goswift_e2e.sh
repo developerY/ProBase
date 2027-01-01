@@ -722,6 +722,7 @@ banned = {
     "android.permission.ACCESS_ADSERVICES_AD_ID",
     "android.permission.ACCESS_ADSERVICES_ATTRIBUTION",
     "com.google.android.gms.permission.AD_ID",
+    "android.permission.POST_NOTIFICATIONS",
     "com.google.android.apps.aicore.service.BIND_SERVICE"
 }
 print("\n".join(sorted(p["name"] for p in d["permissions"] if p["name"] in banned)))
@@ -730,7 +731,7 @@ if [[ -n "$BANNED_PERMS" ]]; then
   fail "Unjustified/banned permissions leaked into GoSwift merged manifest:"
   echo "$BANNED_PERMS" | sed 's/^/         | /'
 else
-  pass "Zero unjustified permissions (CAMERA, LOCATION, AUDIO, AD_ID, AICore) in merged manifest"
+  pass "Zero unjustified permissions (CAMERA, LOCATION, AUDIO, AD_ID, NOTIFICATIONS, AICore) in merged manifest"
 fi
 
 # Backup / Leave-No-Trace rules check

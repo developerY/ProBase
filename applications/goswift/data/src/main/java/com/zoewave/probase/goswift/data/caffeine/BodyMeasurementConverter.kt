@@ -69,9 +69,28 @@ object BodyMeasurementConverter {
         }
     }
 
-    fun formatHydrationTarget(ml: Int, unitSystem: MeasurementUnitSystem): String =
-        when (unitSystem) {
-            MeasurementUnitSystem.METRIC -> "$ml mL"
-            MeasurementUnitSystem.IMPERIAL -> "${mlToFlOz(ml)} fl oz"
-        }
+    fun flOzToMl(flOz: Int): Int {
+        require(flOz >= 0) { "flOz must be non-negative." }
+        return (flOz * ML_PER_FL_OZ).roundToInt()
+    }
+
+    fun volumeUnit(unitSystem: MeasurementUnitSystem): String = when (unitSystem) {
+        MeasurementUnitSystem.METRIC -> "mL"
+        MeasurementUnitSystem.IMPERIAL -> "fl oz"
+    }
+
+    /** For charts, which round their own labels. */
+    fun volumeValue(ml: Double, unitSystem: MeasurementUnitSystem): Double = when (unitSystem) {
+        MeasurementUnitSystem.METRIC -> ml
+        MeasurementUnitSystem.IMPERIAL -> ml / ML_PER_FL_OZ
+    }
+
+    /** The amount without its unit. A small amount shows as "<1" instead of a misleading 0. */
+    fun formatVolumeNumber(ml: Int, unitSystem: MeasurementUnitSystem): String = when (unitSystem) {
+        MeasurementUnitSystem.METRIC -> "$ml"
+        MeasurementUnitSystem.IMPERIAL -> if (ml > 0 && mlToFlOz(ml) == 0) "<1" else "${mlToFlOz(ml)}"
+    }
+
+    fun formatVolume(ml: Int, unitSystem: MeasurementUnitSystem): String =
+        "${formatVolumeNumber(ml, unitSystem)} ${volumeUnit(unitSystem)}"
 }

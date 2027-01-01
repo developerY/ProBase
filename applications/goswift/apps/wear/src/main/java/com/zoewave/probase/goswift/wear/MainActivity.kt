@@ -1,5 +1,7 @@
 package com.zoewave.probase.goswift.wear
 
+import com.zoewave.probase.goswift.data.PreferencesRepository
+import com.zoewave.probase.goswift.features.main.graphics.ProvideDisplayPreferences
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -17,6 +19,9 @@ import javax.inject.Inject
 class MainActivity : ComponentActivity() {
 
     @Inject
+    lateinit var preferencesRepository: PreferencesRepository
+
+    @Inject
     lateinit var phoneSnapshotReceiver: PhoneSnapshotReceiver
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -26,7 +31,9 @@ class MainActivity : ComponentActivity() {
             repeatOnLifecycle(Lifecycle.State.STARTED) { phoneSnapshotReceiver.applyLatest() }
         }
         setContent {
-            GoSwiftWearMainScreen()
+            ProvideDisplayPreferences(preferencesRepository) {
+                GoSwiftWearMainScreen()
+            }
         }
     }
 }

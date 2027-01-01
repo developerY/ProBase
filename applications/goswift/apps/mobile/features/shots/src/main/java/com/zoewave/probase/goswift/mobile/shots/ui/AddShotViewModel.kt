@@ -1,5 +1,12 @@
 package com.zoewave.probase.goswift.mobile.shots.ui
 
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.distinctUntilChanged
+import java.time.Duration
+import com.zoewave.probase.goswift.data.caffeine.PharmacokineticConfig
+import com.zoewave.probase.goswift.data.caffeine.EveningCurfew
+import com.zoewave.probase.goswift.data.caffeine.CaffeineIntakeRecord
+import com.zoewave.probase.goswift.data.caffeine.CaffeineDecayEngine
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.zoewave.probase.goswift.data.NutritionRepository
@@ -26,7 +33,9 @@ data class AddShotUiState(
     val microdoseQuantumMg: Int = 15,
     val dailyLimitMg: Double = 400.0,
     val todayShots: List<CaffeineShot> = emptyList(),
-    val lastLoggedMessage: String? = null
+    val lastLoggedMessage: String? = null,
+    /** Set when the Evening Curfew setting is on and the drink being entered would break it. */
+    val curfewNote: String? = null
 )
 
 sealed interface AddShotUiEvent {
@@ -42,13 +51,15 @@ sealed interface AddShotUiEvent {
 class AddShotViewModel @Inject constructor(
     private val repository: ShotRepository,
     private val preferencesRepository: PreferencesRepository,
-    private val nutritionRepository: NutritionRepository
+    private val nutritionRepository: NutritionRepository,
+    private val decayEngine: CaffeineDecayEngine
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AddShotUiState())
     val uiState: StateFlow<AddShotUiState> = _uiState.asStateFlow()
 
     init {
+        observeCurfew()
         viewModelScope.launch {
             preferencesRepository.dailyLimitMg.collect { limit -> _uiState.update { it.copy(dailyLimitMg = limit) } }
         }
@@ -73,6 +84,33 @@ class AddShotViewModel @Inject constructor(
                     )
                 }
             }
+        }
+    }
+
+    private fun observeCurfew() {
+        viewModelScope.launch {
+            combine(
+                repository.getAllShots(),
+                preferencesRepository.halfLifeHours,
+                preferencesRepository.sleepThresholdMg,
+                preferencesRepository.curfewEnabled,
+                _uiState.map { it.mg.toIntOrNull() ?: 0 }.distinctUntilChanged()
+            ) { shots, halfLifeHours, sleepThresholdMg, curfewEnabled, mg ->
+                if (!curfewEnabled || mg !in 1..600) return@combine null
+                val zoneId = ZoneId.systemDefault()
+                val drink = CaffeineIntakeRecord("new-drink", Instant.now(), mg.toDouble(), "New drink")
+                val records = shots.map {
+                    CaffeineIntakeRecord(
+                        it.id, Instant.ofEpochMilli(it.timestamp), it.mg.toDouble(), it.sourceName, it.isPlanned
+                    )
+                }
+                val config = PharmacokineticConfig(
+                    halfLife = Duration.ofMinutes((halfLifeHours * 60.0).toLong().coerceAtLeast(1L)),
+                    sleepThresholdMg = sleepThresholdMg
+                )
+                EveningCurfew.mgOverThreshold(drink, records, config, zoneId, decayEngine)
+                    ?.let { curfewNoteText(it, sleepThresholdMg, drink.timestamp, zoneId) }
+            }.collect { note -> _uiState.update { it.copy(curfewNote = note) } }
         }
     }
 
